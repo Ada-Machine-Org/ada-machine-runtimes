@@ -456,7 +456,9 @@ def run_simavr(elf, simulator, settings, spec, timeout):
     folder = os.path.dirname(elf)
     subprocess.run(['llvm-objcopy', '-O', 'ihex', elf, f'{folder}/image.hex'], check=True)
     process = subprocess.Popen(cmd, stdout=log, stderr=log, cwd=folder)
-    end = time.time() + timeout
+    #  The time of this computer, as for QEMU: simavr looks for a message of
+    #  the debugger all the time, and how long that takes differs a lot
+    end = time.time() + 4 * timeout
     text = ''
     try:
         gdb = Gdb(port)
