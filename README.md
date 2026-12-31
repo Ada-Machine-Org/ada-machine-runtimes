@@ -32,6 +32,7 @@ The **family** is a group of similar chips:
 | `mk20` | NXP MK20DX256, as on the Teensy 3.1 and 3.2 |
 | `mk6x` | NXP MK64FX512 and MK66FX1M0, as on the Teensy 3.5 and 3.6 |
 | `mkl26` | NXP MKL26Z64, as on the Teensy LC; no `embedded` |
+| `nrf52` | nRF52832, nRF52833, nRF52840 |
 | `rp2040`, `rp2350` | the Raspberry Pi chip with this name |
 | `stm32f4` | STM32F401, F405, F407, F411, F446 |
 
@@ -93,7 +94,7 @@ Use one of these crates from the normal index of Alire:
 | Chips | Crate of the compiler |
 |---|---|
 | ATmega, ATtiny | `gnat_avr_elf` |
-| Arm: NXP, RP2040, RP2350, STM32 | `gnat_arm_elf` |
+| Arm: NXP, nRF52, RP2040, RP2350, STM32 | `gnat_arm_elf` |
 
 In the `alire.toml` of your project, name this crate in place of `gnat_llvm`, and set `RTS_COMPILER`:
 
@@ -152,6 +153,7 @@ Only the crates in `leaves/` are compiled. They take their source files from the
 | `tools/gen_registers.py [--check] [CRATE...]` | writes the register definitions. They come from the release of [ada-machine-svd](https://github.com/Ada-Machine-Org/ada-machine-svd) that `tools/svd.toml` names. The file `registers.toml` of a crate lists the registers it needs |
 | `tools/gen_avr_devices.py [--check]` | writes the files for each AVR chip, from the same release. It needs the `clang` of gnat-llvm |
 | `tools/gen_boot2.py [--check]` | writes the second boot stage for the RP2040 |
+| `tools/gen_irq_names.py` | writes `Ada.Interrupts.Names` from the header files of the chip vendor |
 | `tools/uf2.py ELF` | makes a UF2 file for the boot loader of RP2040 and RP2350 |
 | `tools/teensy_hex.py IMAGE` | checks a program for a Teensy board and makes the file for its loader |
 | `tools/check_closure.py ADALIB` | finds units and symbols that are missing in a runtime |

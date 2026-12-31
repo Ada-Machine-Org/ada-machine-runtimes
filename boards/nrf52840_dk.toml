@@ -1,0 +1,23 @@
+title = "nRF52840 DK"
+family = "nrf52"
+profiles = ["light", "light_tasking", "embedded"]
+flash = '''
+Copy it to the drive `JLINK` or:
+
+```bash
+nrfjprog --program light_tasking-tasking.hex --chiperase --verify --reset
+```
+'''
+
+[settings]
+Device = "nrf52840"
+
+[led]
+svd = "nrf52840"
+init = [["P0.PIN_CNF13", 0xFFFFFFFF, 0x00000001]]
+on = ["P0.OUTCLR", 0xFFFFFFFF, 0x00002000]
+off = ["P0.OUTSET", 0xFFFFFFFF, 0x00002000]
+turns = 800_000
+
+[image]
+format = "hex"
