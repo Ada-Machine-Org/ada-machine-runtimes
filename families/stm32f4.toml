@@ -1,0 +1,141 @@
+#  STM32F401, F405, F407, F411, F446: one crate for all, because they share the
+#  Cortex-M4F code. The variable Device chooses limits, memory sizes and clocks.
+
+name = "stm32f4"
+title = "STM32F4"
+description = "STM32F401, F405, F407, F411 and F446"
+arch = "thumbv7em_sp"
+profiles = ["light", "light_tasking", "embedded"]
+
+#  Directories of the crates below, in search order. "tasking" ones belong to
+#  libgnarl and are left out of the light profile.
+[sources]
+support = ["src"]
+core = ["src"]
+[sources.tasking]
+support = ["tasking"]
+core = ["tasking", "alarm_systick"]
+kernel = "timer32"
+
+[crates]
+core = "rts_core_cortexm"
+support = "rts_support_stm32f4"
+
+[asm.defines]
+RTS_IRQ_COUNT = "97"
+
+[linker]
+script = "stm32f4.ld"
+
+[priorities]
+interrupt_levels = 15      #  four priority bits; level 0 belongs to the kernel
+task_at_interrupt_priority = false
+
+[defaults]
+Main_Stack_Size = { light = 4096, light_tasking = 4096, embedded = 8192 }
+Default_Task_Stack_Size = { light_tasking = 4096, embedded = 8192 }
+
+[variables.Device]
+type = "Enum"
+values = ["stm32f401", "stm32f405", "stm32f407", "stm32f411", "stm32f446"]
+default = "stm32f407"
+help = "The chip. Flash_KB and RAM_KB default to its largest variant."
+
+[variables.HSE_Hz]
+type = "Integer"
+first = 0
+last = 26_000_000
+default = 8_000_000
+help = "Frequency of the crystal, or 0 to run from the internal oscillator."
+
+[variables.HSE_Bypass]
+type = "Boolean"
+default = false
+help = "A clock signal instead of a crystal, as on the Nucleo boards."
+
+[variables.SYSCLK_MHz]
+type = "Integer"
+first = 0
+last = 180
+default = 0
+help = "Clock of the processor; 0 = the fastest that also gives USB its 48 MHz."
+
+[variables.Flash_KB]
+type = "Integer"
+first = 0
+last = 2048
+default = 0
+help = "Size of the flash; 0 = from Device."
+
+[variables.RAM_KB]
+type = "Integer"
+first = 0
+last = 512
+default = 0
+help = "Size of the main memory; 0 = from Device."
+
+[variables.Flash_Offset_KB]
+type = "Integer"
+first = 0
+last = 1024
+default = 0
+help = "Space for a boot loader before the program."
+
+[defsyms.__flash_size]
+variable = "Flash_KB"
+unit = "K"
+zero_from = "Device"
+table = { stm32f401 = "512K", stm32f405 = "1024K", stm32f407 = "1024K", stm32f411 = "512K", stm32f446 = "512K" }
+
+[defsyms.__ram_size]
+variable = "RAM_KB"
+unit = "K"
+zero_from = "Device"
+table = { stm32f401 = "96K", stm32f405 = "128K", stm32f407 = "128K", stm32f411 = "128K", stm32f446 = "128K" }
+
+[defsyms.__ccm_size]
+from = "Device"
+table = { stm32f401 = "0", stm32f405 = "64K", stm32f407 = "64K", stm32f411 = "0", stm32f446 = "0" }
+
+[defsyms.__flash_offset]
+variable = "Flash_Offset_KB"
+unit = "K"
+
+[simulator]
+binary = "qemu-system-arm"
+machine = "netduinoplus2"
+only = { Device = ["stm32f405", "stm32f407"] }
+
+#  What tools/test_all.py builds
+[[variants]]
+Device = "stm32f407"
+
+[[variants]]
+Device = "stm32f405"
+HSE_Hz = 12_000_000
+
+[[variants]]
+Device = "stm32f401"
+HSE_Bypass = true
+
+[[variants]]
+Device = "stm32f411"
+HSE_Hz = 25_000_000
+
+[[variants]]
+Device = "stm32f446"
+SYSCLK_MHz = 180
+
+#  Settings that nothing implements: they must not compile
+[[refused]]
+Device = "stm32f401"
+SYSCLK_MHz = 85
+message = "SYSCLK_MHz is above the limit"
+
+[[refused]]
+HSE_Hz = 8_500_000
+message = "HSE_Hz must be a whole number of MHz"
+
+[[refused]]
+HSE_Hz = 2_000_000
+message = "HSE_Hz must be 0"

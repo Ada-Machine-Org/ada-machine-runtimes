@@ -1,0 +1,25 @@
+title = "Nucleo-F446RE"
+family = "stm32f4"
+profiles = ["light", "light_tasking", "embedded"]
+flash = '''
+Copy it to the drive of the board (`NODE_F4…`) or, with OpenOCD:
+
+```bash
+openocd -f interface/stlink.cfg -f target/stm32f4x.cfg -c "program light_tasking-tasking.hex verify reset exit"
+```
+'''
+
+[settings]
+Device = "stm32f446"
+HSE_Bypass = true
+SYSCLK_MHz = 180
+
+[led]
+svd = "stm32f446"
+init = [["RCC.AHB1ENR", 0x00000001, 0x00000001], ["GPIOA.MODER", 0x00000C00, 0x00000400]]
+on = ["GPIOA.BSRR", 0xFFFFFFFF, 0x00000020]
+off = ["GPIOA.BSRR", 0xFFFFFFFF, 0x00200000]
+turns = 1_600_000
+
+[image]
+format = "hex"

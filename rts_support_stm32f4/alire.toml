@@ -1,0 +1,18 @@
+#  SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
+
+name = "rts_support_stm32f4"
+description = "Clocks, timer and linker script for STM32F4 runtimes"
+version = "2027.1.1"
+licenses = "GPL-3.0-or-later WITH GCC-exception-3.1 AND Apache-2.0"
+authors = ["AdaCore", "Ada-Machine contributors"]
+maintainers = ["Ada Machine Developers <developers@ada-machine.org>"]
+maintainers-logins = ["Ada-Machine-Org", "ThyMYthOS"]
+website = "https://github.com/Ada-Machine-Org/ada-machine-runtimes"
+tags = ["embedded", "runtime"]
+project-files = ["rts_support_stm32f4.gpr"]
+
+#  Sources only: a runtime crate (leaves/) compiles them, so nothing to build
+auto-gpr-with = false
+
+[configuration]
+disabled = true

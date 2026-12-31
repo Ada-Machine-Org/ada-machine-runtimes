@@ -29,6 +29,7 @@ The **family** is a group of similar chips:
 |---|---|
 | `avr` | ATmega and ATtiny; no `embedded` |
 | `rp2040`, `rp2350` | the Raspberry Pi chip with this name |
+| `stm32f4` | STM32F401, F405, F407, F411, F446 |
 
 `light_tasking_avr` is only for ATmega chips with at least 4 KB of RAM; [docs/chips/avr.md](docs/chips/avr.md) lists them. The `test_*` crates are only for our own tests in simulators.
 
@@ -94,7 +95,7 @@ Use one of these crates from the normal index of Alire:
 | Chips | Crate of the compiler |
 |---|---|
 | ATmega, ATtiny | `gnat_avr_elf` |
-| Arm: RP2040, RP2350 | `gnat_arm_elf` |
+| Arm: RP2040, RP2350, STM32 | `gnat_arm_elf` |
 
 In the `alire.toml` of your project, name this crate in place of `gnat_llvm`, and set `RTS_COMPILER`:
 
