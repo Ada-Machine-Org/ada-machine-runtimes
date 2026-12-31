@@ -1,0 +1,12 @@
+#  Objects of 16 and 32 bits with the aspect Atomic, which an interrupt changes.
+#  GNAT with GCC refuses them: it has Atomic only for 8 bits on AVR. There, the
+#  intrinsic functions do the same (tests/avr_interrupt).
+#  For the chips of tests/avr_interrupt.
+main = "atomic_objects_test"
+compilers = ["llvm"]
+families = ["avr"]
+board = false
+not_in = ["qemu"]
+profiles = ["light", "light_tasking"]
+expect = ['^DONE']
+refuse = ['FAILED']

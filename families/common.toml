@@ -1,0 +1,100 @@
+#  What every runtime has: settings, their defaults, and sizes for the linker
+
+[variables.Main_Stack_Size]
+type = "Integer"
+first = 64
+last = 16_777_216
+help = "Bytes for the stack of the main program (the environment task)."
+
+[variables.Heap_Reserve]
+type = "Integer"
+first = 0
+last = 1_073_741_824
+default = 0
+help = "Bytes that must be left for `new`; the link fails if they are not. The heap always gets all of the memory that is left."
+
+[variables.Secondary_Stack_Size]
+type = "Integer"
+first = 0
+last = 16_777_216
+default = 1024
+help = "Bytes for results of unknown size, such as String, for each task."
+
+[variables.Default_Task_Stack_Size]
+type = "Integer"
+first = 128
+last = 16_777_216
+profiles = ["light_tasking", "embedded"]
+help = "Bytes for the stack of a task without the aspect Storage_Size."
+
+[variables.Interrupt_Stack_Size]
+type = "Integer"
+first = 128
+last = 1_048_576
+default = { light_tasking = 2048, embedded = 4096 }
+profiles = ["light_tasking", "embedded"]
+help = "Bytes for the stack that all interrupt handlers of a core share."
+
+[variables.Interrupt_Secondary_Stack_Size]
+type = "Integer"
+first = 0
+last = 1_048_576
+default = { light_tasking = 128, embedded = 512 }
+profiles = ["light_tasking", "embedded"]
+help = "Bytes for results of unknown size, such as String, in interrupt handlers; they do not use that of the interrupted task."
+
+[variables.Console_Size]
+type = "Integer"
+first = 0
+last = 16_384
+default = 1024
+help = "Bytes of the buffer that Ada.Text_IO writes to (Console_FIFO); 0 = no output, no memory."
+
+[variables.Console_Input_Size]
+type = "Integer"
+first = 0
+last = 16_384
+default = 0
+help = "Bytes of the buffer that Ada.Text_IO reads from; 0 = no input."
+
+[variables.Exception_Reserve]
+type = "Integer"
+first = 0
+last = 64
+default = 2
+profiles = ["embedded"]
+help = "Exceptions that can be alive at the same time when the heap has no memory left. Each takes about half a KB of memory, on 64-bit processors more."
+
+[variables.Restart_On_Fault]
+type = "Boolean"
+default = false
+help = "After an unhandled exception or a processor fault: restart the chip, or stop, so that a debug probe can read the console."
+
+[defaults]
+Main_Stack_Size = { light = 4096, light_tasking = 4096, embedded = 8192 }
+Default_Task_Stack_Size = { light_tasking = 4096, embedded = 8192 }
+
+#  Values for units that ask for a setting this profile does not have
+[fixed]
+Default_Task_Stack_Size = 0
+Interrupt_Stack_Size = 0
+Interrupt_Secondary_Stack_Size = 0
+Minimum_Stack_Size = 512     #  of a task, whatever its Storage_Size says
+Idle_Stack_Size = 2048       #  of the task that runs when no other can
+
+[defsyms.__stack_size]
+variable = "Main_Stack_Size"
+
+[defsyms.__heap_reserve]
+variable = "Heap_Reserve"
+
+[switches]
+#  It counts the frames of its callers
+"s-traceb.adb" = ["-O1", "-fno-inline"]
+#  A loop that copies memory must not become a call of itself. "no_calls" is the
+#  switch of each compiler against that (Target_Options.No_Calls).
+"s-memcom.adb" = ["no_calls"]
+"s-memcop.adb" = ["no_calls"]
+"s-memmov.adb" = ["no_calls"]
+"s-memset.adb" = ["no_calls"]
+"s-memlen.adb" = ["no_calls"]

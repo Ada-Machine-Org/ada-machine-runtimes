@@ -1,0 +1,318 @@
+#  Every ATmega and ATtiny that LLVM has a processor for: one crate for each
+#  profile. The variable Device chooses the switches of the compilers, the
+#  directory rts_support_avr/devices/<device> and, with it, all sizes.
+
+name = "avr"
+title = "ATmega and ATtiny"
+description = "all ATmega and ATtiny with at least 32 bytes of memory"
+arch = "avr"
+profiles = ["light", "light_tasking"]
+optimize = "-Os"
+licenses = " AND BSD-3-Clause"        #  avr-libc
+mcu = "Device"
+
+[sources]
+support = ["devices/{Device}"]
+core = ["src"]
+#  Two loads and stores are not atomic, and constants of 64 bits of precision
+#  would come from functions with 32; copies of blocks are in rts_llvm_builtins/avr
+#  and, with GCC, in avr-libc
+drop = [
+  "s-atopri.ads", "s-atopri.adb", "s-atocou.ads", "s-atocou.adb",
+  "a-nllefu.ads", "s-libm.ads", "s-libm.adb", "s-libpre.ads",
+  "s-lidosq.ads", "s-lidosq.adb", "s-lisisq.ads", "s-lisisq.adb",
+  "s-memcom.ads", "s-memcom.adb", "s-memcop.ads", "s-memcop.adb",
+  "s-memmov.ads", "s-memmov.adb", "s-memset.ads", "s-memset.adb",
+  "s-memtyp.ads", "s-memlen.ads", "s-memlen.adb",
+]
+[sources.light_tasking]
+core = ["heap"]
+[sources.tasking]
+support = ["devices/{Device}/tasking"]
+core = ["tasking"]
+kernel = "timer16"
+
+[crates]
+core = "rts_core_avr"
+support = "rts_support_avr"
+
+[linker]
+script = "avr.ld"
+
+[priorities]
+max_interrupt_priority = 31
+interrupt_levels = 1
+task_at_interrupt_priority = false
+
+[defaults]
+Main_Stack_Size = 0
+Default_Task_Stack_Size = 256
+
+#  Sizes that depend on the memory of the device
+[config]
+with = ["AVR_Device"]
+[config.values]
+Console_Size = """
+(if Cfg.Console_Size >= 0 then Cfg.Console_Size
+      elsif AVR_Device.RAM_Size < 1024 then 0
+      else Integer'Min (AVR_Device.RAM_Size / 16, 512))"""
+Secondary_Stack_Size = """
+(if Cfg.Secondary_Stack_Size >= 0 then Cfg.Secondary_Stack_Size
+      else Integer'Min (AVR_Device.RAM_Size / 16, 128))"""
+
+[fixed]
+Minimum_Stack_Size = 64
+Idle_Stack_Size = 96
+
+[variables.Device]
+type = "Enum"
+values.light = [
+  "atmega8", "atmega8a", "atmega8hva", "atmega8u2", "atmega16", "atmega16a",
+  "atmega16hva", "atmega16hva2", "atmega16hvb", "atmega16hvbrevb",
+  "atmega16m1", "atmega16u2", "atmega16u4", "atmega32", "atmega32a",
+  "atmega32c1", "atmega32hvb", "atmega32hvbrevb", "atmega32m1", "atmega32u2",
+  "atmega32u4", "atmega32u6", "atmega48", "atmega48a", "atmega48p",
+  "atmega48pa", "atmega48pb", "atmega64", "atmega64a", "atmega64c1",
+  "atmega64hve", "atmega64hve2", "atmega64m1", "atmega64rfr2", "atmega88",
+  "atmega88a", "atmega88p", "atmega88pa", "atmega88pb", "atmega103",
+  "atmega128", "atmega128a", "atmega128rfa1", "atmega128rfr2", "atmega161",
+  "atmega162", "atmega163", "atmega164a", "atmega164p", "atmega164pa",
+  "atmega165", "atmega165a", "atmega165p", "atmega165pa", "atmega168",
+  "atmega168a", "atmega168p", "atmega168pa", "atmega168pb", "atmega169",
+  "atmega169a", "atmega169p", "atmega169pa", "atmega256rfr2", "atmega323",
+  "atmega324a", "atmega324p", "atmega324pa", "atmega324pb", "atmega325",
+  "atmega325a", "atmega325p", "atmega325pa", "atmega328", "atmega328p",
+  "atmega328pb", "atmega329", "atmega329a", "atmega329p", "atmega329pa",
+  "atmega406", "atmega640", "atmega644", "atmega644a", "atmega644p",
+  "atmega644pa", "atmega644rfr2", "atmega645", "atmega645a", "atmega645p",
+  "atmega649", "atmega649a", "atmega649p", "atmega808", "atmega809",
+  "atmega1280", "atmega1281", "atmega1284", "atmega1284p", "atmega1284rfr2",
+  "atmega1608", "atmega1609", "atmega2560", "atmega2561", "atmega2564rfr2",
+  "atmega3208", "atmega3209", "atmega3250", "atmega3250a", "atmega3250p",
+  "atmega3250pa", "atmega3290", "atmega3290a", "atmega3290p", "atmega3290pa",
+  "atmega4808", "atmega4809", "atmega6450", "atmega6450a", "atmega6450p",
+  "atmega6490", "atmega6490a", "atmega6490p", "atmega8515", "atmega8535",
+  "attiny4", "attiny5", "attiny9", "attiny10", "attiny13", "attiny13a",
+  "attiny20", "attiny22", "attiny24", "attiny24a", "attiny25", "attiny26",
+  "attiny40", "attiny43u", "attiny44", "attiny44a", "attiny45", "attiny48",
+  "attiny84", "attiny84a", "attiny85", "attiny87", "attiny88", "attiny102",
+  "attiny104", "attiny167", "attiny202", "attiny204", "attiny212",
+  "attiny214", "attiny261", "attiny261a", "attiny402", "attiny404",
+  "attiny406", "attiny412", "attiny414", "attiny416", "attiny416auto",
+  "attiny417", "attiny424", "attiny426", "attiny427", "attiny441",
+  "attiny461", "attiny461a", "attiny804", "attiny806", "attiny807",
+  "attiny814", "attiny816", "attiny817", "attiny824", "attiny826",
+  "attiny827", "attiny828", "attiny841", "attiny861", "attiny861a",
+  "attiny1604", "attiny1606", "attiny1607", "attiny1614", "attiny1616",
+  "attiny1617", "attiny1624", "attiny1626", "attiny1627", "attiny1634",
+  "attiny2313", "attiny2313a", "attiny3214", "attiny3216", "attiny3217",
+  "attiny3224", "attiny3226", "attiny3227", "attiny4313",
+]
+values.light_tasking = [
+  "atmega64", "atmega64a", "atmega64c1", "atmega64m1", "atmega64rfr2",
+  "atmega128", "atmega128a", "atmega128rfa1", "atmega128rfr2",
+  "atmega256rfr2", "atmega640", "atmega644", "atmega644a", "atmega644p",
+  "atmega644pa", "atmega644rfr2", "atmega645", "atmega645a", "atmega645p",
+  "atmega649", "atmega649a", "atmega649p", "atmega1280", "atmega1281",
+  "atmega1284", "atmega1284p", "atmega1284rfr2", "atmega2560", "atmega2561",
+  "atmega2564rfr2", "atmega3208", "atmega3209", "atmega4808", "atmega4809",
+  "atmega6450", "atmega6450a", "atmega6450p", "atmega6490", "atmega6490a",
+  "atmega6490p",
+]
+default = { light = "atmega328p", light_tasking = "atmega2560" }
+help = "The chip."
+
+[variables.Main_Stack_Size]
+type = "Integer"
+first = 0
+last = 16_384
+default = 0
+help = "Bytes that must be left for the stack of the main program (the environment task); 0 = a quarter of the memory. It may use the memory of the heap too."
+
+[variables.Heap_Reserve]
+type = "Integer"
+first = 0
+last = 16_384
+default = 0
+help = "Bytes that must be left for `new`; the link fails if they are not. The heap always gets all of the memory that is left."
+
+[variables.Secondary_Stack_Size]
+type = "Integer"
+first = -1
+last = 16_384
+default = -1
+help = "Bytes for results of unknown size, such as String, for each task; -1 = a sixteenth of the memory, at most 128. A program that has no such results spends nothing."
+
+[variables.Console_Size]
+type = "Integer"
+first = -1
+last = 8_192
+default = -1
+help = "Bytes of the buffer that Ada.Text_IO writes to (Console_FIFO); 0 = no output, no memory; -1 = a sixteenth of the memory, at most 512, and none on devices with less than 1024 bytes."
+
+[variables.Console_Input_Size]
+type = "Integer"
+first = 0
+last = 8_192
+default = 0
+help = "Bytes of the buffer that Ada.Text_IO reads from; 0 = no input."
+
+[variables.Default_Task_Stack_Size]
+type = "Integer"
+first = 64
+last = 16_384
+default = 256
+profiles = ["light_tasking"]
+help = "Bytes for the stack of a task without the aspect Storage_Size."
+
+[variables.Interrupt_Stack_Size]
+type = "Integer"
+first = 64
+last = 4_096
+default = 256
+profiles = ["light_tasking"]
+help = "Bytes for the stack that all interrupt handlers share."
+
+[variables.Interrupt_Secondary_Stack_Size]
+type = "Integer"
+first = 0
+last = 4_096
+default = 32
+profiles = ["light_tasking"]
+help = "Bytes for results of unknown size, such as String, in interrupt handlers; they do not use that of the interrupted task."
+
+[variables.CPU_Hz]
+type = "Integer"
+first = 0
+last = 20_000_000
+default = 0
+profiles = ["light_tasking"]
+help = "Clock of the processor; 0 = 16 MHz, or 20 MHz on a megaAVR-0. On a megaAVR-0 the kernel sets it, but the fuse OSCCFG decides between 20 and 16 MHz, divided by 1, 2, 4 and so on. On other chips the fuses decide alone."
+
+[variables.Tick_Timer]
+type = "Enum"
+values = ["automatic", "tca0", "timer1", "timer3", "timer4", "timer5"]
+default = "automatic"
+profiles = ["light_tasking"]
+help = "The 16-bit timer that is the clock of the kernel; automatic = the last one of the device."
+
+[variables.Tick_Prescaler]
+type = "Integer"
+first = 8
+last = 256
+default = 64
+profiles = ["light_tasking"]
+help = "Clocks of the processor for one step of Ada.Real_Time: 8, 64 or 256. A step may last 20 microseconds at most. The timer interrupts at least every 57344 steps."
+
+#  QEMU has the instructions and the timers of four chips, simavr of more;
+#  tools/avr_sim.py has all chips, but only what the kernel needs of them
+#  QEMU 8.2 executes a "ret" that the instruction before it should skip. The
+#  multiplication in the libgcc of GCC has this, so GCC takes the next simulator.
+[[simulator]]
+binary = "qemu-system-avr"
+compilers = ["llvm"]
+machine = "mega2560"
+args = ["-bios", "{elf}"]
+pointer = 2
+data = 0x800000
+only = { Device = ["atmega2560"] }
+
+[[simulator]]
+binary = "qemu-system-avr"
+compilers = ["llvm"]
+machine = "uno"
+args = ["-bios", "{elf}"]
+pointer = 2
+data = 0x800000
+only = { Device = ["atmega328p"] }
+
+[[simulator]]
+binary = "qemu-system-avr"
+compilers = ["llvm"]
+machine = "mega"
+args = ["-bios", "{elf}"]
+pointer = 2
+data = 0x800000
+only = { Device = ["atmega1280"] }
+
+[[simulator]]
+binary = "qemu-system-avr"
+compilers = ["llvm"]
+machine = "2009"
+args = ["-bios", "{elf}"]
+pointer = 2
+data = 0x800000
+only = { Device = ["atmega168"] }
+
+#  simavr also knows the ATmega16M1, but ends with a segmentation fault. It has no
+#  Timer4 and Timer5 for the ATmega1281, 128RFA1 and 128RFR2.
+[[simulator]]
+kind = "simavr"
+device = "Device"
+[simulator.only]
+Device = [
+  "atmega128", "atmega1280", "atmega1281", "atmega1284", "atmega1284p",
+  "atmega128rfa1", "atmega128rfr2",
+  "atmega16", "atmega164p", "atmega168p",
+  "atmega168pa", "atmega2560", "atmega32", "atmega324p",
+  "atmega328", "atmega328p", "atmega32u4", "atmega48", "atmega644",
+  "atmega644p", "atmega8", "atmega88", "attiny13", "attiny13a", "attiny2313",
+  "attiny2313a", "attiny24", "attiny25", "attiny4313", "attiny44", "attiny45",
+  "attiny84", "attiny85",
+]
+
+[[simulator]]
+kind = "avr"
+device = "Device"
+
+#  The texts of the checks are in RAM: tests/tasking needs more than 8 KB
+[checked]
+Device = "atmega2564rfr2"
+Main_Stack_Size = 200
+
+[[refused]]
+Device = "atmega2560"
+Tick_Timer = "tca0"
+profile = "light_tasking"
+message = "Tick_Timer: the ATmega2560 has"
+
+#  What tools/test_all.py builds; tools/avr_all.py has all chips
+[[variants]]
+profile = "light"
+Device = "atmega328p"
+Console_Size = 400
+Secondary_Stack_Size = 64
+Main_Stack_Size = 200
+without = ["avr_interrupt_tca", "bit_arrays", "contracts_interfaces", "contracts_numerics",
+           "contracts_strings", "own_fault_handler_tca"]
+
+[[variants]]
+profile = "light"
+Device = "atmega2560"
+without = ["avr_interrupt_tca", "avr_serial", "own_fault_handler_tca", "tiny"]
+
+[[variants]]
+profile = "light"
+Device = "atmega4809"
+without = ["avr_atomic_objects", "avr_interrupt", "avr_serial", "bit_arrays",
+           "own_fault_handler_avr", "tiny"]
+
+[[variants]]
+profile = "light"
+Device = "attiny85"
+without = ["atomics", "atomics_c", "avr_atomic_objects", "avr_interrupt", "avr_interrupt_tca",
+           "avr_serial", "bit_arrays", "c_types", "console", "contracts_interfaces",
+           "contracts_numerics", "contracts_own", "contracts_strings", "float_value", "heap_light",
+           "last_chance", "long_float_value", "numerics", "own_fault_handler_avr",
+           "own_fault_handler_tca", "own_last_chance"]
+
+[[variants]]
+profile = "light_tasking"
+Device = "atmega2560"
+Console_Size = 400
+
+[[variants]]
+profile = "light_tasking"
+Device = "atmega4809"
+Console_Size = 400
+without = ["avr_atomic_objects", "avr_interrupt"]

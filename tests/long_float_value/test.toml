@@ -1,0 +1,7 @@
+#  Long_Float'Value, apart from tests/float_value because both together need more
+#  than the 32 KB of code of an ESP8266 that runs from RAM
+main = "long_float_value_test"
+board = false
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 30

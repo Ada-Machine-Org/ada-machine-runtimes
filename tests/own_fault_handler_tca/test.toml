@@ -1,0 +1,11 @@
+#  As own_fault_handler_avr, for the chips with TCA0. They leave interrupts
+#  enabled in an interrupt handler, so the start code has to disable them.
+main = "own_fault_handler_tca_test"
+families = ["avr"]
+board = false
+profiles = ["light"]
+expect = ['^interrupt without handler$', '^own fault handler$']
+refuse = ['FAILED', 'still running', '(?s)own fault handler.*own fault handler']
+end = '^own fault handler\n'
+linger = 0.5
+timeout = 10

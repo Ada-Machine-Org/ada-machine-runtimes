@@ -1,0 +1,10 @@
+#  What all crates have in common. tools/gen_leaves.py copies it to the
+#  alire.toml of each crate, so run that after a change.
+
+#  The release, and the name of its tag. Before the next release, change it: the
+#  year, the month, and a number that begins again with each month. The crates
+#  have the same version without the zeros in front, as Alire writes it.
+version = "2027.01.001"
+maintainers = ["Ada Machine Developers <developers@ada-machine.org>"]
+maintainers-logins = ["Ada-Machine-Org", "ThyMYthOS"]
+website = "https://github.com/Ada-Machine-Org/ada-machine-runtimes"

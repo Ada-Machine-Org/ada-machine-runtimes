@@ -1,0 +1,149 @@
+#  Are the generated crates current, does every runtime build and pass its
+#  tests in the simulators, and is what GNATprove has proved still proved?
+#
+#  The compilers are the releases that compilers/*/compiler.toml name. GNAT-LLVM
+#  is the default. What GNAT with GCC can compile is tested with it, too.
+name: runtimes
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  pull_request:
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: runtimes-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FSF: https://github.com/alire-project/GNAT-FSF-builds/releases/download
+  GPRBUILD: gprbuild-26.0.0-1/gprbuild-x86_64-linux-26.0.0-1.tar.gz
+  GPRBUILD_SHA: e3f27f2515ec04d963f6badade6595993b1c091ba15d1919a7c75aad1b7ed49b
+  GNATPROVE: gnatprove-16.1.0-1/gnatprove-x86_64-linux-16.1.0-1.tar.gz
+  GNATPROVE_SHA: 82528bef29857e239373fcc36732837d743f5a00805d502c70455422ffc97191
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      families: ${{ steps.families.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The generated crates are current
+        run: tools/gen_leaves.py --check
+      - name: The registers are those of the SVDs
+        run: tools/gen_registers.py --check
+      - name: Every file has an origin
+        run: tools/provenance.py
+      - id: families
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'END'
+          import json, sys
+          sys.path.insert(0, "tools")
+          import gen_leaves
+          families = gen_leaves.family_names()
+          print("list=" + json.dumps(
+              [{"family": f, "compiler": "llvm"} for f in families]
+              + [{"family": f, "compiler": "gcc"} for f in families
+                 if gen_leaves.load(f"families/{f}.toml")["arch"] in gen_leaves.GCC]))
+          END
+
+  test:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.checks.outputs.families) }}
+    name: ${{ matrix.family }} ${{ matrix.compiler }}
+    steps:
+      - uses: actions/checkout@v4
+      #  Also for GCC: the tools look at the images with llvm-nm and others
+      - run: ci/fetch-compiler.sh llvm ~/gnat-llvm
+      - if: matrix.compiler == 'gcc'
+        run: |
+          ci/fetch-compiler.sh gcc ~/gnat-gcc ${{ matrix.family }}
+          echo ~/gnat-gcc/bin >> "$GITHUB_PATH"
+          echo RTS_COMPILER=gcc >> "$GITHUB_ENV"
+      - name: Install simulators and gprbuild
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            qemu-system-misc simavr
+          ci/fetch.sh "$FSF/$GPRBUILD" "$GPRBUILD_SHA" ~/gprbuild
+          printf '%s\n' ~/gnat-llvm/bin ~/gprbuild/bin >> "$GITHUB_PATH"
+      - run: tools/test_all.py ${{ matrix.family }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.family }}-${{ matrix.compiler }}
+          path: |
+            out/*/*/*.elf
+            out/*/*/*.map
+            out/*/*/console.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+  avr_chips:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [llvm, gcc]
+    name: avr_chips ${{ matrix.compiler }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/fetch-compiler.sh llvm ~/gnat-llvm
+      - if: matrix.compiler == 'gcc'
+        run: |
+          ci/fetch-compiler.sh gcc ~/gnat-gcc avr
+          echo ~/gnat-gcc/bin >> "$GITHUB_PATH"
+          echo RTS_COMPILER=gcc >> "$GITHUB_ENV"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends simavr qemu-system-misc
+          ci/fetch.sh "$FSF/$GPRBUILD" "$GPRBUILD_SHA" ~/gprbuild
+          printf '%s\n' ~/gnat-llvm/bin ~/gprbuild/bin >> "$GITHUB_PATH"
+      - name: The files for each chip are current
+        run: tools/gen_avr_devices.py --check
+      - run: tools/avr_all.py -j 4
+
+  boards:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/fetch-compiler.sh llvm ~/gnat-llvm
+      - run: |
+          ci/fetch.sh "$FSF/$GPRBUILD" "$GPRBUILD_SHA" ~/gprbuild
+          PATH=~/gnat-llvm/bin:~/gprbuild/bin:$PATH tools/board.py --out ~/boards
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boards
+          path: ~/boards
+
+  prove:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/fetch-compiler.sh llvm ~/gnat-llvm
+      - run: |
+          ci/fetch.sh "$FSF/$GPRBUILD" "$GPRBUILD_SHA" ~/gprbuild
+          ci/fetch.sh "$FSF/$GNATPROVE" "$GNATPROVE_SHA" ~/gnatprove
+          PATH=~/gnatprove/bin:~/gnat-llvm/bin:~/gprbuild/bin:$PATH tools/prove.py -j 4

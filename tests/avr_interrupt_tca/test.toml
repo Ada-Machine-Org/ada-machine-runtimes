@@ -1,0 +1,9 @@
+#  tests/avr_interrupt for the chips with TCA0: megaAVR-0 and tinyAVR-0/1/2 from
+#  2 KB on. tools/avr_sim.py has the timer only for
+#  the chips of light_tasking_avr, so ATmega3208 to 4809 can run it.
+main = "avr_interrupt_test"
+families = ["avr"]
+settings = ["Restart_On_Fault=true"]
+profiles = ["light"]
+expect = ['^DONE']
+refuse = ['FAILED']

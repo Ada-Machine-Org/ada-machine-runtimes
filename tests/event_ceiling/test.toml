@@ -1,0 +1,8 @@
+#  A timing event falls due while a protected action of the same object goes
+#  on. The handler has to wait for its end, also if the kernel's timer interrupt
+#  cannot be masked, as SysTick in the kernel of Armv7-M.
+main = "event_ceiling_test"
+profiles = ["light_tasking", "embedded"]
+expect = ['^DONE']
+refuse = ['FAILED', 'exception', 'fault']
+timeout = 20

@@ -1,0 +1,28 @@
+Float Sqrt
+Float Log
+Float Exp
+Float **
+Float Sin
+Float Cos
+Float Tan
+Float Sin, Cos, Tan with a cycle
+Float Arcsin
+Float Arccos
+Float Arctan with a cycle
+Float Sinh, Cosh, Tanh
+Float Arcsinh, Arccosh, Arctanh
+Long_Float Sqrt
+Long_Float Log
+Long_Float Exp
+Long_Float **
+Long_Float Sin
+Long_Float Cos
+Long_Float Tan
+Long_Float Sin, Cos, Tan with a cycle
+Long_Float Arcsin
+Long_Float Arccos
+Long_Float Arctan with a cycle
+Long_Float Sinh, Cosh, Tanh
+Long_Float Arcsinh, Arccosh, Arctanh
+Float quadrant of large arguments
+Long_Float quadrant of large arguments

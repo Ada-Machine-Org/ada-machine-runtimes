@@ -1,0 +1,9 @@
+#  For AVR chips whose memory is too small for tests/console: arithmetic and the
+#  initial values of variables. The result is one variable of two bytes.
+main = "tiny_test"
+families = ["avr"]
+profiles = ["light"]
+settings = ["Console_Size=0", "Main_Stack_Size=0"]
+optimize = "-Os"
+result = { symbol = "test_result", good = 0x8000 }
+expect = ['^DONE']
