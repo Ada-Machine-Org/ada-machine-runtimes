@@ -1,0 +1,116 @@
+#  What the units of this crate use. tools/gen_registers.py writes the files.
+
+[[package]]
+unit = "System.IMXRT_Clocks.Registers"
+file = "src/s-imclre.ads"
+part_of = "Hardware"
+svd = ["mimxrt1062"]
+items = [
+  "CCM.CACRR{}",
+  "CCM.CBCDR{IPG_PODF,AHB_PODF,SEMC_PODF,PERIPH_CLK_SEL,PERIPH_CLK2_PODF}",
+  "CCM.CBCMR{PERIPH_CLK2_SEL,PERIPH_CLK2_SEL_Crystal=PERIPH_CLK2_SEL.PERIPH_CLK2_SEL_1,PRE_PERIPH_CLK_SEL_ARM_PLL=PRE_PERIPH_CLK_SEL.PRE_PERIPH_CLK_SEL_3}",
+  "CCM.CSCMR1{PERCLK_PODF,PERCLK_CLK_SEL}",
+  "CCM.CDHIPR{}",
+  "CCM.CCGR6{CG3}",
+  "CCM_ANALOG.PLL_ARM{DIV_SELECT,POWERDOWN,ENABLE,BYPASS_CLK_SRC,BYPASS,LOCK}",
+  "DCDC.REG0{STS_DC_OK}",
+  "DCDC.REG3{TRG}",
+]
+
+[[package]]
+unit = "System.IMXRT_Temperature.Registers"
+file = "src/s-imtere.ads"
+part_of = "Hardware"
+svd = ["mimxrt1062"]
+items = [
+  "CCM.CCGR2{CG6}",
+  "TEMPMON.TEMPSENSE0{POWER_DOWN,MEASURE_TEMP}",
+  "TEMPMON.TEMPSENSE1{}",
+  "TEMPMON.TEMPSENSE2{PANIC_ALARM_VALUE}",
+  "OCOTP.ANA1{HOT_TEMP,HOT_COUNT,ROOM_COUNT}",
+]
+
+[[package]]
+unit = "System.IMXRT_MPU.Registers"
+file = "src/s-immpre.ads"
+part_of = "Hardware"
+svd = ["cortex_m7"]
+items = [
+  "MPU.CTRL{ENABLE}",
+  "MPU.RNR{}",
+  "MPU.RBAR{}",
+  "MPU.RASR{XN,AP,TEX,C,B,SRD,SIZE,ENABLE}",
+  "SCB.CCR{DC,IC}",
+  "SCB.CSSELR{}",
+  "SCB.ICIALLU{}",
+  "SCB.DCISW{WAY,SET}",
+]
+
+[[package]]
+unit = "System.Chip_Start.Registers"
+file = "src/s-chstre.ads"
+part_of = "Hardware"
+svd = ["cortex_m7"]
+items = ["NVIC_ISER2=NVIC.ISER[2]{}"]
+
+#  The body chooses between the two timers, so it needs only their addresses.
+#  Their fields are the same.
+
+[[package]]
+unit = "System.BB.Alarm.Registers"
+file = "tasking/s-bbalre.ads"
+svd = ["mimxrt1062"]
+items = [
+  "&GPT1.CR{EN,ENMOD,WAITEN,CLKSRC_Crystal=CLKSRC.CLOCK_101,FRR,EN_24M}",
+  "&GPT1.PR{}",
+  "&GPT1.SR{*,OF1}",
+  "&GPT1.IR{OF1IE}",
+  "&GPT1.OCR1{}",
+  "&GPT1.CNT{}",
+  "&GPT2.CR{}",
+  "&GPT2.PR{}",
+  "&GPT2.SR{}",
+  "&GPT2.IR{}",
+  "&GPT2.OCR1{}",
+  "&GPT2.CNT{}",
+  "&CCM.CCGR0{CG12,CG13}",
+  "&CCM.CCGR1{CG10,CG11}",
+]
+
+[[package]]
+unit = "System.BB.Alarm.Core_Registers"
+file = "tasking/s-bacore.ads"
+svd = ["cortex_m7"]
+items = ["NVIC.ISPR{}"]
+
+[[header]]
+file = "src/chip_registers.h"
+svd = ["mimxrt1062"]
+#  GPR0, CCR and LDVAL are where the code has its base address
+items = [
+  "IOMUXC_GPR.GPR0{}",
+  "IOMUXC_GPR.GPR14{CM7_CFGITCMSZ,CM7_CFGITCMSZ_512_KB=CM7_CFGITCMSZ.CM7_CFGITCMSZ_10,CM7_CFGDTCMSZ,CM7_CFGDTCMSZ_512_KB=CM7_CFGDTCMSZ.CM7_CFGDTCMSZ_10}",
+  "IOMUXC_GPR.GPR16{INIT_ITCM_EN,INIT_DTCM_EN,FLEXRAM_BANK_CFG_SEL}",
+  "IOMUXC_GPR.GPR17{}",
+  "WDOG1.WCR{WDE}",
+  "WDOG1.WMCR{}",
+  "WDOG2.WCR{WDE}",
+  "WDOG2.WMCR{}",
+  "RTWDOG.CS{EN,UPDATE,CMD32EN}",
+  "RTWDOG.CNT{}",
+  "RTWDOG.TOVAL{*}",
+  "CCM.CCR{}",
+  "CCM.CLPCR{LPM}",
+  "CCM.CCGR1{CG6}",
+  "PIT.MCR{}",
+  "PIT.TIMER0_LDVAL{}",
+  "PIT.TIMER0_TCTRL{}",
+  "PIT.TIMER1_TCTRL{}",
+  "PIT.TIMER2_TCTRL{}",
+  "PIT.TIMER3_TCTRL{}",
+]
+
+[[header]]
+file = "src/cortex_m7.h"
+svd = ["cortex_m7"]
+items = ["SysTick.CSR{}", "SCB.ICIALLU{}"]
