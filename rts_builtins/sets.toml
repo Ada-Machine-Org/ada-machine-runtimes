@@ -1,0 +1,51 @@
+#  Which files of this crate go into a runtime. A set is a list of files; "drop"
+#  removes files of the generic set that a processor has its own version of
+#  (two objects of the same name would collide in the library).
+
+#  AVR has registers of 8 bits and its own calling convention for division, so
+#  integers come from libgcc and Float from avr-libc. Only the 64 bits of
+#  Long_Long_Float are done by LLVM's routines, compiled with -mdouble=64.
+#  Never add {u,}divmodsi4.c or {u,}{div,mod}si3.c: they link, but return
+#  their results in other registers than the compiler expects.
+
+avr_double = [
+  "adddf3.c", "comparedf2.c", "divdf3.c", "extendsfdf2.c", "fixdfdi.c",
+  "fixdfsi.c", "fixunsdfdi.c", "fixunsdfsi.c", "floatdidf.c", "floatsidf.c",
+  "floatundidf.c", "floatunsidf.c", "fp_mode.c", "muldf3.c", "mulodi4.c",
+  "mulosi4.c", "negdf2.c", "powidf2.c", "subdf3.c", "truncdfsf2.c",
+]
+
+avr_integer = [
+  "divdi3.S", "divmodhi4.S", "divmodqi4.S", "divmodsi4.S", "epilogue.S",
+  "muldi3.S", "muldi3_6.S", "mulhi3.S", "mulhisi3.S", "mulqi3.S", "mulsi3.S",
+  "muluhisi3.S", "negdi2.S", "negsi2.S", "prologue.S", "tiny_divmodsi4.c",
+  "udivdi3.S", "udivmod64.S", "udivmodhi4.S", "udivmodqi4.S", "udivmodsi4.S",
+  "umulhisi3.S", "usmulhisi3.S",
+]
+
+avr_float = [
+  "acos.S", "addsf3.S", "addsf3x.S", "asin.S", "atan.S", "atan2.S", "ceil.S",
+  "cmpsf2.S", "copysign.S", "cos.S", "cosh.S", "divsf3.S", "divsf3x.S",
+  "exp.S", "fabs.S", "fixsfdi.S", "fixsfsi.S", "fixunssfsi.S", "floatdisf.S",
+  "floatsisf.S", "floatundisf.S", "floor.S", "fmax.S", "fmin.S",
+  "fp_arccos.S", "fp_cmp.S", "fp_inf.S", "fp_mintl.S", "fp_mpack.S",
+  "fp_nan.S", "fp_norm2.S", "fp_powser.S", "fp_powsodd.S", "fp_pscA.S",
+  "fp_pscB.S", "fp_rempio2.S", "fp_round.S", "fp_sinus.S", "fp_split3.S",
+  "fp_trunc.S", "fp_zero.S", "frexp.S", "gesf2.S", "inverse.S", "ldexp.S",
+  "log.S", "log2.S", "modf.S", "mulsf3.S", "mulsf3x.S", "negsf2.S", "pow.S",
+  "round.S", "sin.S", "sinh.S", "sqrt.S", "square.S", "tan.S", "tanh.S",
+  "trunc.S", "unordsf2.S",
+]
+
+avr_memory = [
+  "memcmp.S", "memcpy.S", "memmove.S", "memset.S", "strlen.S",
+]
+
+#  One table per set name of families/arch.toml
+
+[avr]
+dirs = ["avr/integer", "avr/fplib", "avr/string", "compiler-rt"]
+include = ["avr/include"]
+use = ["avr_integer", "avr_float", "avr_memory", "avr_double"]
+drop = []
+add = []

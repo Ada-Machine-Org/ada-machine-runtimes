@@ -1,0 +1,1 @@
+arithmetic and the initial values of variables

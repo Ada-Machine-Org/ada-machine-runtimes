@@ -1,0 +1,80 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
+ *
+ * Every ATmega and ATtiny. From startup.S (device.inc of the device):
+ *   __flash_size, __ram_start, __ram_size
+ *   __flash_window      where the flash appears in data space, or 0
+ * and from the runtime, with --defsym:
+ *   __stack_size        least stack of the main program; 0 = a quarter of the
+ *                       memory
+ *   __heap_reserve      least memory that must be left for the heap
+ *
+ * Addresses from 0x800000 on are those of the data space. Constants stay in
+ * the flash if it can be read there; otherwise they are part of .data.
+ * SUBALIGN: an AVR needs no alignment, but LLVM asks for 16 for long strings.
+ */
+ENTRY(__vectors)
+
+MEMORY
+{
+  flash     (rx) : ORIGIN = 0, LENGTH = __flash_size
+  data      (rw) : ORIGIN = 0x800000, LENGTH = 0x10000
+  constants (r)  : ORIGIN = 0x800000, LENGTH = 0x10000
+}
+
+SECTIONS
+{
+  .text :
+  {
+    KEEP(*(.vectors))
+    /* Tables for LPM, which reaches the first 64 KB; then ELPM */
+    *(.progmem .progmem.*)
+    . = ALIGN(2);
+    *(.lowtext .lowtext.*)
+    *(.text .text.*)
+    *(.progmemx .progmemx.*)
+    . = ALIGN(2);
+    __text_end = .;
+  } > flash
+
+  .rodata (__flash_window != 0 ? 0x800000 + __flash_window + __text_end : 0x800000 + __ram_start) : AT(__text_end) SUBALIGN(1)
+  {
+    __rodata_start = .;
+    *(.rodata .rodata.*)
+    __rodata_end = .;
+  } > constants
+
+  .data (__flash_window != 0 ? 0x800000 + __ram_start : __rodata_end) : AT(__text_end + SIZEOF(.rodata)) SUBALIGN(1)
+  {
+    *(.data .data.*)
+    __data_end = .;
+  } > data
+  __data_start = __flash_window != 0 ? ADDR(.data) : __rodata_start;
+  __data_load = __flash_window != 0 ? LOADADDR(.data) : __text_end;
+
+  .bss (NOLOAD) : SUBALIGN(1)
+  {
+    __bss_start = .;
+    *(.bss .bss.* COMMON)
+    __bss_end = .;
+  } > data
+
+  /* Not cleared at start: survives a reset */
+  .noinit (NOLOAD) : { *(.noinit .noinit.*) } > data
+
+  /* The stack of the main program begins at the end of the memory and may use
+   * what the heap leaves. An overflow is not detected: below the memory are
+   * the registers of the chip, so it would not be safer at the other end. */
+  __heap_start = .;
+  __ram_end = 0x800000 + __ram_start + __ram_size;
+  __stack_end = __ram_end;
+  __stack_start = __stack_end - (__stack_size != 0 ? __stack_size : __ram_size / 4);
+  __heap_end = __stack_start;
+  _end = __heap_start;
+  ASSERT(__heap_start + __heap_reserve <= __heap_end, "not enough memory: reduce the stacks, the heap reserve or the variables")
+  __image_start = 0;
+  __image_end = LOADADDR(.data) + SIZEOF(.data);
+  ASSERT(__image_end <= __flash_size, "the program is larger than the flash")
+  ASSERT(__flash_window == 0 || __image_end <= 0x10000 - __flash_window, "the program is larger than the part of the flash that can be read as data")
+
+  /DISCARD/ : { *(.eh_frame .eh_frame.*) *(.comment) *(.note.GNU-stack) }
+}

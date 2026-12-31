@@ -1,0 +1,34 @@
+title = "Arduino Nano Every"
+family = "avr"
+profiles = ["light", "light_tasking"]
+without = ["contracts_numerics"]     #  too large
+note = "The yellow LED, pin 13."
+flash = '''
+Open and close the port with 1200 baud, then write the image and the fuse that selects the oscillator with 16 MHz (the same value as the Arduino IDE writes):
+
+```bash
+stty -F /dev/ttyACM0 1200
+```
+
+```bash
+avrdude -c jtag2updi -p m4809 -P /dev/ttyACM0 -b 115200 -U fuse2:w:0x01:m -U flash:w:light_tasking-tasking.hex:i
+```
+'''
+
+[settings]
+Device = "atmega4809"
+Console_Size = 400
+
+[settings_light_tasking]
+CPU_Hz = 16000000
+
+#  Pin 13 is PE2: DIRSET, OUTSET and OUTCLR of PORTE
+[led]
+width = 8
+init = [[0x481, 0xFF, 0x04]]
+on = [0x485, 0xFF, 0x04]
+off = [0x486, 0xFF, 0x04]
+turns = { light = 6700, light_tasking = 40000 }     #  without tasking the clock stays divided by 6
+
+[image]
+format = "hex"

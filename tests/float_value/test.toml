@@ -1,0 +1,7 @@
+#  Float'Value. The strings are just above the middle of two numbers, so that
+#  the result depends on all digits.
+main = "float_value_test"
+board = false
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 30

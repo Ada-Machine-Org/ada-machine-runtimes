@@ -1,0 +1,6 @@
+#  Tasks, protected objects, delays, interrupts and the end of the main program
+main = "tasking_test"
+profiles = ["light_tasking", "embedded"]
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 30

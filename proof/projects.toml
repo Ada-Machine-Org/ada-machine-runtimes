@@ -1,0 +1,75 @@
+#  What GNATprove checks (tools/prove.py). Each table is one run per variant.
+#
+#    leaf      crate whose settings and search order are used
+#    units     bodies, or specs without one; what they depend on is found
+#    level     effort of the provers, 0 .. 2
+#    variants  settings, as in an application's alire.toml
+
+[console]
+leaf = "light_avr"
+units = ["s-consol.adb", "s-conrin.adb", "s-textio.adb", "console_fifo.ads"]
+level = 1
+#  Not with size 0: the code is then left out, and "In_Out" is no longer true
+variants = [
+  { Console_Size = 1024, Console_Input_Size = 64 },
+  { Console_Size = 1, Console_Input_Size = 1 },
+  { Console_Size = 2, Console_Input_Size = 2 },
+  { Console_Size = 8_192, Console_Input_Size = 8_192 },
+]
+
+[strings_search]
+leaf = "light_avr"
+units = ["a-strsea.adb"]
+level = 1
+
+[strings_fixed]
+leaf = "light_avr"
+units = ["a-strfix.adb"]
+level = 1
+
+[strings_maps]
+leaf = "light_avr"
+units = ["a-strmap.adb"]
+level = 2
+
+#  Not with light_avr: System.Parameters has no body there, and the one of
+#  the host's runtime then disturbs the analysis
+[interfaces_c]
+leaf = "light_tasking_avr"
+units = ["i-c.adb"]
+level = 2
+
+#  Applications against a runtime, proved as a user does it: "client" is the
+#  directory of the packages. The contracts in the runtime's specifications are
+#  what they can rely on.
+
+[client_sizes]
+leaves = ["light_avr"]
+client = "proof_clients/sizes"
+level = 0
+
+[client_own]
+leaves = ["light_avr"]
+client = "proof_clients/own"
+units = ["own_console.adb"]
+level = 1
+
+[client_tasking]
+leaves = ["light_tasking_avr"]
+client = "proof_clients/tasking"
+level = 1
+
+[client_strings]
+leaves = ["light_avr"]
+client = "proof_clients/strings"
+level = 1
+
+[client_interfaces]
+leaves = ["light_avr"]
+client = "proof_clients/interfaces"
+level = 1
+
+[client_numerics]
+leaves = ["light_tasking_avr"]
+client = "proof_clients/numerics"
+level = 1

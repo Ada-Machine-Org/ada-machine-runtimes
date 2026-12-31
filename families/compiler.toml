@@ -1,0 +1,13 @@
+#  The compiler all runtimes are made for: the only place that names it. CI
+#  downloads this release. Alire takes any with a version that fits.
+
+crate = "gnat_llvm"
+crate_version = "^16.1.7"
+runtime_version = "16.1.0-dev"
+
+[release]
+version = "16.1.7+am.1"
+url = "https://github.com/Ada-Machine-Org/gnat-llvm/releases/download/v16.1.7+am.1/gnat_llvm-16.1.7+am.1-x86_64-linux.tar.gz"
+sha256 = "e92f10a68f58e52b4f91cd647b6f54e22fa56302d1b4768c3c66c27dd28a9378"
+gnat = "16.1.0"
+llvm = "21.1.8"

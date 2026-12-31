@@ -1,0 +1,6 @@
+#  The atomic operations that the compiler offers, on every runtime: either
+#  instructions or routines of the runtime
+main = "atomics_test"
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 20

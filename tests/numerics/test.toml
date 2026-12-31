@@ -1,0 +1,11 @@
+#  Division and multiplication of all sizes, and the functions of
+#  Ada.Numerics.Elementary_Functions with known results
+#
+#  AVR: QEMU 8 executes a RET that CPSE has to skip, so Arcsin ends the
+#  simulation; simavr and tools/avr_sim.py pass. With -O0, LLVM 21 computes a
+#  wrong overflow check of a 64-bit multiplication.
+main = "numerics_test"
+not_in = ["qemu-system-avr"]
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 60

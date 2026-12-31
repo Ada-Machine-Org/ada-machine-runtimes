@@ -1,0 +1,8 @@
+#  The contracts of Ada.Execution_Time and Ada.Task_Identification, the bounds
+#  of Clock, and what GNATprove assumes of Ada.Real_Time, against arithmetic
+#  with 64-bit integers
+main = "contracts_tasking_test"
+profiles = ["light_tasking", "embedded"]
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 60

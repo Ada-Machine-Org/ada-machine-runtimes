@@ -1,0 +1,121 @@
+#  Are the generated crates current, does every runtime build and pass its
+#  tests in the simulators, and is what GNATprove has proved still proved?
+#
+#  The compiler is the release that families/compiler.toml names.
+name: runtimes
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  pull_request:
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: runtimes-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FSF: https://github.com/alire-project/GNAT-FSF-builds/releases/download
+  GPRBUILD: gprbuild-26.0.0-1/gprbuild-x86_64-linux-26.0.0-1.tar.gz
+  GPRBUILD_SHA: e3f27f2515ec04d963f6badade6595993b1c091ba15d1919a7c75aad1b7ed49b
+  GNATPROVE: gnatprove-16.1.0-1/gnatprove-x86_64-linux-16.1.0-1.tar.gz
+  GNATPROVE_SHA: 82528bef29857e239373fcc36732837d743f5a00805d502c70455422ffc97191
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      families: ${{ steps.families.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The generated crates are current
+        run: |
+          tools/gen_avr_devices.py --check
+          tools/gen_leaves.py --check
+      - name: Every file has an origin
+        run: tools/provenance.py
+      - id: families
+        run: |
+          python3 -c 'import sys, json; sys.path.insert(0, "tools"); import gen_leaves
+          print("list=" + json.dumps(gen_leaves.family_names()))' >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        family: ${{ fromJSON(needs.checks.outputs.families) }}
+    name: ${{ matrix.family }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/fetch-compiler.sh ~/gnat-llvm
+      - name: Install simulators and gprbuild
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            qemu-system-misc simavr
+          ci/fetch.sh "$FSF/$GPRBUILD" "$GPRBUILD_SHA" ~/gprbuild
+          printf '%s\n' ~/gnat-llvm/bin ~/gprbuild/bin >> "$GITHUB_PATH"
+      - run: tools/test_all.py ${{ matrix.family }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.family }}
+          path: |
+            out/*/*/*.elf
+            out/*/*/*.map
+            out/*/*/console.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+  avr_chips:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/fetch-compiler.sh ~/gnat-llvm
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends simavr qemu-system-misc
+          ci/fetch.sh "$FSF/$GPRBUILD" "$GPRBUILD_SHA" ~/gprbuild
+          PATH=~/gnat-llvm/bin:~/gprbuild/bin:$PATH tools/avr_all.py -j 4
+
+  boards:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/fetch-compiler.sh ~/gnat-llvm
+      - run: |
+          ci/fetch.sh "$FSF/$GPRBUILD" "$GPRBUILD_SHA" ~/gprbuild
+          PATH=~/gnat-llvm/bin:~/gprbuild/bin:$PATH tools/board.py --out ~/boards
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boards
+          path: ~/boards
+
+  prove:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/fetch-compiler.sh ~/gnat-llvm
+      - run: |
+          ci/fetch.sh "$FSF/$GPRBUILD" "$GPRBUILD_SHA" ~/gprbuild
+          ci/fetch.sh "$FSF/$GNATPROVE" "$GNATPROVE_SHA" ~/gnatprove
+          PATH=~/gnatprove/bin:~/gnat-llvm/bin:~/gprbuild/bin:$PATH tools/prove.py -j 4

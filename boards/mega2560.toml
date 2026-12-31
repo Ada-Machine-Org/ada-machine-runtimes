@@ -1,0 +1,25 @@
+title = "Arduino Mega 2560"
+family = "avr"
+profiles = ["light", "light_tasking"]
+note = "The LED L, pin 13."
+without = ["avr_interrupt_tca"]
+flash = '''
+```bash
+avrdude -c wiring -p m2560 -P /dev/ttyACM0 -b 115200 -D -U flash:w:light_tasking-tasking.hex:i
+```
+'''
+
+[settings]
+Device = "atmega2560"
+Console_Size = 400
+
+#  Pin 13 is PB7
+[led]
+width = 8
+init = [[0x24, 0x80, 0x80]]
+on = [0x25, 0x80, 0x80]
+off = [0x25, 0x80, 0x00]
+turns = 40000
+
+[image]
+format = "hex"

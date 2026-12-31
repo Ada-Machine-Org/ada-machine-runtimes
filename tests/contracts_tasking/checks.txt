@@ -1,0 +1,16 @@
+units of time
+duration
+limits
+random times
+constants
+285 years are a Time
+Clock
+Current_Task
+Is_Callable
+Image
+clock of this task
+another task
+clock of another task
+clock of the interrupts
+clock of each interrupt
+Number_Of_CPUs

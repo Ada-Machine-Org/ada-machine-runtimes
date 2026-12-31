@@ -1,0 +1,25 @@
+title = "ATtiny85"
+family = "avr"
+profiles = ["light"]
+tests = ["tiny"]
+note = "An LED with a resistor from PB1 (pin 6 of the DIP package) to ground. The fuses as delivered: 8 MHz divided by 8."
+flash = '''
+With a programmer for ISP:
+
+```bash
+avrdude -c usbasp -p t85 -U flash:w:light-tiny.hex:i
+```
+'''
+
+[settings]
+Device = "attiny85"
+
+[led]
+width = 8
+init = [[0x37, 0x02, 0x02]]
+on = [0x38, 0x02, 0x02]
+off = [0x38, 0x02, 0x00]
+turns = 2500
+
+[image]
+format = "hex"

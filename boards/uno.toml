@@ -1,0 +1,27 @@
+title = "Arduino Uno"
+family = "avr"
+profiles = ["light"]
+note = "The LED L, pin 13. A Nano is the same board for these images; with the old boot loader it needs `-b 57600`, and must not run a program with `Restart_On_Fault`."
+without = ["avr_interrupt_tca", "contracts_numerics"]   #  the latter is too large
+flash = '''
+```bash
+avrdude -c arduino -p m328p -P /dev/ttyACM0 -b 115200 -U flash:w:light-console.hex:i
+```
+'''
+
+[settings]
+Device = "atmega328p"
+Console_Size = 128           #  nothing can read it, and the tests need the memory
+Secondary_Stack_Size = 64
+Main_Stack_Size = 200
+
+#  Pin 13 is PB5
+[led]
+width = 8
+init = [[0x24, 0x20, 0x20]]
+on = [0x25, 0x20, 0x20]
+off = [0x25, 0x20, 0x00]
+turns = 40000
+
+[image]
+format = "hex"

@@ -1,0 +1,10 @@
+#  Interfaces.C: the floating point types are those of the C compiler, and
+#  Interfaces.C.Pointers works in the middle of the address space. RISC-V has no
+#  long_double (rts_core_riscv).
+main = "c_types_test"
+languages = ["Ada", "C"]
+not_for = ["esp32c3", "mpfs"]
+board = false
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 30
