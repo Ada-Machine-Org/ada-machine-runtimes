@@ -72,7 +72,7 @@ AVR has a third version, `timer16`.
 
 ## Two compilers
 
-GNAT-LLVM is the default. GNAT with GCC has to work too. `RTS_COMPILER` in the project files chooses the compiler. A directory for LLVM only has `llvm` in its name, and a directory for GCC only has `gcc`:
+GNAT-LLVM is the default. GNAT with GCC has to work too, for the processors that it supports. `RTS_COMPILER` in the project files chooses the compiler. A directory for LLVM only has `llvm` in its name, and a directory for GCC only has `gcc`:
 
 | | GNAT-LLVM | GNAT with GCC |
 |---|---|---|
@@ -80,6 +80,8 @@ GNAT-LLVM is the default. GNAT with GCC has to work too. `RTS_COMPILER` in the p
 | Division, `Float` and other support routines | `rts_llvm_builtins` | libgcc; on AVR also avr-libc |
 | Unwinder | `rts_llvm_unwind` | libgcc; `rts_sources/gcc_dwarf` finds the tables on RISC-V |
 | Atomic operations of a processor that has none | calls `__sync_*`, from `rts_core_*` | calls `__atomic_*`: `rts_sources/gcc_atomics` makes them from `__sync_*` |
+
+Xtensa works only with GNAT-LLVM. GPRbuild cannot make a library for the GCC of the ESP32, and there is no GNAT with GCC for the ESP32-S3 and the ESP8266.
 
 Assembler files and assembler in Ada have to be right for both compilers. If a test is only for one compiler, its `test.toml` says so (`compilers`) and gives the reason.
 

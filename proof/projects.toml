@@ -101,7 +101,40 @@ variants = [
   { Reference_Clock_Hz = 50_000_000, Hart = 4 },
 ]
 
-[teensy4]
+[esp32c3]
+leaf = "light_tasking_esp32c3"
+units = ["s-espclo.adb", "s-chires.adb", "s-closta.ads", "s-synext.ads", "s-synval.ads"]
+level = 1
+variants = [
+  { CPU_MHz = 160 },
+  { CPU_MHz = 40 },
+]
+
+#  Only settings with which the program sets the clock: with others the
+#  procedure is empty, and its Global names more than it uses
+[esp32s3]
+leaf = "light_esp32s3"
+units = ["s-espclo.adb", "s-espvol.adb", "s-closta.ads"]
+level = 1
+variants = [ {}, { CPU_MHz = 80 } ]
+
+[esp32]
+leaf = "light_esp32"
+units = ["s-espclo.adb", "s-closta.ads"]
+level = 1
+variants = [
+  {},
+  { CPU_MHz = 80, XTAL_MHz = 26 },
+  { CPU_MHz = 160 },
+]
+
+[esp8266]
+leaf = "light_esp8266"
+units = ["s-espclo.adb", "s-closta.ads"]
+level = 1
+variants = [ {}, { CPU_MHz = 80 } ]
+
+[imxrt1062]
 leaf = "light_imxrt1062"
 units = ["s-imxclo.adb", "s-imxmpu.adb", "s-imxtem.adb", "s-chista.adb", "s-closta.ads"]
 level = 1
@@ -244,7 +277,7 @@ level = 1
 
 #  System.Chip_Reset
 [client_own_riscv]
-leaves = ["light_mpfs"]
+leaves = ["light_mpfs", "light_esp32c3"]
 client = "proof_clients/own"
 units = ["own_reset.adb"]
 level = 1

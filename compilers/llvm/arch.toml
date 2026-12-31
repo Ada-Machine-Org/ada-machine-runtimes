@@ -72,5 +72,43 @@ ada = ["-march=rv64gc", "-mabi=lp64d", "-mcmodel=medany"]
 c = ["-march=rv64gc", "-mabi=lp64d", "-mcmodel=medany"]
 builtins = "riscv64"
 
+[rv32imc]
+triple = "riscv32-none-elf"
+ada = ["-march=rv32imc_zicsr", "-mabi=ilp32", "-mforced-atomics"]
+c = ["-march=rv32imc_zicsr", "-mabi=ilp32", "-Xclang", "-target-feature", "-Xclang", "+forced-atomics"]
+builtins = "riscv32"
+
+#  Xtensa. The compiler believes that no object needs an alignment above 4 and
+#  then rejects Long_Float in system.ads; hence compiler_properties. Square
+#  root is a call of the library function, never an instruction.
+#
+#  Clang 21 compiles for Xtensa but refuses to call the linker ("unknown target
+#  triple"), because it has no name for the emulation. The linker needs none: it
+#  takes the machine from the object files. Of the targets that Clang knows, AVR
+#  is the one for which it passes on nothing but our own switches; hence "link".
+
+[lx7_esp32s3]
+triple = "xtensa-none-elf"
+ada = ["-mcpu=esp32s3"]
+c = ["-mcpu=esp32s3"]
+builtins = "xtensa"
+compiler_properties = true
+link = ["--target=avr", "-Wno-avr-rtlib-linking-quirks", "-Qunused-arguments"]
+
+[lx6_esp32]
+triple = "xtensa-none-elf"
+ada = ["-mcpu=esp32"]
+c = ["-mcpu=esp32"]
+builtins = "xtensa"
+compiler_properties = true
+link = ["--target=avr", "-Wno-avr-rtlib-linking-quirks", "-Qunused-arguments"]
+
 #  No atomic instruction: a read-modify-write is a call of __sync_*, which
 #  rts_core_xtensa supplies
+[lx106_esp8266]
+triple = "xtensa-none-elf"
+ada = ["-mcpu=esp8266", "-mforced-atomics"]
+c = ["-mcpu=esp8266", "-Xclang", "-target-feature", "-Xclang", "+forced-atomics"]
+builtins = "xtensa"
+compiler_properties = true
+link = ["--target=avr", "-Wno-avr-rtlib-linking-quirks", "-Qunused-arguments"]

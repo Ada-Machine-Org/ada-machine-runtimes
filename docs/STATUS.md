@@ -19,6 +19,10 @@ The table is for GNAT-LLVM, the default compiler.
 | `light_samd51`, `light_tasking_samd51`, `embedded_samd51` | yes | Renode (SAMD51x19 at 120 MHz). It has no clock controller, so the clock set-up is not tested. x18, x20 and other settings are only built | no |
 | `light_samd21`, `light_tasking_samd21` | x17 and x18 | Renode (SAMD21x18). It has no clock controller, so the clock set-up is not tested. x17 and the setting for a crystal are only built | no |
 | `light_mpfs`, `light_tasking_mpfs`, `embedded_mpfs` | yes | QEMU `microchip-icicle-kit` (harts, that is cores, 1 to 4; `lim`, `envm`, `ddr`) and `sifive_u` (FU540). They have no clock controller, so the set-up of the divider for `mtime` is not tested. The settings for the scratchpad (cache that is used as memory) are only built | no |
+| `light_esp32c3`, `light_tasking_esp32c3`, `embedded_esp32c3` | yes | QEMU `esp32c3` of Espressif, esp-develop-9.2.2-20260417 (`ram` and `flash`). It has no PLL (the circuit that makes the fast clock), so the clock set-up is not tested. `containers` does not fit into `ram` | no |
+| `light_esp32`, `light_tasking_esp32`, `embedded_esp32` | yes, but `allocation`, `containers`, `library` and `contracts_numerics_embedded` do not fit with `Run_From = "ram"` | QEMU `esp32` of Espressif, starting in the ROM. It has no clocks. The settings for a crystal of 26 MHz and for 16 MB of flash are only built | [ESP32-CAM](#on-boards) |
+| `light_esp32s3`, `light_tasking_esp32s3`, `embedded_esp32s3` | yes | QEMU `esp32s3` of Espressif, starting in the ROM. It has no clocks, so the set-up of clock and voltage is not tested. The setting for 8 MB of flash is only built | no |
+| `light_esp8266`, `light_tasking_esp8266`, `embedded_esp8266` | yes, but `allocation`, `containers`, `library` and `contracts_numerics_embedded` do not fit | QEMU with [our machine `esp8266`](chips/esp8266.md#how-it-is-tested), starting in the boot ROM | [ESP-F DevKit](#on-boards) |
 | `light_mkl26`, `light_tasking_mkl26` | yes | Renode with our models of clock, watchdog and timer | no |
 | `light_mk20`, `light_tasking_mk20`, `embedded_mk20` | yes | Renode with our models of clock, watchdog and timer | [Teensy 3.2](#on-boards) |
 | `light_mk6x`, `light_tasking_mk6x`, `embedded_mk6x` | yes | Renode with our models of clock, watchdog and timer (Teensy 3.5, 3.6) | no |
@@ -32,6 +36,7 @@ CI also builds the runtimes for AVR, Arm and RISC-V with GNAT with GCC 16.1. It 
 
 What is different with GCC:
 
+- **ESP8266, ESP32, ESP32-S3**: not possible. GPRbuild cannot make a library for the GCC of the ESP32. For the other two chips there is no GNAT with GCC.
 - **AVR, aspect `Atomic`**: GCC allows it only for objects of 8 bits. For 16 and 32 bits you have two ways. You can import the intrinsic functions `__atomic_load_n` and `__atomic_store_n`; [tests/avr_interrupt](../tests/avr_interrupt) shows this. Or you can use a protected object.
 - **Size of an object that no address can express**: GCC checks this for arrays, but not for a record that contains an array of variable length. For such a record there is no `Storage_Error`, and the program writes over other memory.
 - **AVR, QEMU**: sometimes an instruction skips the `ret` instruction after it. QEMU 8.2 executes some of these `ret` instructions, which is wrong. GCC writes such code, LLVM does not. So images from GCC run only in simavr and `tools/avr_sim.py`.
@@ -53,9 +58,15 @@ On 2026-12-30, all images that [boards/](../boards/) made for these boards passe
 | Arduino Uno | 4: `light` | LED |
 | Raspberry Pi Pico | 31: `light`, `light_tasking`, `embedded` | The text of the test, read from the memory after a reset into the boot loader |
 | Teensy 3.2 | 30: `light` 4, `light_tasking` 9, `embedded` 17 | `light-console` by the LED. All images also with three changed instructions: the board goes back to the boot loader only if the test passes |
+| ESP-F DevKit v4 (ESP8266), images `esp8266_nodemcu` | 27: `light` 4, `light_tasking` 8, `embedded` 15 | `light-console` by the LED. All images also with changed code for the LED: the serial line follows the LED, and a computer measured the flashes |
+| ESP32-CAM on its USB adapter, images `esp32_devkit` | 33: `light` 5, `light_tasking` 10, `embedded` 18 | As on the ESP8266. The board has no LED at GPIO 2 |
 
-- **Images with an error on purpose**: we used them to check that a failure is visible. On the Uno, the LED shows check 1 for an image with a wrong initial value. On the Teensy, a crash in place of the pass does not bring the boot loader back.
+- **Images with an error on purpose**: we used them to check that a failure is visible. On the Uno, the LED shows check 1 for an image with a wrong initial value. On the Teensy, a crash in place of the pass does not bring the boot loader back. On the ESP8266 and the ESP32, an image with a wrong expected value in check 4 was read as "check 4 failed".
 - **Pico, more tests**: `wake_up`, and `own_fault_handler` with its variants `_event`, `_instruction`, `_line`, `_raise` and `_task`, are not part of the 31 images. There were 15 runs of them in the three profiles. They were built outside of CI, from an earlier state of the fault handler, before its last corrections. With the old context switch, a task woke up too late: only at the next alarm, up to 2 s later.
+- **ESP8266, clock**: in `light_tasking` and `embedded` the time between two flashes was 1.00 s. The clock of the computer measured this over a few seconds. So the processor runs at its 160 MHz.
+- **ESP8266, `exceptions_deep`**: this test takes 11 minutes, and the LED is on all the time. The Teensy needs 20 s. In this test, one task interrupts the other after a fixed time. On a slow chip, the other task has almost no time left.
+- **ESP32, an error that only the board showed**: in an earlier version, every program with tasking stopped at its first delay. The reason: for the chip, the alarm "never" is an alarm in the past. For QEMU it is not. The images of `light` did not have this error.
+- **ESP32, the correction**: the 33 images that passed have a limit of 2 ** 62 ticks for the alarm. QEMU needs a lower limit, so the limit is now 2 ** 50. This value has not run on the board. The images were built with a GNAT-LLVM 16.1.8-dev on macOS, not with the compiler of CI.
 - **Not run on any board**: the other tests of the fault handler, and the images `contracts_*`, which are newer than these runs. Each image ran only until its result was read, most of them for less than a minute.
 
 ## Size
