@@ -1,0 +1,92 @@
+#  SAMD51 and SAME51, E53, E54: the Cortex-M4F of the Metro M4, Feather M4 and
+#  similar boards
+
+name = "samd51"
+title = "SAMD51"
+description = "SAMD51 and SAME5x"
+arch = "thumbv7em_sp"
+profiles = ["light", "light_tasking", "embedded"]
+
+#  Directories of the crates below, in search order. "tasking" ones belong to
+#  libgnarl and are left out of the light profile.
+[sources]
+support = ["src"]
+core = ["src"]
+[sources.tasking]
+support = ["tasking"]
+core = ["tasking", "alarm_systick"]
+kernel = "timer32"
+
+[crates]
+core = "rts_core_cortexm"
+support = "rts_support_samd51"
+
+[asm.defines]
+RTS_IRQ_COUNT = "137"
+
+[linker]
+script = "samd51.ld"
+
+[priorities]
+interrupt_levels = 7       #  three priority bits; level 0 belongs to the kernel
+task_at_interrupt_priority = false
+
+[defaults]
+Main_Stack_Size = { light = 4096, light_tasking = 4096, embedded = 8192 }
+Default_Task_Stack_Size = { light_tasking = 4096, embedded = 8192 }
+
+[variables.Device]
+type = "Enum"
+values = ["samd51x18", "samd51x19", "samd51x20"]
+default = "samd51x19"
+help = "The two digits after the letter of the package: SAMD51J19A and SAME51J19A are samd51x19."
+
+[variables.SYSCLK_MHz]
+type = "Integer"
+first = 12
+last = 120
+default = 120
+help = "Clock of the processor."
+
+[variables.Crystal_32K]
+type = "Boolean"
+default = false
+help = "The board has a 32.768 kHz crystal. Without it, the clock is less exact."
+
+[variables.Flash_Offset_KB]
+type = "Integer"
+first = 0
+last = 512
+default = 0
+help = "Space for a boot loader before the program: 16 for UF2."
+
+[defsyms.__flash_size]
+from = "Device"
+table = { samd51x18 = "256K", samd51x19 = "512K", samd51x20 = "1024K" }
+
+[defsyms.__ram_size]
+from = "Device"
+table = { samd51x18 = "128K", samd51x19 = "192K", samd51x20 = "256K" }
+
+[defsyms.__flash_offset]
+variable = "Flash_Offset_KB"
+unit = "K"
+
+[simulator]
+kind = "renode"
+machine = "samd51"
+memory_start = 0x2000_0000
+only = { SYSCLK_MHz = [120], Device = ["samd51x19"] }
+
+#  What tools/test_all.py builds
+[[variants]]
+Device = "samd51x19"
+Flash_Offset_KB = 16
+
+[[variants]]
+Device = "samd51x20"
+Crystal_32K = true
+
+[[variants]]
+Device = "samd51x18"
+SYSCLK_MHz = 48
