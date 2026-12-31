@@ -1,0 +1,9 @@
+#  As own_handler, without exceptions that propagate: a check that fails in a
+#  task stops only this task, one in the main program all of it
+main = "own_handler_light_test"
+profiles = ["light_tasking"]
+expect = ['^only this task stops$', '^main goes on$', '^the program stops$']
+refuse = ['^after', '^unhandled', 'FAILED']
+board = false    #  the LED would say nothing
+end = '^the program stops'
+timeout = 10

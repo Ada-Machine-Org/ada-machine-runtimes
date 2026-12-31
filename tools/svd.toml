@@ -1,0 +1,6 @@
+#  The release of https://github.com/Ada-Machine-Org/ada-machine-svd that
+#  tools/gen_registers.py takes the registers from, and the generator in it.
+
+version = "2027.01.001"
+svd_sha256 = "044426f99324394b4ffccf53d2915d6bdef37978df07dff6f3a1bbdeb07a7d00"
+svdgen_sha256 = "644faf67d0f1840e07630d4e72731e9b1d2ca2e00afb06d848623acdaf1ae63b"

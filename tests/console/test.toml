@@ -1,0 +1,6 @@
+#  Ada.Text_IO, the memory layout, the numeric support routines and local
+#  exception handling, on every runtime
+main = "console_test"
+expect = ['^hello from ', '^DONE']
+refuse = ['FAILED']
+timeout = 20

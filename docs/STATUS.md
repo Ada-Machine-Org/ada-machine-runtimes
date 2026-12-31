@@ -1,0 +1,35 @@
+# What has been tested
+
+The table has three columns for the tests:
+
+- *Built*: the runtime and the test programs compile and link.
+- *Simulator*: the test programs pass in the simulator that the table names.
+- *Board*: the test programs pass on the hardware. Only this makes a runtime ready for production. [boards/](../boards/) has the images for it.
+
+The table is for GNAT-LLVM, the default compiler.
+
+| Runtime | Built | Simulator | Board |
+|---|---|---|---|
+| `light_avr` | all 203 chips | `tools/avr_sim.py`: all chips. QEMU: ATmega168, 328P, 1280, 2560. simavr: 33 chips, some of them the same as in QEMU | [Uno](#on-boards), only ATmega328P |
+| `light_tasking_avr` | all 40 chips | `tools/avr_sim.py`: all chips. QEMU: ATmega1280, 2560. simavr: ATmega128, 128RFA1, 128RFR2, 644, 644P, 1281, 1284, 1284P | no |
+
+## GNAT with GCC
+
+CI also builds the runtimes for AVR with GNAT with GCC 16.1. It runs the same tests in the same simulators, except `allocation_size` and `avr_atomic_objects`, and for AVR it does not use QEMU. The list below says why. No image from GCC has run on a board yet.
+
+What is different with GCC:
+
+- **AVR, aspect `Atomic`**: GCC allows it only for objects of 8 bits. For 16 and 32 bits you have two ways. You can import the intrinsic functions `__atomic_load_n` and `__atomic_store_n`; [tests/avr_interrupt](../tests/avr_interrupt) shows this. Or you can use a protected object.
+- **Size of an object that no address can express**: GCC checks this for arrays, but not for a record that contains an array of variable length. For such a record there is no `Storage_Error`, and the program writes over other memory.
+- **AVR, QEMU**: sometimes an instruction skips the `ret` instruction after it. QEMU 8.2 executes some of these `ret` instructions, which is wrong. GCC writes such code, LLVM does not. So images from GCC run only in simavr and `tools/avr_sim.py`.
+
+## On boards
+
+On 2026-12-30, all images that [boards/](../boards/) made for these boards passed. The runtimes have changed since then, and there are more images now. The new images have not run on a board. We used one board of each kind, with the default settings of its file in `boards/`. Other settings, clocks and memory sizes have not run.
+
+| Board | Images | How the result was read |
+|---|---|---|
+| Arduino Uno | 4: `light` | LED |
+
+- **Images with an error on purpose**: we used them to check that a failure is visible. On the Uno, the LED shows check 1 for an image with a wrong initial value.
+- **Not run on any board**: the other tests of the fault handler, and the images `contracts_*`, which are newer than these runs. Each image ran only until its result was read, most of them for less than a minute.

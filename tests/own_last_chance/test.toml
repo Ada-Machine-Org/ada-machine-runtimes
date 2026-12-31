@@ -1,0 +1,8 @@
+#  An application with its own last chance handler
+main = "own_last_chance"
+common = false
+profiles = ["light", "light_tasking"]
+expect = ['^own handler: own_last_chance\.adb$']
+refuse = ['^after', '^unhandled']
+timeout = 3
+end = 'own handler: .*\n'

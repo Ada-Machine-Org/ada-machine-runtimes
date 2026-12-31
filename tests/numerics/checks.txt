@@ -1,0 +1,22 @@
+Integer_8
+Integer_16
+Integer_32
+Integer_64
+Unsigned_8
+Unsigned_16
+Unsigned_32
+Unsigned_64
+Sqrt
+Sin
+Cos
+Tan
+Arctan
+Arctan 2
+Arcsin
+Arccos
+Exp
+Log
+**
+rounding to Integer
+Floor
+Long_Long_Float

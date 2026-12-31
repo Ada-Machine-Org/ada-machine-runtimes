@@ -1,0 +1,10 @@
+#  Operations on packed arrays of more bits than Integer can count bytes for
+#  after rounding up, 32761 to 32767. The arrays need 8 KB.
+main = "bit_arrays_test"
+families = ["avr"]
+profiles = ["light"]
+settings = ["Device=atmega1284"]
+board = false
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 60

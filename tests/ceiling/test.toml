@@ -1,0 +1,8 @@
+#  A task with a priority above the ceiling calls a protected operation
+main = "ceiling_test"
+profiles = ["light_tasking", "embedded"]
+common = false
+expect = ['^before', 'exception.*(s-taprob\.adb|PROGRAM_ERROR|Program_Error|program_error)']
+refuse = ['^after']
+timeout = 3
+end = 'exception.*(s-taprob|rror)'

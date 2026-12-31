@@ -1,0 +1,36 @@
+#  The switches of GNAT-LLVM, for each table of families/arch.toml. Every
+#  object of an image, Ada, C or assembler, runtime or application, has to agree
+#  on them; the leaf crates export them (Target_Options).
+#
+#    triple      LLVM target
+#    ada         switches of llvm-gcc
+#    c           switches of clang, for C and assembler
+#    ada_device, c_device
+#                switch for the variable that chooses the processor (key "mcu"
+#                of the family)
+#    ada_strict_align, c_strict_align
+#                switches for a family with strict_align = true
+#    builtins    table of rts_llvm_builtins/sets.toml
+#    compiler_properties
+#                true if the compiler has to read "properties" as well, because
+#                it is wrong about the types
+#    rts_c       more switches for the C files of the runtime itself
+#    link        more switches for the linker
+
+#  "eabi" chooses only how parameters are passed: without -mno-fpregs the
+#  compiler would still compute with the FPU registers
+#  -mcpu/-mmcu come from the variable Device (key "mcu" of the family). double
+#  has 32 bits as Long_Float has; the C files of the runtime are the routines
+#  for the 64 bits of Long_Long_Float.
+[avr]
+triple = "avr"
+ada = []
+c = []
+ada_device = "-mcpu="
+c_device = "-mmcu="
+rts_c = ["-mdouble=64"]
+link = ["-Qunused-arguments"]   #  clang has no start files for AVR to leave out
+builtins = "avr"
+
+#  No atomic instruction: a read-modify-write is a call of __sync_*, which
+#  rts_core_xtensa supplies

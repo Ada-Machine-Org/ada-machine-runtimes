@@ -1,0 +1,110 @@
+# Adding a chip family
+
+Follow the example of AVR: [families/avr.toml](../families/avr.toml), [rts_support_avr](../rts_support_avr) and [rts_core_avr](../rts_core_avr). They are a special case: one crate for [several chips that differ much](#several-chips-that-differ-much).
+
+## What a family consists of
+
+1. `families/<family>.toml`: the description of the family. It names the architecture, the profiles, the source directories, the variables, the linker symbols and the simulator. The architecture is a table of `families/arch.toml`; its switches are in `compilers/llvm/arch.toml` and `compilers/gcc/arch.toml`. The generator [tools/gen_leaves.py](../tools/gen_leaves.py) makes one crate per profile from this file. The comments in the generator and `families/common.toml` explain the keys.
+2. `rts_support_<family>/`: the code for the chip. `src/` is for all profiles, `tasking/` is for the kernel, `ld/` is for the linker script. `alire.toml` and `<crate>.gpr` are like those of the other crates.
+3. `rts_core_<processor>/`, only if the processor is new: start-up, vectors or trap entry, `System.Interrupt_Lock`, `System.Machine_Reset`, `System.Faults`, and `System.BB.CPU_Primitives` for the kernel.
+
+## What each part has to provide
+
+In the column *From*, "core" is `rts_core_<processor>` and "support" is `rts_support_<family>`. "Weak" means that the symbol may be missing; then the start-up code does not call it. This is only so on Cortex-M. On RISC-V and Xtensa, each support crate has to define these symbols.
+
+| Unit or symbol | From | Meaning |
+|---|---|---|
+| `System.Interrupt_Lock` (body) | core | masks interrupts for a few instructions; the console uses it |
+| `System.Faults` | core | The trap entry calls it. It calls `System.Fault_Handling.Start`, writes one line to the console, and calls `Finish` with a report for the handler of the application. The trap entry has to disable interrupts and use the stack of the main program from its start on. It has to leave the processor in a state in which it takes another fault |
+| `System.Machine_Reset` (body) | core, or support if the chip needs its own way, as `rts_support_rp2` | `Stop`: restarts if `Rts_Config.Restart_On_Fault` is set. Otherwise it halts, and the console stays readable |
+| `__gnat_clock_init` (weak on Cortex-M) | support | sets up the clocks. It is called after `.data` and `.bss` are ready and before `main`. Not on AVR |
+| `__chip_early_init` (weak on Cortex-M) | support | assembler code that runs before the memory is ready: watchdog, state from the boot loader. Not on AVR |
+| `__gnat_main_done` | core or `s-maidon.adb` | what happens after the main program |
+| `System.BB.Parameters` | support; on AVR core | `Clock_Frequency`, `Ticks_Per_Second`, the range of interrupts, the stack sizes from `Rts_Config` |
+| `System.BB.Alarm` (body) | core or support | the only timer of the kernel; the spec is in core |
+| `System.BB.Board_Support` (body) | core | interrupt controller |
+| `Ada.Interrupts.Names` | support | generated from the description of the vendor, if there is one |
+
+`Rts_Config` has all settings, with the same names for every crate. `Rts_Config.Cfg.<Literal>` are the literals of its enumerations.
+
+## Two kinds of timer
+
+`kernel` in the family file chooses the version of the kernel clock:
+
+- `timer32` is for a counter with few bits. The kernel counts the periods of the timer and sets alarms relative to now.
+- `timer64` is for a counter that never wraps. `System.BB.Alarm.Read_Clock` returns the whole counter. `Set` takes an absolute time. This time may be in the past; then the interrupt has to come at once.
+
+AVR has a third version, `timer16`.
+
+## Two compilers
+
+GNAT-LLVM is the default. GNAT with GCC has to work too. `RTS_COMPILER` in the project files chooses the compiler. A directory for LLVM only has `llvm` in its name, and a directory for GCC only has `gcc`:
+
+| | GNAT-LLVM | GNAT with GCC |
+|---|---|---|
+| Switches, version | `compilers/llvm` | `compilers/gcc` |
+| Division, `Float` and other support routines | `rts_llvm_builtins` | libgcc; on AVR also avr-libc |
+| Atomic operations of a processor that has none | calls `__sync_*`, from `rts_core_*` | calls `__atomic_*`: `rts_sources/gcc_atomics` makes them from `__sync_*` |
+
+Assembler files and assembler in Ada have to be right for both compilers. If a test is only for one compiler, its `test.toml` says so (`compilers`) and gives the reason.
+
+## Several chips that differ much
+
+The example is [families/avr.toml](../families/avr.toml). One crate is for chips with different processors, vectors and memories:
+
+- `mcu` names a variable. The compilers get its value as their processor.
+- `{Device}` in a directory of `sources` stands for the value of that variable. All these directories have files with the same names.
+- `[config.values]` computes a setting from constants of the chip, for example from the size of its memory.
+- `values.<profile>` and `default.<profile>` limit a variable to what the profile supports.
+- The directories come from a table in the repository. The tool [tools/gen_avr_devices.py](../tools/gen_avr_devices.py) writes both.
+
+For an `Integer` of 16 bits there are the lists `light16` and `light_tasking16`. For a timer of 16 bits there is the kernel directory `gnarl/timer16`. Some chips are too small for a console. A test for them gives its result in a variable: `result` in its `test.toml`, as in `tests/tiny`.
+
+## Rules
+
+- **Output**: no unit uses a UART. Output goes to `System.Console`, that is, to memory.
+- **Registers** come from the SVDs, the register descriptions, of [ada-machine-svd](https://github.com/Ada-Machine-Org/ada-machine-svd). Do not write an address, mask or shift of a register by hand. `registers.toml` of a crate says which registers a unit needs. [tools/gen_registers.py](../tools/gen_registers.py) writes a private package for the unit, or a header for the start code. Registers are whole words there, with `Volatile_Full_Access`. If something is missing in the SVD, add it to the SVD. Only PolarFire, with the CLINT and PLIC of `rts_core_riscv`, still has addresses written by hand, because its SVD is not in a release yet.
+- **Limits** from the manual of the vendor (frequency, divider, size) are a `pragma Compile_Time_Error`, so a wrong setting does not compile. Code that waits for hardware stops waiting after a time.
+- **SPARK**: our own units are in SPARK wherever that is possible: `SPARK_Mode`, `Global`, `Always_Terminates`. Do not hide an unproved check with an assumption or a justification. Postconditions say everything that an application can use, even if the body cannot be proved. [PROVING.md](PROVING.md) says how such a contract is checked.
+- **Memory**: the stacks are at the start of the memory. The heap is what is left at the end: `__heap_start`, `__heap_end`.
+- **Source files**: `runtime.*.lst` may name only units that are needed. The compiler sees every file of a directory on the search path. So a unit that is only for some profiles needs its own directory.
+- **Origin of files**: a file from another project keeps its header and gets a row in `provenance.csv`. Our own files begin with an SPDX line. If such a file is derived from another one, it says from which.
+- **Comments** say what the next reader needs, in short sentences. They do not report about the work.
+
+## Checking
+
+1. Write the crates and build a runtime:
+
+```bash
+tools/gen_leaves.py && tools/rts.py lib light_tasking_avr
+```
+
+2. Look for missing units and symbols:
+
+```bash
+tools/check_closure.py out/light_tasking_avr/runtime/adalib
+```
+
+3. Run a test in the simulator:
+
+```bash
+tools/rts.py run light_tasking_avr tasking
+```
+
+4. Do the same with GCC. gnat-llvm must be in `PATH` for this too, because the tools use its `llvm-nm`, `llvm-readelf` and `llvm-objcopy`:
+
+```bash
+RTS_COMPILER=gcc tools/rts.py run light_tasking_avr tasking
+```
+
+5. Run all tests that `tools/test_all.py` finds for the runtime. They have to pass. [PROFILES.md](PROFILES.md) says what they check.
+6. Put the result into [STATUS.md](STATUS.md): built, passed in a simulator, passed on a board.
+7. Write a page `docs/chips/<family>.md` for users: boards, settings, flashing and limits.
+
+More about the tests:
+
+- A directory `tests/<test>/<family>` or `tests/<test>/<core>` has the files that are different for a family or a core.
+- If a test is only for some families, its `test.toml` names them (`families`).
+- `tests/numerics` checks the support routines. Run it on every new processor.
+- With `RTS_BUILD=checked` the runtime itself is compiled with checks and assertions. This finds mistakes in a new port that the tests do not show. `tools/test_all.py` does this at the end with some of the tests. On AVR it takes much more RAM, for the texts of the checks.
+- The table `[simulator]` of the family file says how to start the simulator. The comment in [tools/simulate.py](../tools/simulate.py) explains its keys.

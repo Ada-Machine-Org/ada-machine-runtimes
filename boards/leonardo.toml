@@ -1,0 +1,29 @@
+title = "Arduino Leonardo"
+family = "avr"
+profiles = ["light"]
+note = "The LED L, pin 13."
+without = ["avr_interrupt_tca", "contracts_numerics"]   #  the latter is too large
+flash = '''
+Press the reset button. The boot loader then waits for 8 seconds, under a serial port of its own:
+
+```bash
+avrdude -c avr109 -p m32u4 -P /dev/ttyACM0 -b 57600 -U flash:w:light-console.hex:i
+```
+
+The program does not use USB, so the port is gone while it runs.
+'''
+
+[settings]
+Device = "atmega32u4"
+Console_Size = 400
+
+#  Pin 13 is PC7
+[led]
+svd = "atmega32u4"
+init = [["PORTC.DDRC", 0x80, 0x80]]
+on = ["PORTC.PORTC", 0x80, 0x80]
+off = ["PORTC.PORTC", 0x80, 0x00]
+turns = 40000
+
+[image]
+format = "hex"

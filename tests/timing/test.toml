@@ -1,0 +1,7 @@
+#  How long the kernel takes. The numbers on the console are only true on a
+#  board; read them with a debug probe.
+main = "timing_test"
+profiles = ["light_tasking", "embedded"]
+expect = ['^task switch +\d+ ns$', '^protected call +\d+ ns$', '^DONE']
+refuse = ['FAILED']
+timeout = 60

@@ -1,0 +1,11 @@
+#  A handler of an interrupt without the kernel, and the restart by the watchdog.
+#  For the ATmega with TIMSK1 at 0x6F, such as 48 to 328, 164 to 1284, 640 to
+#  2561. QEMU has no watchdog.
+main = "avr_interrupt_test"
+families = ["avr"]
+board = false          #  boot loaders clear the reason of the reset
+settings = ["Restart_On_Fault=true"]
+not_in = ["qemu"]
+profiles = ["light", "light_tasking"]
+expect = ['^DONE']
+refuse = ['FAILED']

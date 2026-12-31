@@ -1,0 +1,7 @@
+#  GCC makes a table of a long "case" and jumps through it. On AVR the table must
+#  be in the flash (rts_core_avr/ld/avr.ld).
+main = "avr_case_test"
+families = ["avr"]
+board = false
+expect = ['^DONE']
+refuse = ['FAILED']

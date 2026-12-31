@@ -1,0 +1,10 @@
+#  The example of docs/chips/avr.md: the interrupt of the UART empties the buffer
+#  of Ada.Text_IO. Serial is the package of the page, for an ATmega328P.
+#  tools/avr_sim.py has no UART.
+main = "avr_serial_test"
+families = ["avr"]
+board = false
+not_in = ["avr"]
+profiles = ["light"]
+expect = ['^DONE']
+refuse = ['FAILED']

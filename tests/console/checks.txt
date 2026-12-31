@@ -1,0 +1,15 @@
+initialized variable
+variable set to zero
+memory can be written
+division
+mod
+rem
+64-bit division
+64-bit multiplication
+64-bit shift
+Float
+comparison of Float
+secondary stack
+'Image
+concatenation
+local handler

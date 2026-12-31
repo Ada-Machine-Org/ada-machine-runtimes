@@ -1,0 +1,9 @@
+8 bits: arithmetic
+8 bits: compare and exchange
+8 bits: neighbours unchanged
+16 bits: arithmetic
+16 bits: compare and exchange
+16 bits: neighbours unchanged
+32 bits: arithmetic
+32 bits: compare and exchange
+32 bits: neighbours unchanged
