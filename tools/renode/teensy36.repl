@@ -1,0 +1,58 @@
+//  SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
+//
+//  A Teensy 3.6 for Renode: processor, memories, and the strict models of
+//  kinetis.cs
+
+nvic: IRQControllers.NVIC @ sysbus 0xE000E000
+    systickFrequency: 120000000
+    priorityMask: 0xF0
+    IRQ -> cpu@0
+
+cpu: CPU.CortexM @ sysbus
+    cpuType: "cortex-m4f"
+    nvic: nvic
+
+flash: Memory.MappedMemory @ sysbus 0x00000000
+    size: 0x100000
+
+ram: Memory.MappedMemory @ sysbus 0x1FFF0000
+    size: 0x40000
+
+mcg: Miscellaneous.Kinetis_MCG @ sysbus 0x40064000
+    chip: "k66"
+
+sim: Miscellaneous.Kinetis_SIM @ sysbus 0x40048000
+    mcg: mcg
+
+smc: Miscellaneous.Kinetis_SMC @ sysbus 0x4007E000
+    mcg: mcg
+
+osc: Miscellaneous.Kinetis_Bytes @ sysbus 0x40065000
+    first: 0
+    value: 0
+    clearedByOne: 0
+
+//  REGSC after a wake-up from the deepest sleep: ACKISO is set
+pmc: Miscellaneous.Kinetis_Bytes @ sysbus 0x4007D000
+    first: 2
+    value: 0x0C
+    clearedByOne: 0x08
+
+pit: Timers.Kinetis_PIT @ sysbus 0x40037000
+    mcg: mcg
+    sim: sim
+    0 -> nvic@48
+    1 -> nvic@49
+    2 -> nvic@50
+    3 -> nvic@51
+
+wdog: Miscellaneous.Kinetis_WDOG @ sysbus 0x40052000
+
+sysmpu: Miscellaneous.Kinetis_Word @ sysbus 0x4000D000
+    value: 0x00815101
+    goesOff: 0
+
+//  GO and the commands go off when the cache is invalid
+lmem: Miscellaneous.Kinetis_Word @ sysbus 0xE0082000
+    value: 0
+    goesOff: 0x8F000000
