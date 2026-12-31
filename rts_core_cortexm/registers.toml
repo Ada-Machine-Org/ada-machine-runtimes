@@ -1,0 +1,68 @@
+#  What the units of this crate use. tools/gen_registers.py writes the files.
+#
+#  The crate is for all the processors, so the files have what each of them
+#  needs, and say where a register or a field is missing.
+
+[[header]]
+file = "src/cortex_m.h"
+svd = ["cortex_m33", "cortex_m7", "cortex_m4", "cortex_m0plus"]
+items = [
+  "SysTick.CSR{}",
+  "NVIC.ICER{}",
+  "NVIC.ICPR{}",
+  "SCnSCB.ACTLR@cortex_m33{EXTEXCLALL}",
+  "SCB.VTOR{}",
+  "SCB.SCR{}",
+  "SCB.CCR{NONBASETHRDENA}",
+  "SCB.SHCSR{USGFAULTENA,MEMFAULTENA}",
+  "SCB.CPACR{CP0,CP4,CP7,CP10,CP11}",
+  "FPU.FPCCR{LSPACT}",
+]
+
+[[package]]
+unit = "System.Faults.Registers"
+file = "src/s-faureg.ads"
+svd = ["cortex_m33", "cortex_m7", "cortex_m4"]
+items = [
+  "SCB.CFSR{MMARVALID,BFARVALID,STKOF}",
+  "SCB.MMFAR{}",
+  "SCB.BFAR{}",
+]
+
+[[package]]
+unit = "System.Machine_Reset.Registers"
+file = "src/s-marere.ads"
+svd = ["cortex_m33", "cortex_m7", "cortex_m4", "cortex_m0plus"]
+items = ["SCB.AIRCR{VECTKEY.KEY,SYSRESETREQ}"]
+
+[[package]]
+unit = "System.BB.Alarm.Registers"
+file = "alarm_systick/s-bbalre.ads"
+svd = ["cortex_m33", "cortex_m7", "cortex_m4", "cortex_m0plus"]
+items = [
+  "SysTick.CSR{COUNTFLAG,CLKSOURCE,TICKINT,ENABLE}",
+  "SysTick.RVR{RELOAD}",
+  "SysTick.CVR{}",
+  "SCB.ICSR{PENDSTSET,PENDSTCLR}",
+]
+
+[[package]]
+unit = "System.BB.CPU_Primitives.Registers"
+file = "tasking/s-bcprre.ads"
+svd = ["cortex_m33", "cortex_m7", "cortex_m4", "cortex_m0plus"]
+items = [
+  "SCB.ICSR{PENDSVSET}",
+  "SCB.VTOR{}",
+  "SCB.AIRCR{VECTKEY,VECTKEY.KEY,PRIGROUP}",
+  "SCB.CCR{STKALIGN,DIV_0_TRP,NONBASETHRDENA}",
+  "SCB.SHPR1{}",
+  "SCB.SHPR2{}",
+  "SCB.SHPR3{PRI_14}",
+  "SCB.SHCSR{USGFAULTENA,MEMFAULTENA}",
+]
+
+[[package]]
+unit = "System.BB.Board_Support.Registers"
+file = "tasking/s-bbsure.ads"
+svd = ["cortex_m33", "cortex_m7", "cortex_m4", "cortex_m0plus"]
+items = ["NVIC.ISER{}", "NVIC.IPR{}"]

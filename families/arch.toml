@@ -14,6 +14,22 @@
 #    sources     bits of the machines whose units fit (gnat/word32, param32),
 #                if there are none for its own size
 
+[thumbv6m]
+properties = "arm.atp"
+bits = 32
+sqrt_sp = "soft"
+sqrt_dp = "soft"
+fma = "no_fma"
+unwind = "arm"
+
+[thumbv8m_sp]
+properties = "arm.atp"
+bits = 32
+sqrt_sp = "hard"
+sqrt_dp = "soft"
+fma = "no_fma"
+unwind = "arm"
+
 [avr]
 properties = "avr.atp"
 bits = 16

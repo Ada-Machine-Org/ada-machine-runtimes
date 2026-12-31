@@ -1,6 +1,6 @@
 # Adding a chip family
 
-Follow the example of AVR: [families/avr.toml](../families/avr.toml), [rts_support_avr](../rts_support_avr) and [rts_core_avr](../rts_core_avr). They are a special case: one crate for [several chips that differ much](#several-chips-that-differ-much).
+Follow the example of the RP2350: [families/rp2350.toml](../families/rp2350.toml), [rts_support_rp2](../rts_support_rp2) and [rts_core_cortexm](../rts_core_cortexm).
 
 ## What a family consists of
 
@@ -27,6 +27,27 @@ In the column *From*, "core" is `rts_core_<processor>` and "support" is `rts_sup
 
 `Rts_Config` has all settings, with the same names for every crate. `Rts_Config.Cfg.<Literal>` are the literals of its enumerations.
 
+## The embedded profile
+
+This profile needs everything that `light_tasking` needs, and `embedded` in `profiles` of the family file. The generator adds the units of `rts_sources/machine_embedded`. For GNAT-LLVM it also adds the unwinder [rts_llvm_unwind](../rts_llvm_unwind): the code that finds the handler of an exception in a caller. GCC has an unwinder in its libgcc.
+
+The linker script has to define:
+
+- `__heap_start` and `__heap_end`. They may be equal. Then the program has no heap, but exceptions still work.
+- on Arm: `.ARM.extab`, then `.ARM.exidx` between `__exidx_start` and `__exidx_end`. They have to be in memory that the processor can read like any other. `ld/cortexm-sections.ld` does this.
+- on other processors: `.eh_frame_hdr`, `.eh_frame` and `.gcc_except_table`, also in memory that the processor can read like any other. The symbols around them come from `rts_sources/ld`.
+
+The two linkers need different text for `.eh_frame`. With the linker of LLVM there must be no `KEEP` around it, or the linker cannot leave anything out of the image. GNU ld needs the `KEEP`.
+
+These are the default stacks for the main program and for each task. They are this large because one `raise` takes 1.5 to 6 KB:
+
+| Processor | Default stack |
+|---|---|
+| Cortex-M, 32-bit RISC-V, Xtensa with the call0 ABI | 8 KB |
+| Xtensa with register windows: its frames and interrupts take more | 12 KB |
+
+Assembler code needs no tables. The search for a handler ends there, and then the last chance handler runs: the code for an exception that nobody handles.
+
 ## Two kinds of timer
 
 `kernel` in the family file chooses the version of the kernel clock:
@@ -44,6 +65,7 @@ GNAT-LLVM is the default. GNAT with GCC has to work too. `RTS_COMPILER` in the p
 |---|---|---|
 | Switches, version | `compilers/llvm` | `compilers/gcc` |
 | Division, `Float` and other support routines | `rts_llvm_builtins` | libgcc; on AVR also avr-libc |
+| Unwinder | `rts_llvm_unwind` | libgcc |
 | Atomic operations of a processor that has none | calls `__sync_*`, from `rts_core_*` | calls `__atomic_*`: `rts_sources/gcc_atomics` makes them from `__sync_*` |
 
 Assembler files and assembler in Ada have to be right for both compilers. If a test is only for one compiler, its `test.toml` says so (`compilers`) and gives the reason.
@@ -76,25 +98,25 @@ For an `Integer` of 16 bits there are the lists `light16` and `light_tasking16`.
 1. Write the crates and build a runtime:
 
 ```bash
-tools/gen_leaves.py && tools/rts.py lib light_tasking_avr
+tools/gen_leaves.py && tools/rts.py lib light_tasking_rp2350
 ```
 
 2. Look for missing units and symbols:
 
 ```bash
-tools/check_closure.py out/light_tasking_avr/runtime/adalib
+tools/check_closure.py out/light_tasking_rp2350/runtime/adalib
 ```
 
 3. Run a test in the simulator:
 
 ```bash
-tools/rts.py run light_tasking_avr tasking
+tools/rts.py run light_tasking_rp2350 tasking
 ```
 
 4. Do the same with GCC. gnat-llvm must be in `PATH` for this too, because the tools use its `llvm-nm`, `llvm-readelf` and `llvm-objcopy`:
 
 ```bash
-RTS_COMPILER=gcc tools/rts.py run light_tasking_avr tasking
+RTS_COMPILER=gcc tools/rts.py run light_tasking_rp2350 tasking
 ```
 
 5. Run all tests that `tools/test_all.py` finds for the runtime. They have to pass. [PROFILES.md](PROFILES.md) says what they check.

@@ -1,0 +1,9 @@
+the object keeps its value
+every exception is handled
+the arguments
+the stack is as large as before
+object in the block: every exception is handled
+object in the block: the stack
+many arguments: the object
+many arguments: every exception is handled
+many arguments: the stack

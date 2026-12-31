@@ -1,0 +1,8 @@
+#  The contracts of the units for strings and dates that are not in the light
+#  runtimes, for short strings and for one date of each month
+main = "contracts_strings_embedded_test"
+profiles = ["embedded"]
+board = false
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 120

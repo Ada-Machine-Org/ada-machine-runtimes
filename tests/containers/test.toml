@@ -1,0 +1,6 @@
+#  Units of the standard library that need the heap, finalization and exceptions
+main = "containers_test"
+profiles = ["embedded"]
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 20

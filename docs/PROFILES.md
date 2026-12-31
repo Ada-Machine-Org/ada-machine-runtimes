@@ -77,7 +77,7 @@ The handler must not return. It ends in one of two ways:
 - `System.Machine_Reset.Stop` stops the whole program, or restarts it with `Restart_On_Fault = true`. The handler of the runtime does the same.
 - An endless loop with `delay until Ada.Real_Time.Time_Last` stops only this task. The other tasks go on, but the work of this task is no longer done.
 
-[`tests/own_handler_light`](../tests/own_handler_light/) shows this.
+[`tests/own_handler`](../tests/own_handler/) and [`tests/own_handler_light`](../tests/own_handler_light/) show both ways.
 
 ## A handler for faults of the processor
 
@@ -141,7 +141,7 @@ In `light`, an interrupt without a handler counts as a fault too. The report the
 
 With tasking, such an interrupt raises `Program_Error` in the kernel, and the last chance handler is called.
 
-[`tests/own_fault_handler_avr`](../tests/own_fault_handler_avr/) checks this.
+[`tests/own_fault_handler`](../tests/own_fault_handler/) and the tests next to it with longer names check this.
 
 ## Tasking: `light_tasking` and `embedded`
 

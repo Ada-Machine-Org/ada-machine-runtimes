@@ -1,0 +1,10 @@
+alignment
+alignment of the type
+blocks keep their contents
+access value after freeing
+Storage_Error when there is no block
+exceptions without a heap
+freed blocks become one again
+freeing twice
+Storage_Size of an access type
+several tasks

@@ -14,6 +14,15 @@
 #    libs          libraries of the compiler: support routines, unwinder
 
 #  Assembler in Ada and C is in the unified syntax, as clang wants it
+[thumbv6m]
+target = "arm-eabi"
+switches = ["-mcpu=cortex-m0plus", "-mthumb", "-mfloat-abi=soft", "-masm-syntax-unified"]
+atomics = true
+
+[thumbv8m_sp]
+target = "arm-eabi"
+switches = ["-mcpu=cortex-m33", "-mthumb", "-mfpu=fpv5-sp-d16", "-mfloat-abi=hard"]
+
 #  The libraries of avr-libc supply the functions of Float and copies of memory.
 #  Interfaces.C.long_double has 32 bits, as "long double" has for clang.
 [avr]

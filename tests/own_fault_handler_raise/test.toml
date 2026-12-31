@@ -1,0 +1,14 @@
+#  A check that fails in the fault handler, and a last chance handler that stops
+#  only the current task: the kernel refuses that, no other task goes on. Before
+#  that, an exception that the handler handles itself (embedded only), and a
+#  kernel call that would let a more urgent task run.
+main = "own_fault_handler_raise_test"
+profiles = ["light_tasking", "embedded"]
+not_for = ["avr"]
+not_in = ["rp2"]
+board = false
+expect = ['^fault ', '^own fault handler$', '^local exception$', '^only this task stops$', '^the fault handler must not wait$']
+refuse = ['FAILED', 'still running', '(?s)own fault handler.*own fault handler']
+end = '^the fault handler must not wait\n'
+linger = 0.5
+timeout = 10

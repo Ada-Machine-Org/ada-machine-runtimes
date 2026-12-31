@@ -1,0 +1,40 @@
+#  A test, no product: the Cortex-M core and the kernel on a simulated Cortex-M33 board,
+#  with SysTick as the alarm (QEMU mps2-an505). It runs what the simulators of the
+#  chips check less strictly: the instruction set, the priorities of the
+#  interrupts, the stack limits.
+
+name = "test_armv8m"
+title = "TEST ONLY: simulated Cortex-M33 board"
+description = "a simulated Cortex-M33 board, for the tests of this repository only"
+arch = "thumbv8m_sp"
+profiles = ["light", "light_tasking", "embedded"]
+
+[sources]
+support = ["armv8m"]
+core = ["src"]
+[sources.tasking]
+support = ["armv8m_tasking", "tasking"]
+core = ["armv8m", "tasking", "alarm_systick"]
+kernel = "timer32"
+
+[crates]
+core = "rts_core_cortexm"
+support = "rts_support_test"
+
+[asm.defines]
+RTS_IRQ_COUNT = "92"
+
+[linker]
+script = "test_armv8m.ld"
+
+[priorities]
+interrupt_levels = 7
+task_at_interrupt_priority = false
+
+[defaults]
+Main_Stack_Size = { light = 4096, light_tasking = 4096, embedded = 8192 }
+Default_Task_Stack_Size = { light_tasking = 4096, embedded = 8192 }
+
+[simulator]
+binary = "qemu-system-arm"
+machine = "mps2-an505"

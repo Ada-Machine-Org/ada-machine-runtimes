@@ -1,0 +1,11 @@
+normal end
+end by an exception
+scopes inside of the handler's
+components
+exit from a loop
+assignment
+allocated objects
+Finalize raises
+the others after that
+Initialize raises
+only what is initialized

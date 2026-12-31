@@ -1,0 +1,13 @@
+#  An exception that nobody handles in a task: the last chance handler writes
+#  name, message and traceback, and the whole program stops
+main = "unhandled_test"
+profiles = ["embedded"]
+binder = ["-E"]
+end = '^traceback:( 0x[0-9a-f]+){2,}'
+expect = ['^main is alive', '^task is finalized',
+          '^unhandled exception: UNHANDLED_TASK.LOST',
+          '^message: from the task', '^traceback:( 0x[0-9a-f]+){2,}']
+refuse = ['FAILED', 'main is still alive', 'an interrupt is still alive']
+board = false    #  the LED would say nothing
+linger = 1       #  seconds that the simulation goes on after "end"; not for rp2
+timeout = 10

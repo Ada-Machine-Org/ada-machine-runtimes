@@ -1,0 +1,10 @@
+#  The main program leaves its stack: a processor with stack limits stops at
+#  once and says why. Not for rp2350: rp2350js checks the limit only when an
+#  interrupt comes, and there is none here.
+main = "overflow_main"
+families = ["test_armv8m"]
+board = false
+expect = ['^start', '^fault 00000006 .* stack overflow$']
+refuse = ['still running']
+end = 'stack overflow|still running'
+timeout = 10

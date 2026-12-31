@@ -1,0 +1,11 @@
+#  Units of the standard library that differ from their originals because of an
+#  error there: Ada.Storage_IO, unbounded wide strings, bounded holders,
+#  Interfaces.COBOL and Interfaces.Packed_Decimal. They do not fit into an ESP8266.
+main = "library_test"
+settings = ["Console_Size=2048"]
+not_for = ["esp8266", "test_lx106"]
+profiles = ["embedded"]
+board = false
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 60

@@ -1,0 +1,10 @@
+#  Allocation in the pool of an access type with 'Storage_Size: alignment,
+#  contents, and Storage_Error if the pool is full. It does not fit into an
+#  ESP8266.
+main = "allocation_test"
+not_for = ["esp8266", "test_lx106"]
+profiles = ["embedded"]
+board = false
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 60

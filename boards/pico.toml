@@ -1,0 +1,36 @@
+title = "Raspberry Pi Pico"
+family = "rp2040"
+profiles = ["light", "light_tasking", "embedded"]
+note = "Not for the Pico W: its LED is behind the radio chip."
+flash = '''
+Hold BOOTSEL while you plug the board in, and copy the image to the drive `RPI-RP2`. The board restarts by itself. With a debug probe:
+
+```bash
+openocd -f interface/cmsis-dap.cfg -f target/rp2040.cfg -c "adapter speed 5000" -c "program light_tasking-tasking.elf verify reset exit"
+```
+'''
+
+[settings]
+Flash_KB = 2048
+
+#  The first write takes the pins and pads out of reset. That needs some cycles
+#  before the next one, hence the repetition.
+[led]
+svd = "rp2040"
+init = [["RESETS.RESET+0x3000", 0xFFFFFFFF, 0x00000120],
+        ["RESETS.RESET+0x3000", 0xFFFFFFFF, 0x00000120],
+        ["RESETS.RESET+0x3000", 0xFFFFFFFF, 0x00000120],
+        ["RESETS.RESET+0x3000", 0xFFFFFFFF, 0x00000120],
+        ["RESETS.RESET+0x3000", 0xFFFFFFFF, 0x00000120],
+        ["RESETS.RESET+0x3000", 0xFFFFFFFF, 0x00000120],
+        ["RESETS.RESET+0x3000", 0xFFFFFFFF, 0x00000120],
+        ["RESETS.RESET+0x3000", 0xFFFFFFFF, 0x00000120],
+        ["PADS_BANK0.GPIO25", 0xFFFFFFFF, 0x00000056],
+        ["IO_BANK0.GPIO25_CTRL", 0xFFFFFFFF, 0x00000005],
+        ["SIO.GPIO_OE_SET", 0xFFFFFFFF, 0x02000000]]
+on = ["SIO.GPIO_OUT_SET", 0xFFFFFFFF, 0x02000000]
+off = ["SIO.GPIO_OUT_CLR", 0xFFFFFFFF, 0x02000000]
+turns = 1250000
+
+[image]
+format = "uf2"

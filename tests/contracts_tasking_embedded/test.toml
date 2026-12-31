@@ -1,0 +1,6 @@
+#  The contracts of GNAT.Bounded_Buffers and GNAT.Semaphores
+main = "contracts_buffers_test"
+profiles = ["embedded"]
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 30
