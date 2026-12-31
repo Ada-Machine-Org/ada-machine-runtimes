@@ -1,0 +1,25 @@
+title = "Arduino Zero and Metro M0"
+family = "samd21"
+profiles = ["light", "light_tasking"]
+note = "The LED L, D13."
+flash = '''
+With the debugger on the board (programming port):
+
+```bash
+openocd -f board/arduino_zero.cfg -c "program light_tasking-tasking.hex verify reset exit"
+```
+'''
+
+[settings]
+Device = "samd21x18"
+Flash_Offset_KB = 8
+Crystal_32K = true
+
+[led]
+init = [[0x41004408, 0xFFFFFFFF, 0x00020000]]
+on = [0x41004418, 0xFFFFFFFF, 0x00020000]
+off = [0x41004414, 0xFFFFFFFF, 0x00020000]
+turns = 400_000
+
+[image]
+format = "hex"

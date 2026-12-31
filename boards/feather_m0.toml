@@ -1,0 +1,22 @@
+title = "Adafruit Feather M0 (Basic, Express and others)"
+family = "samd21"
+profiles = ["light", "light_tasking"]
+note = "The red LED, D13."
+flash = '''
+Press the reset button twice, fast, so that the drive `FEATHERBOOT` appears, and copy the image there. The boot loader stays. A Feather without that drive (Basic, Adalogger): use the `.hex` way of `boards/arduino_zero.toml` with a debug probe.
+'''
+
+[settings]
+Device = "samd21x18"
+Flash_Offset_KB = 8
+Crystal_32K = true
+
+[led]
+init = [[0x41004408, 0xFFFFFFFF, 0x00020000]]
+on = [0x41004418, 0xFFFFFFFF, 0x00020000]
+off = [0x41004414, 0xFFFFFFFF, 0x00020000]
+turns = 400_000
+
+[image]
+format = "uf2"
+uf2_family = 0x68ED2B88

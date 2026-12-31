@@ -1,0 +1,21 @@
+title = "Adafruit ItsyBitsy M4 Express"
+family = "samd51"
+profiles = ["light", "light_tasking", "embedded"]
+note = "The red LED, D13."
+flash = '''
+Press the reset button twice, fast, so that the drive `ITSYM4BOOT` appears, and copy the image there. The boot loader stays.
+'''
+
+[settings]
+Device = "samd51x19"
+Flash_Offset_KB = 16
+
+[led]
+init = [[0x41008008, 0xFFFFFFFF, 0x00400000]]
+on = [0x41008018, 0xFFFFFFFF, 0x00400000]
+off = [0x41008014, 0xFFFFFFFF, 0x00400000]
+turns = 1_300_000
+
+[image]
+format = "uf2"
+uf2_family = 0x55114460
