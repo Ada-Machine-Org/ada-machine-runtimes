@@ -1,0 +1,27 @@
+title = "ESP32 development boards with an LED at GPIO 2"
+family = "esp32"
+profiles = ["light", "light_tasking", "embedded"]
+note = "DOIT DevKit V1, NodeMCU-32S and others. The DevKitC of Espressif has no such LED: connect one with a resistor of 330 ohms from GPIO 2 to GND. The red LED on many boards only shows the supply."
+flash = '''
+```bash
+esptool --chip esp32 write-flash 0 light_tasking-tasking.bin
+```
+
+The image begins at address 0 and replaces everything in the flash, also an earlier boot loader. If esptool finds no chip, hold BOOT, press RESET and release BOOT. Then press RESET. [esptool](https://github.com/espressif/esptool) finds the serial port by itself; `--port` names another.
+'''
+
+[settings]
+XTAL_MHz = 40
+Flash_MB = 4
+
+[led]
+init = [[0x3FF49040, 0xFFFFFFFF, 0x00002800],
+        [0x3FF44538, 0xFFFFFFFF, 0x00000100],
+        [0x3FF44024, 0xFFFFFFFF, 0x00000004]]
+on = [0x3FF44008, 0xFFFFFFFF, 0x00000004]
+off = [0x3FF4400C, 0xFFFFFFFF, 0x00000004]
+turns = 1_200_000
+
+[image]
+format = "bin"
+esp = "esp32"

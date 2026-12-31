@@ -1,6 +1,6 @@
 # Adding a chip family
 
-[families/rp2350.toml](../families/rp2350.toml), [rts_support_rp2](../rts_support_rp2) and [rts_core_cortexm](../rts_core_cortexm) are the example to follow. The families that have not moved here yet are [in ada-machine](https://github.com/Ada-Machine-Org/ada-machine/tree/41073b53e48f94ff795f4460a4e903f9fd0b9c31/runtimes/families). The studies that preceded each port, with sources and measurements, are [there](https://github.com/Ada-Machine-Org/ada-machine/tree/41073b53e48f94ff795f4460a4e903f9fd0b9c31/runtimes/docs/porting) as well.
+[families/rp2350.toml](../families/rp2350.toml), [rts_support_rp2](../rts_support_rp2) and [rts_core_cortexm](../rts_core_cortexm) are the example to follow. The studies that preceded each port, with sources and measurements, are [in ada-machine](https://github.com/Ada-Machine-Org/ada-machine/tree/41073b53e48f94ff795f4460a4e903f9fd0b9c31/runtimes/docs/porting).
 
 ## What a family consists of
 

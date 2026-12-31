@@ -2,7 +2,7 @@
 
 The Ada runtimes of [Ada Machine](https://github.com/Ada-Machine-Org/ada-machine), for [gnat-llvm](https://github.com/Ada-Machine-Org/gnat-llvm). That compiler comes without a runtime for any target, so everything a program needs is here: the Ada library, the tasking kernel, the compiler's support routines, start-up code and linker scripts. [docs/STATUS.md](docs/STATUS.md) says for each runtime what has been tested, and where; [docs/PROFILES.md](docs/PROFILES.md) what each profile has to do; [docs/PROVING.md](docs/PROVING.md) what GNATprove can prove about a program that uses them. Boards, settings and flashing: [docs/chips/](docs/chips/).
 
-The runtimes move here from the branch `rts` of ada-machine, one chip family after the other. Here so far: all ATmega and ATtiny, RP2040 and RP2350, STM32F401, F405, F407, F411 and F446, Teensy LC, 3.2, 3.5, 3.6 and 4, nRF52832, nRF52833 and nRF52840, SAMD21, SAMD51 and SAME5x, PolarFire SoC and FU540. The others are still [there](https://github.com/Ada-Machine-Org/ada-machine/tree/rts/runtimes), and so is the history of all files.
+The runtimes come from the branch [`rts` of ada-machine](https://github.com/Ada-Machine-Org/ada-machine/tree/rts/runtimes), where the history of all files is up to the move.
 
 ## Using one
 
@@ -54,6 +54,8 @@ The compiler, the crate `gnat_llvm`, comes from the [index of Ada Machine](https
 alr index --add=git+https://github.com/Ada-Machine-Org/ada-machine-index --name=ada_machine
 ```
 
+The index is empty until its [first pull request](https://github.com/Ada-Machine-Org/ada-machine-index/pull/1) is merged. Until then add `#gnat_llvm-16.1.7+am.1`, the branch of that pull request, to the address.
+
 The `alire.toml` of each crate lists its variables with their meaning: the chip, the clock, the sizes of the stacks and of the console. The runtime is compiled with them, and the compiler or the linker refuses values the chip cannot have.
 
 ## No default UART
@@ -88,6 +90,7 @@ Only a leaf is compiled; the others are sources. A unit is taken from the first 
 | `tools/gen_avr_devices.py [--check]` | writes the files for each AVR chip from `rts_support_avr/devices.json` |
 | `tools/uf2.py ELF` | writes a program as UF2, for the boot loader of RP2040 and RP2350 |
 | `tools/teensy_hex.py IMAGE` | checks a program for a Teensy board and makes the file for its loader |
+| `tools/esp_image.py --chip CHIP ELF IMAGE` | makes the flash image for a chip of Espressif |
 | `tools/gen_boot2.py [--check]` | writes the second boot stages of the RP2040 |
 | `tools/gen_irq_names.py` | writes `Ada.Interrupts.Names` from the device headers of the vendor |
 | `tools/prove.py` | runs GNATprove on the units of `proof/projects.toml`, and on the small applications in `proof_clients/`; `proof/unproved.txt` lists the checks that are still open |
@@ -96,4 +99,4 @@ Only a leaf is compiled; the others are sources. A unit is taken from the first 
 
 ## Licence
 
-GPL 3 with the [GCC Runtime Library Exception](COPYING.RUNTIME), so programs may have any licence. Those support routines in `rts_builtins` that come from LLVM, and `rts_unwind`, are under Apache 2.0 with the LLVM exception, those from avr-libc under the [modified BSD licence](rts_builtins/avr/LICENSE.avr-libc). The second boot stage, which is part of every program for the RP2040, comes from the pico-sdk and is under the [BSD licence of Raspberry Pi](rts_support_rp2/boot2/LICENSE.TXT). The notices of these two have to go with a program that contains the code. Some specifications are those of the Ada Reference Manual, which allows copies if changes are marked. `provenance.csv` has the licence of each file that others wrote.
+GPL 3 with the [GCC Runtime Library Exception](COPYING.RUNTIME), so programs may have any licence. Those support routines in `rts_builtins` that come from LLVM, and `rts_unwind`, are under Apache 2.0 with the LLVM exception, those from avr-libc under the [modified BSD licence](rts_builtins/avr/LICENSE.avr-libc). The second boot stage, which is part of every program for the RP2040, comes from the pico-sdk and is under the [BSD licence of Raspberry Pi](rts_support_rp2/boot2/LICENSE.TXT). The [window vectors](rts_core_xtensa/windowed/window_vectors.S), part of every program for ESP32 and ESP32-S3, come from Cadence and are under the MIT licence. The notices of these three have to go with a program that contains the code. Some specifications are those of the Ada Reference Manual, which allows copies if changes are marked. `provenance.csv` has the licence of each file that others wrote.

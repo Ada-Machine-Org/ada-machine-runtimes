@@ -1,0 +1,16 @@
+#  SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
+
+name = "rts_support_esp8266"
+description = "Clocks, timer and linker script for ESP8266 runtimes"
+version = "16.1.0-dev"
+licenses = "GPL-3.0-or-later WITH GCC-exception-3.1"
+authors = ["Ada-Machine contributors"]
+maintainers-logins = ["thymythos"]
+tags = ["embedded", "runtime"]
+project-files = ["rts_support_esp8266.gpr"]
+
+#  Sources only: a runtime crate (leaves/) compiles them, so nothing to build
+auto-gpr-with = false
+
+[configuration]
+disabled = true

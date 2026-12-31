@@ -1,6 +1,6 @@
 # What each runtime has to do
 
-The three profiles, so that there is something to test a runtime against. Where processors differ, the table says so. The column *Test* names the program in [`tests/`](../tests/) that checks it; "—" means that nothing does yet. It covers all chip families, also those that [have not moved here yet](../README.md); a test for them that is not in `tests/` comes with them.
+The three profiles, so that there is something to test a runtime against. Where processors differ, the table says so. The column *Test* names the program in [`tests/`](../tests/) that checks it; "—" means that nothing does yet.
 
 ## All profiles
 

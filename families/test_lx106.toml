@@ -1,0 +1,75 @@
+#  A test, no product: the runtime of the ESP8266 on a machine of QEMU that has
+#  its processor and memory at the same addresses, but none of its registers and
+#  no ROM. The family esp8266 needs our fork of QEMU; this one runs in that of
+#  Espressif as it is, and has tests/preemption. Only what sets up the clocks and
+#  the flash is left out; see rts_support_esp8266/simulated.
+
+name = "test_lx106"
+title = "TEST ONLY: simulated ESP8266"
+description = "a simulated ESP8266, for the tests of this repository only"
+arch = "lx106_esp8266"
+profiles = ["light", "light_tasking", "embedded"]
+
+[sources]
+support = ["src", "simulated"]
+core = ["src", "call0"]
+[sources.tasking]
+support = ["tasking"]
+core = ["tasking", "tasking_call0"]
+kernel = "timer32"
+
+[crates]
+core = "rts_core_xtensa"
+support = "rts_support_esp8266"
+
+[linker]
+script = { from = "Run_From", table = { flash = "esp8266-flash.ld", ram = "esp8266-ram.ld" } }
+
+[priorities]
+interrupt_levels = 1
+task_at_interrupt_priority = false
+
+[defaults]
+Main_Stack_Size = { light = 4096, light_tasking = 4096, embedded = 8192 }
+Default_Task_Stack_Size = { light_tasking = 4096, embedded = 8192 }
+
+[variables.CPU_MHz]
+type = "Integer"
+first = 0
+last = 160
+default = 0
+help = "Clock of the processor: 80 or 160; 0 = the fastest."
+
+[variables.Flash_MB]
+type = "Integer"
+first = 1
+last = 16
+default = 4
+help = "Size of the flash. The boot loader in the chip wants to know it."
+
+#  Even small programs with exceptions have more than 32 KB of code
+[variables.Run_From]
+profiles = ["light", "light_tasking"]
+type = "Enum"
+values = ["flash", "ram"]
+default = "flash"
+help = "Where the code is. With ram all of it is copied from the flash at reset; at most 32 KB of code."
+
+[defsyms.__flash_size]
+variable = "Flash_MB"
+unit = "M"
+
+[simulator]
+binary = "qemu-system-xtensa"
+machine = "sim"
+args = ["-cpu", "lx106", "-m", "128M", "-device", "loader,file={elf},cpu-num=0"]
+
+#  What tools/test_all.py builds
+[[variants]]
+Run_From = "flash"
+without = ["containers"]      #  needs 122 KB of data memory; there are 80 KB
+
+[[variants]]
+Run_From = "ram"
+CPU_MHz = 80
+without = ["containers", "contracts_numerics", "numerics"]    #  numerics needs 33 KB of code

@@ -1,0 +1,27 @@
+title = "ESP32-C3-DevKitM-1, DevKitC-02, XIAO ESP32C3"
+family = "esp32c3"
+profiles = ["light", "light_tasking", "embedded"]
+note = "Connect an LED with a resistor of 330 ohms from GPIO 4 to GND: the LED on the DevKit boards needs a data signal, which the tests do not make, and the XIAO has none. On the XIAO, GPIO 4 is the pin D2."
+flash = '''
+```bash
+esptool --chip esp32c3 write-flash 0 light_tasking-tasking.bin
+```
+
+The image begins at address 0 and replaces everything in the flash, also an earlier boot loader. If esptool finds no chip, hold BOOT, press RESET and release BOOT. Then press RESET. [esptool](https://github.com/espressif/esptool) finds the serial port by itself; `--port` names another.
+'''
+
+[settings]
+Memory = "flash"
+Flash_MB = 4
+
+[led]
+init = [[0x60009014, 0xFFFFFFFF, 0x00001800],
+        [0x60004564, 0xFFFFFFFF, 0x00000080],
+        [0x60004024, 0xFFFFFFFF, 0x00000010]]
+on = [0x60004008, 0xFFFFFFFF, 0x00000010]
+off = [0x6000400C, 0xFFFFFFFF, 0x00000010]
+turns = 1_600_000
+
+[image]
+format = "bin"
+esp = "esp32c3"

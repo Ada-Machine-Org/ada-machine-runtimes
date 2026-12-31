@@ -1,0 +1,80 @@
+#  ESP32-S3 without ESP-IDF: our own start code runs right after the boot loader
+#  in the ROM. One processor; the other stays off.
+
+name = "esp32s3"
+title = "ESP32-S3"
+description = "ESP32-S3, one processor of two, without radio"
+licenses = " AND MIT"        #  window vectors, of Cadence
+arch = "lx7_esp32s3"
+profiles = ["light", "light_tasking", "embedded"]
+
+[sources]
+support = ["src"]
+core = ["src", "windowed"]
+[sources.tasking]
+support = ["tasking"]
+core = ["tasking", "tasking_windowed", "tasking_matrix"]
+kernel = "timer64"
+
+[crates]
+core = "rts_core_xtensa"
+support = "rts_support_esp32s3"
+
+[asm.defines]
+RTS_CPENABLE = "9"           #  floating point and vector unit
+RTS_NO_LOOP_BUFFER = "1"
+
+[linker]
+script = { from = "Run_From", table = { flash = "esp32s3-flash.ld", ram = "esp32s3-ram.ld" } }
+
+[priorities]
+interrupt_levels = 3
+task_at_interrupt_priority = false
+
+[defaults]
+Main_Stack_Size = { light = 8192, light_tasking = 8192, embedded = 12288 }
+Default_Task_Stack_Size = { light_tasking = 8192, embedded = 12288 }
+
+[variables.CPU_MHz]
+type = "Integer"
+first = 0
+last = 240
+default = 0
+help = "Clock of the processor: 80, 160 or 240; 0 = the fastest."
+
+[variables.Flash_MB]
+type = "Integer"
+first = 1
+last = 32
+default = 4
+help = "Size of the flash. The boot loader in the chip wants to know it."
+
+[variables.Run_From]
+type = "Enum"
+values = ["flash", "ram"]
+default = "flash"
+help = "Where the code is. With ram all of it is copied from the flash at reset; at most 400 KB with the data."
+
+[defsyms.__flash_size]
+variable = "Flash_MB"
+unit = "M"
+
+[simulator]
+binary = "qemu-system-xtensa"
+machine = "esp32s3"
+flash = ["esp_image.py", "--chip", "esp32s3", "--fill", "{elf}", "{flash}"]
+args = ["-drive", "file={flash},if=mtd,format=raw"]
+only = { Flash_MB = [4] }
+
+#  What tools/test_all.py builds
+[[variants]]
+Run_From = "flash"
+
+[[variants]]
+Run_From = "ram"
+CPU_MHz = 80
+
+[[variants]]
+Run_From = "flash"
+CPU_MHz = 160
+Flash_MB = 8
