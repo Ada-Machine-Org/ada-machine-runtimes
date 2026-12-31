@@ -1,0 +1,7 @@
+#  Exceptions that leave subprograms, packages, protected actions and tasks
+main = "exceptions_test"
+profiles = ["embedded"]
+binder = ["-E"]        #  a traceback in every occurrence
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 30

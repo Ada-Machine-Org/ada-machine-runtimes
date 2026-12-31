@@ -1,0 +1,11 @@
+#  Storage_Error for objects with a size that no address can express. GNAT with
+#  GCC checks this for arrays, but not for records with an array of variable
+#  length, so it writes over other memory there. It does not fit into an ESP8266.
+main = "allocation_size_test"
+compilers = ["llvm"]
+not_for = ["esp8266", "test_lx106"]
+profiles = ["embedded"]
+board = false
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 60

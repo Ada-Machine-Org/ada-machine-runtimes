@@ -16,8 +16,8 @@ boards/<board>.toml:
                     bits of the mask only; without one, use 0xFFFFFFFF.
                     width: bits of the registers (32), turns: loops of a wait
                     in the light runtime for 0.1 s, or a value for each profile
-    [image]         format: hex or bin; elf: nothing but the ELF file, for a
-                    debugger
+    [image]         format: hex, bin or uf2 (tools/uf2.py); elf: nothing but the
+                    ELF file, for a debugger
     flash           text: how to write the image {image} to the board
     tests, without  the only tests for this board, or tests that do not fit (optional)
     note            text: more about the board (optional)
@@ -117,7 +117,10 @@ def make_image(elf, image, target):
     kind = image['format']
     if kind == 'elf':
         return      # is copied anyway
-    subprocess.run(['llvm-objcopy', '-O', {'hex': 'ihex', 'bin': 'binary'}[kind], elf, target], check=True)
+    if kind == 'uf2':
+        subprocess.run([sys.executable, f'{HERE}/uf2.py', elf, target], check=True, stdout=subprocess.DEVNULL)
+    else:
+        subprocess.run(['llvm-objcopy', '-O', {'hex': 'ihex', 'bin': 'binary'}[kind], elf, target], check=True)
 
 
 SHEET = '''# {title}

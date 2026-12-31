@@ -6,6 +6,7 @@ These are the Ada runtimes of [Ada Machine](https://github.com/Ada-Machine-Org/a
 |---|---|
 | [docs/chips/](docs/chips/) | settings for common boards, how to write a program to a board, how to read its output |
 | [docs/PROFILES.md](docs/PROFILES.md) | what each profile can do |
+| [docs/embedded.md](docs/embedded.md) | more about the `embedded` profile |
 | [docs/STATUS.md](docs/STATUS.md) | what was tested for each runtime, and where: in a simulator or on a board |
 | [docs/PROVING.md](docs/PROVING.md) | how to use GNATprove on a program that uses a runtime |
 | [docs/PORTING.md](docs/PORTING.md) | how to add a chip |
@@ -20,14 +21,16 @@ The **profile** says which Ada features you can use:
 |---|---|---|---|
 | `light` | no | you can handle an exception only in the subprogram that raises it | no |
 | `light_tasking` | yes, with the rules of the Jorvik profile | same as `light` | no |
+| `embedded` | yes, with the rules of the Jorvik profile | you can also handle an exception in a caller | yes |
 
 The **family** is a group of similar chips:
 
 | Family | Chips |
 |---|---|
 | `avr` | ATmega and ATtiny; no `embedded` |
+| `rp2040`, `rp2350` | the Raspberry Pi chip with this name |
 
-`light_tasking_avr` is only for ATmega chips with at least 4 KB of RAM; [docs/chips/avr.md](docs/chips/avr.md) lists them. 
+`light_tasking_avr` is only for ATmega chips with at least 4 KB of RAM; [docs/chips/avr.md](docs/chips/avr.md) lists them. The `test_*` crates are only for our own tests in simulators.
 
 ## Use a runtime
 
@@ -91,6 +94,7 @@ Use one of these crates from the normal index of Alire:
 | Chips | Crate of the compiler |
 |---|---|
 | ATmega, ATtiny | `gnat_avr_elf` |
+| Arm: RP2040, RP2350 | `gnat_arm_elf` |
 
 In the `alire.toml` of your project, name this crate in place of `gnat_llvm`, and set `RTS_COMPILER`:
 
@@ -138,6 +142,7 @@ If nobody handles an exception, or if the processor reports a fault, the runtime
 | `rts_core_<processor>` | code for one kind of processor: interrupt vectors, start-up, context switch |
 | `rts_sources` | the Ada library, the tasking kernel, the text buffer |
 | `rts_llvm_builtins` | only for gnat-llvm: routines that the compiler calls, for example for division (from LLVM, and for AVR from libgcc and avr-libc) |
+| `rts_llvm_unwind` | only for gnat-llvm: code that finds the handler of an exception in a caller (from LLVM) |
 | `release.toml` | the version and the maintainer of all crates |
 | `compilers/` | the version and the switches of each compiler |
 | `families/*.toml` | the description of each family, input for the tool that writes `leaves/` |
@@ -159,6 +164,8 @@ Only the crates in `leaves/` are compiled. They take their source files from the
 | `tools/gen_leaves.py [--check]` | writes `leaves/`, and the version and the maintainer in all crates. Run it after a change in `families/` or `release.toml`, and after you add or remove a source file |
 | `tools/gen_registers.py [--check] [CRATE...]` | writes the register definitions. They come from the release of [ada-machine-svd](https://github.com/Ada-Machine-Org/ada-machine-svd) that `tools/svd.toml` names. The file `registers.toml` of a crate lists the registers it needs |
 | `tools/gen_avr_devices.py [--check]` | writes the files for each AVR chip, from the same release. It needs the `clang` of gnat-llvm |
+| `tools/gen_boot2.py [--check]` | writes the second boot stage for the RP2040 |
+| `tools/uf2.py ELF` | makes a UF2 file for the boot loader of RP2040 and RP2350 |
 | `tools/check_closure.py ADALIB` | finds units and symbols that are missing in a runtime |
 | `tools/provenance.py` | checks `provenance.csv`, the list of all files that come from other projects |
 
@@ -172,8 +179,9 @@ Some parts have other licences:
 
 | Part | Licence | Must your program include the notice? |
 |---|---|---|
-| with gnat-llvm: the routines from LLVM in `rts_llvm_builtins` | Apache 2.0 with the LLVM exception | no |
+| with gnat-llvm: `rts_llvm_unwind` (without `gnat/`), and the routines from LLVM in `rts_llvm_builtins` | Apache 2.0 with the LLVM exception | no |
 | for AVR: the routines from avr-libc, with gnat-llvm in `rts_llvm_builtins`, with GCC from the compiler | [modified BSD](rts_llvm_builtins/avr/LICENSE.avr-libc) | yes |
+| the [second boot stage](rts_support_rp2/boot2/LICENSE.TXT) in every program for the RP2040, from the pico-sdk | BSD, Raspberry Pi | yes |
 | the register definitions | Apache 2.0 or BSD, see the first lines of each file | they contain only names, addresses and bits |
 
 Some specifications are those of the Ada Reference Manual, which allows copies if changes are marked. The texts of Apache 2.0 and BSD for the register definitions are in [LICENSES](LICENSES). `provenance.csv` has the licence of each file that comes from another project.

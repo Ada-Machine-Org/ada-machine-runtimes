@@ -1,0 +1,152 @@
+#  What the units of this crate use. tools/gen_registers.py writes the files.
+#
+#  The names are those of the RP2040 for both chips, so that they can share the
+#  units in src and tasking. A write to a register + 0x2000 sets the bits that
+#  are written, one to + 0x3000 clears them.
+
+[[package]]
+unit = "System.RP2_Clocks.Registers"
+part_of = "Hardware"
+items = [
+  "RESET_Set=RESETS.RESET+0x2000{*,IO_QSPI,PADS_QSPI,PLL_SYS,PLL_USB,SYSCFG,TIMER|TIMER0,USBCTRL}",
+  "RESET_Clear=RESETS.RESET+0x3000{}",
+  "RESETS.RESET_DONE{}",
+  "CLOCKS.CLK_REF_CTRL{SRC,SRC.xosc_clksrc}",
+  "CLOCKS.CLK_REF_DIV{INT}",
+  "CLOCKS.CLK_REF_SELECTED{}",
+  "CLOCKS.CLK_SYS_CTRL{SRC,SRC.clksrc_clk_sys_aux}",
+  "CLOCKS.CLK_SYS_DIV{INT}",
+  "CLOCKS.CLK_SYS_SELECTED{}",
+  "CLOCKS.CLK_SYS_RESUS_CTRL{}",
+  "XOSC.CTRL{ENABLE.ENABLE,FREQ_RANGE.V1_15MHZ}",
+  "XOSC.STATUS{STABLE}",
+  "XOSC.STARTUP{}",
+  "PLL_SYS.CS{LOCK}",
+  "PLL_SYS.PWR{PD,DSMPD,POSTDIVPD,VCOPD}",
+  "PLL_SYS.FBDIV_INT{}",
+  "PLL_SYS.PRIM{POSTDIV1,POSTDIV2}",
+  "PLL_USB.CS{}",
+  "PLL_USB.PWR{}",
+  "PLL_USB.FBDIV_INT{}",
+  "PLL_USB.PRIM{}",
+  "TIMER|TIMER0.DBGPAUSE{DBG0}",
+]
+[package.file]
+"rp2040/s-rpclre.ads" = ["rp2040"]
+"rp2350/s-rpclre.ads" = ["rp2350"]
+
+[[package]]
+unit = "System.RP2_Clocks.Core_Registers"
+file = "src/s-rccore.ads"
+part_of = "Hardware"
+svd = ["cortex_m33", "cortex_m0plus"]
+items = [
+  "SysTick.CSR{ENABLE,CLKSOURCE,COUNTFLAG}",
+  "SysTick.RVR{}",
+  "SysTick.CVR{}",
+]
+
+[[package]]
+unit = "System.RP2_Chip.Registers"
+file = "rp2040/s-rpchre.ads"
+part_of = "Hardware"
+svd = ["rp2040"]
+items = [
+  "CLOCKS.CLK_PERI_CTRL{ENABLE}",
+  "CLOCKS.CLK_USB_CTRL{ENABLE}",
+  "CLOCKS.CLK_USB_DIV{INT}",
+  "CLOCKS.CLK_ADC_CTRL{ENABLE}",
+  "CLOCKS.CLK_ADC_DIV{INT}",
+  "CLOCKS.CLK_RTC_CTRL{ENABLE}",
+  "CLOCKS.CLK_RTC_DIV{INT}",
+  "WATCHDOG.TICK{ENABLE}",
+  "VREG_AND_CHIP_RESET.VREG{VSEL}",
+]
+
+[[package]]
+unit = "System.RP2_Chip.Registers"
+file = "rp2350/s-rpchre.ads"
+part_of = "Hardware"
+svd = ["rp2350"]
+items = [
+  "CLOCKS.CLK_PERI_CTRL{ENABLE}",
+  "CLOCKS.CLK_PERI_DIV{INT}",
+  "CLOCKS.CLK_HSTX_CTRL{ENABLE}",
+  "CLOCKS.CLK_HSTX_DIV{INT}",
+  "CLOCKS.CLK_USB_CTRL{ENABLE}",
+  "CLOCKS.CLK_USB_DIV{INT}",
+  "CLOCKS.CLK_ADC_CTRL{ENABLE}",
+  "CLOCKS.CLK_ADC_DIV{INT}",
+  "TICKS.PROC0_CTRL{ENABLE}",
+  "TICKS.PROC0_CYCLES{}",
+  "TICKS.PROC1_CTRL{ENABLE}",
+  "TICKS.PROC1_CYCLES{}",
+  "TICKS.TIMER0_CTRL{ENABLE}",
+  "TICKS.TIMER0_CYCLES{}",
+  "TICKS.TIMER1_CTRL{ENABLE}",
+  "TICKS.TIMER1_CYCLES{}",
+  "TICKS.WATCHDOG_CTRL{ENABLE}",
+  "TICKS.WATCHDOG_CYCLES{}",
+]
+
+[[package]]
+unit = "System.Machine_Reset.Registers"
+items = [
+  "WATCHDOG.CTRL{TRIGGER}",
+  "WATCHDOG.SCRATCH4{}",
+  "PSM.WDSEL{*,XOSC,ROSC}",
+]
+[package.file]
+"rp2040/s-marere.ads" = ["rp2040"]
+"rp2350/s-marere.ads" = ["rp2350"]
+
+[[package]]
+unit = "System.BB.Alarm.Registers"
+items = [
+  "TIMER|TIMER0.ALARM3{}",
+  "TIMER|TIMER0.ARMED{}",
+  "TIMER|TIMER0.TIMERAWL{}",
+  "TIMER|TIMER0.INTR{ALARM_3}",
+  "INTE_Set=TIMER|TIMER0.INTE+0x2000{}",
+  "INTF_Set=TIMER|TIMER0.INTF+0x2000{}",
+  "INTF_Clear=TIMER|TIMER0.INTF+0x3000{}",
+]
+[package.file]
+"rp2040_tasking/s-bbalre.ads" = ["rp2040"]
+"rp2350_tasking/s-bbalre.ads" = ["rp2350"]
+
+[[header]]
+items = [
+  "SIO.CPUID{}",
+  "RESET_Set=RESETS.RESET+0x2000{*,IO_QSPI,PADS_QSPI,PLL_SYS,PLL_USB,SYSCFG,USBCTRL}",
+]
+[header.file]
+"rp2040/chip_registers.h" = ["rp2040"]
+"rp2350/chip_registers.h" = ["rp2350"]
+
+#  The second boot stages are those of the pico-sdk, unchanged. What they
+#  include from boot2/hardware/regs gives these the names of the pico-sdk.
+
+[[header]]
+file = "boot2/rp2040_registers.h"
+svd = ["rp2040"]
+items = [
+  "SSI.CTRLR0{SPI_FRF,SPI_FRF.STD,SPI_FRF.QUAD,DFS_32,TMOD,TMOD.TX_AND_RX,TMOD.EEPROM_READ}",
+  "SSI.CTRLR1{}",
+  "SSI.SSIENR{}",
+  "SSI.BAUDR{}",
+  "SSI.SR{TFE,BUSY}",
+  "SSI.DR0{}",
+  "SSI.RX_SAMPLE_DLY{}",
+  "SSI.SPI_CTRLR0{XIP_CMD,WAIT_CYCLES,INST_L,INST_L.NONE,INST_L.V8B,ADDR_L,TRANS_TYPE.V1C1A,TRANS_TYPE.V1C2A,TRANS_TYPE.V2C2A}",
+  "PADS_QSPI.GPIO_QSPI_SCLK{DRIVE,SLEWFAST}",
+  "PADS_QSPI.GPIO_QSPI_SD0{SCHMITT}",
+  "PADS_QSPI.GPIO_QSPI_SD1{}",
+  "PADS_QSPI.GPIO_QSPI_SD2{}",
+  "PADS_QSPI.GPIO_QSPI_SD3{}",
+]
+
+[[header]]
+file = "boot2/cortex_m0plus_registers.h"
+svd = ["cortex_m0plus"]
+items = ["SCB.VTOR{}"]

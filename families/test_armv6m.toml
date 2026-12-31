@@ -1,0 +1,42 @@
+#  A test, no product: the Cortex-M core and the kernel on a simulated Cortex-M0 board,
+#  with SysTick as the alarm (QEMU microbit). It runs what the simulators of the
+#  chips check less strictly: the instruction set, the priorities of the
+#  interrupts, the stack limits.
+
+name = "test_armv6m"
+title = "TEST ONLY: simulated Cortex-M0 board"
+description = "a simulated Cortex-M0 board, for the tests of this repository only"
+arch = "thumbv6m"
+profiles = ["light", "light_tasking"]
+
+[sources]
+support = ["armv6m"]
+core = ["src", "armv6m"]
+[sources.tasking]
+support = ["armv6m_tasking", "tasking"]
+core = ["tasking", "alarm_systick"]
+kernel = "timer32"
+
+[crates]
+core = "rts_core_cortexm"
+support = "rts_support_test"
+
+[asm.defines]
+RTS_IRQ_COUNT = "32"
+
+[linker]
+script = "test_armv6m.ld"
+
+[priorities]
+interrupt_levels = 1
+task_at_interrupt_priority = false
+
+[defaults]
+Main_Stack_Size = 2048
+Default_Task_Stack_Size = 1536
+Interrupt_Stack_Size = 1024
+Secondary_Stack_Size = 256
+
+[simulator]
+binary = "qemu-system-arm"
+machine = "microbit"

@@ -1,0 +1,13 @@
+#  A stack overflow of the main program ends in a fault report, not in changed
+#  variables
+#
+#  An AVR has no faults. rp2040js and rp2350js neither answer such an access with
+#  a fault nor know the stack limits of the RP2350.
+main = "overflow_test"
+not_for = ["avr"]
+not_in = ["rp2"]
+board = false
+expect = ['^hello', '^fault ']
+refuse = ['FAILED']
+end = '^fault .*\n'
+timeout = 10
