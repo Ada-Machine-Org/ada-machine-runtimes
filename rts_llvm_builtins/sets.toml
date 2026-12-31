@@ -98,3 +98,15 @@ add = [
   "divmodsi4.S", "divsi3.S", "modsi3.S", "udivmodsi4.S", "udivsi3.S",
   "umodsi3.S", "fp_mode.c",
 ]
+
+[riscv32]
+dirs = ["compiler-rt/riscv", "compiler-rt"]
+use = ["generic"]
+drop = ["fp_mode.c"]
+add = ["fp_mode.c", "mulsi3.S", "save.S", "restore.S"]
+
+[xtensa]
+dirs = ["compiler-rt"]
+use = ["generic"]
+drop = []
+add = []

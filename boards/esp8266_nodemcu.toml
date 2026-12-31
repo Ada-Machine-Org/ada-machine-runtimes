@@ -1,0 +1,27 @@
+title = "ESP8266: NodeMCU, D1 mini, ESP-12E and ESP-12F"
+family = "esp8266"
+profiles = ["light", "light_tasking", "embedded"]
+without = ["containers"]     #  too large
+note = "The blue LED on the module, at GPIO 2. With `embedded-exceptions_deep.bin` it stays on for about 11 minutes before it shows the result."
+flash = '''
+```bash
+esptool --chip esp8266 write-flash 0 light_tasking-tasking.bin
+```
+
+The image begins at address 0 and replaces everything in the flash, also an earlier boot loader. Then press RESET. [esptool](https://github.com/espressif/esptool) finds the serial port by itself; `--port` names another.
+'''
+
+[settings]
+Flash_MB = 4
+
+[led]
+svd = "esp8266"
+init = [["IO_MUX.GPIO2", 0x00000130, 0x00000000],
+        ["GPIO.ENABLE_W1TS", 0xFFFFFFFF, 0x00000004]]
+on = ["GPIO.OUT_W1TC", 0xFFFFFFFF, 0x00000004]
+off = ["GPIO.OUT_W1TS", 0xFFFFFFFF, 0x00000004]
+turns = 800_000
+
+[image]
+format = "bin"
+esp = "esp8266"

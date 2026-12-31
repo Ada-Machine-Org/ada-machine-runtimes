@@ -63,3 +63,35 @@ sqrt_dp = "soft"
 fma = "no_fma"
 unwind = "none"
 atomic_primitives = false
+
+[rv32imc]
+properties = "riscv32.atp"
+bits = 32
+sqrt_sp = "soft"
+sqrt_dp = "soft"
+fma = "no_fma"
+unwind = "dwarf"
+
+[lx7_esp32s3]
+bits = 32
+sqrt_sp = "soft"
+sqrt_dp = "soft"
+fma = "no_fma"
+unwind = "dwarf"
+properties = "xtensa.atp"
+
+[lx6_esp32]
+bits = 32
+sqrt_sp = "soft"
+sqrt_dp = "soft"
+fma = "no_fma"
+unwind = "dwarf"
+properties = "xtensa.atp"
+
+[lx106_esp8266]
+bits = 32
+sqrt_sp = "soft"
+sqrt_dp = "soft"
+fma = "no_fma"
+unwind = "dwarf"
+properties = "xtensa.atp"

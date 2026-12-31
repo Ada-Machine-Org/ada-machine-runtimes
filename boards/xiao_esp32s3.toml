@@ -1,0 +1,27 @@
+title = "Seeed XIAO ESP32S3"
+family = "esp32s3"
+profiles = ["light", "light_tasking", "embedded"]
+note = "The yellow LED beside the USB socket."
+flash = '''
+```bash
+esptool --chip esp32s3 write-flash 0 light_tasking-tasking.bin
+```
+
+The image begins at address 0 and replaces everything in the flash, also an earlier boot loader. If esptool finds no chip, hold BOOT, press RESET and release BOOT. Then press RESET. [esptool](https://github.com/espressif/esptool) finds the serial port by itself; `--port` names another.
+'''
+
+[settings]
+Flash_MB = 8
+
+[led]
+svd = "esp32s3"
+init = [["IO_MUX.GPIO21", 0xFFFFFFFF, 0x00001800],
+        ["GPIO.FUNC21_OUT_SEL_CFG", 0xFFFFFFFF, 0x00000100],
+        ["GPIO.ENABLE_W1TS", 0xFFFFFFFF, 0x00200000]]
+on = ["GPIO.OUT_W1TC", 0xFFFFFFFF, 0x00200000]
+off = ["GPIO.OUT_W1TS", 0xFFFFFFFF, 0x00200000]
+turns = 2_400_000
+
+[image]
+format = "bin"
+esp = "esp32s3"

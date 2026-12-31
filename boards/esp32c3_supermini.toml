@@ -1,0 +1,28 @@
+title = "ESP32-C3 Super Mini"
+family = "esp32c3"
+profiles = ["light", "light_tasking", "embedded"]
+note = "The blue LED at GPIO 8."
+flash = '''
+```bash
+esptool --chip esp32c3 write-flash 0 light_tasking-tasking.bin
+```
+
+The image begins at address 0 and replaces everything in the flash, also an earlier boot loader. If esptool finds no chip, hold BOOT, press RESET and release BOOT. Then press RESET. [esptool](https://github.com/espressif/esptool) finds the serial port by itself; `--port` names another.
+'''
+
+[settings]
+Memory = "flash"
+Flash_MB = 4
+
+[led]
+svd = "esp32c3"
+init = [["IO_MUX.GPIO8", 0xFFFFFFFF, 0x00001800],
+        ["GPIO.FUNC8_OUT_SEL_CFG", 0xFFFFFFFF, 0x00000080],
+        ["GPIO.ENABLE_W1TS", 0xFFFFFFFF, 0x00000100]]
+on = ["GPIO.OUT_W1TC", 0xFFFFFFFF, 0x00000100]
+off = ["GPIO.OUT_W1TS", 0xFFFFFFFF, 0x00000100]
+turns = 1_600_000
+
+[image]
+format = "bin"
+esp = "esp32c3"

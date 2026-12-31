@@ -1,0 +1,33 @@
+#  What the units of this crate, and the shared ones of rts_core_xtensa, use.
+#  tools/gen_registers.py writes the files.
+
+[[package]]
+unit = "System.Esp_Clocks.Registers"
+file = "chip/s-esclre.ads"
+part_of = "Hardware"
+svd = ["esp8266"]
+items = [
+  "DPORT.CTL{DOUBLE_CLK}",
+  "I2C_ANA_MST.HOST4{}",
+]
+
+[[package]]
+unit = "System.Machine_Reset.Registers"
+file = "src/s-marere.ads"
+svd = ["esp8266"]
+items = [
+  "WDT.CTL{ENABLE,RESET_LENGTH}",
+  "WDT.OP{}",
+  "WDT.OP_ND{}",
+  "WDT.RST{}",
+]
+
+[[header]]
+file = "chip/chip_registers.h"
+svd = ["esp8266"]
+items = [
+  "WDT.CTL{ENABLE}",
+  "DPORT.CACHE_CTRL{FLUSH,FLUSHED,CACHE_ENABLE,SEGMENT,MAP_2M,MAP_1M_HIGH,CACHE_32K}",
+  "DPORT.CACHE_CTRL2{CACHE_IRAM}",
+  "SPI0.CTRL{ENABLE_AHB}",
+]

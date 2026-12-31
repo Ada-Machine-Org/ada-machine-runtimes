@@ -26,6 +26,9 @@ env:
   GPRBUILD_SHA: e3f27f2515ec04d963f6badade6595993b1c091ba15d1919a7c75aad1b7ed49b
   RENODE: https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.linux-portable.tar.gz
   RENODE_SHA: ac94177678f0ad8f76f0a95bb1b8ad666b448d9a71545b1a06c80b3a847f8d9c
+  ESP_QEMU: https://github.com/espressif/qemu/releases/download/esp-develop-9.2.2-20260417
+  ESP_QEMU_RISCV_SHA: 547f03e04701a92cbb699f7f7d015adc1f5b5ef93cbb94c0dd9b7107e2d84e77
+  ESP_QEMU_XTENSA_SHA: 0eecb2a34a5586c0e59110f77b9343b7b336e82fdb0e1a30e1dc1bab8a547e35
   GNATPROVE: gnatprove-16.1.0-1/gnatprove-x86_64-linux-16.1.0-1.tar.gz
   GNATPROVE_SHA: 82528bef29857e239373fcc36732837d743f5a00805d502c70455422ffc97191
 
@@ -87,13 +90,39 @@ jobs:
           if grep -q '^kind = "renode"' families/${{ matrix.family }}.toml; then
             ci/fetch.sh "$RENODE" "$RENODE_SHA" ~/renode
           fi
-          printf '%s\n' ~/gnat-llvm/bin ~/gprbuild/bin ~/renode >> "$GITHUB_PATH"
+          case ${{ matrix.family }} in esp*|test_lx106)
+            sudo apt-get install -y --no-install-recommends libsdl2-2.0-0 libslirp0
+            v=softmmu-esp_develop_9.2.2_20260417-x86_64-linux-gnu.tar.xz
+            ci/fetch.sh "$ESP_QEMU/qemu-riscv32-$v" "$ESP_QEMU_RISCV_SHA" ~/qemu-esp-riscv
+            ci/fetch.sh "$ESP_QEMU/qemu-xtensa-$v" "$ESP_QEMU_XTENSA_SHA" ~/qemu-esp-xtensa
+          esac
+          printf '%s\n' ~/gnat-llvm/bin ~/gprbuild/bin ~/qemu-esp-riscv/bin \
+            ~/qemu-esp-xtensa/bin ~/renode >> "$GITHUB_PATH"
       - name: Install the emulators of RP2040 and RP2350
         if: startsWith(matrix.family, 'rp2')
         run: npm ci --ignore-scripts --prefix tools/rp2sim
       - name: The boot stages of the RP2040 are current
         if: matrix.family == 'rp2040'
         run: tools/gen_boot2.py --check
+      - uses: actions/cache/restore@v4
+        id: qemu
+        if: matrix.family == 'esp8266'
+        with:
+          path: ~/qemu-esp8266
+          key: qemu-esp8266-${{ hashFiles('ci/build-qemu.sh') }}
+      - name: Build QEMU with a machine for the ESP8266
+        if: matrix.family == 'esp8266' && steps.qemu.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get install -y --no-install-recommends ninja-build flex bison pkg-config \
+            python3-venv libglib2.0-dev libpixman-1-dev libgcrypt20-dev libslirp-dev
+          ci/build-qemu.sh ~/qemu-esp8266
+      - uses: actions/cache/save@v4
+        if: matrix.family == 'esp8266' && steps.qemu.outputs.cache-hit != 'true'
+        with:
+          path: ~/qemu-esp8266
+          key: ${{ steps.qemu.outputs.cache-primary-key }}
+      - if: matrix.family == 'esp8266'
+        run: echo "RTS_QEMU=$HOME/qemu-esp8266/bin/qemu-system-xtensa" >> "$GITHUB_ENV"
       - run: tools/test_all.py ${{ matrix.family }}
       - uses: actions/upload-artifact@v4
         if: always()

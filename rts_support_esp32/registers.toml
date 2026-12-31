@@ -1,0 +1,72 @@
+#  What the units of this crate, and the shared ones of rts_core_xtensa, use.
+#  tools/gen_registers.py writes the files.
+
+[[package]]
+unit = "System.Esp_Clocks.Registers"
+file = "src/s-esclre.ads"
+part_of = "Hardware"
+svd = ["esp32"]
+items = [
+  "RTC_CNTL.OPTIONS0{BB_I2C_FORCE_PD,BBPLL_I2C_FORCE_PD,BBPLL_FORCE_PD,BIAS_I2C_FORCE_PD}",
+  "RTC_CNTL.CLK_CONF{SOC_CLK_SEL,SOC_CLK_SEL.PLL}",
+  "RTC_CNTL.REG{DIG_DBIAS_WAK}",
+  "DPORT.CPU_PER_CONF{}",
+  "APB_CTRL.SYSCLK_CONF{PRE_DIV_CNT}",
+  "EFUSE.BLK0_RDATA3{RD_CHIP_CPU_FREQ_LOW,RD_CHIP_CPU_FREQ_RATED}",
+  "I2C_ANA_MST.ANA_CONFIG{ANA_CONFIG,BBPLL_PD}",
+]
+
+#  The names are the same for the ESP32-S3, so that both share the unit
+[[package]]
+unit = "System.Machine_Reset.Registers"
+file = "src/s-marere.ads"
+svd = ["esp32"]
+items = [
+  "RTC_CNTL.OPTIONS0{SW_SYS_RST}",
+  "Clock_Conf=RTC_CNTL.CLK_CONF{SOC_CLK_SEL}",
+]
+
+[[package]]
+unit = "System.BB.Board_Support.Registers"
+file = "tasking/s-bbsure.ads"
+svd = ["esp32"]
+items = [
+  "Interrupt_Map=DPORT.PRO_MAC_INTR_MAP..PRO_CACHE_IA_INT_MAP{}",
+  "Interrupt_Status=DPORT.PRO_INTR_STATUS_0..PRO_INTR_STATUS_2{}",
+]
+
+[[package]]
+unit = "System.BB.Alarm.Registers"
+file = "tasking/s-bbalre.ads"
+svd = ["esp32"]
+items = [
+  "TIMG0.LACTCONFIG{LACT_EN,LACT_INCREASE,LACT_DIVIDER,LACT_LEVEL_INT_EN,LACT_ALARM_EN}",
+  "TIMG0.LACTLO{}",
+  "TIMG0.LACTHI{}",
+  "TIMG0.LACTUPDATE{}",
+  "TIMG0.LACTALARMLO{}",
+  "TIMG0.LACTALARMHI{}",
+  "TIMG0.LACTLOADLO{}",
+  "TIMG0.LACTLOADHI{}",
+  "TIMG0.LACTLOAD{}",
+  "TIMG0.INT_ENA_TIMERS{LACT_INT_ENA}",
+  "TIMG0.INT_RAW_TIMERS{LACT_INT_RAW}",
+  "TIMG0.INT_CLR_TIMERS{LACT_INT_CLR}",
+]
+
+[[header]]
+file = "src/chip_registers.h"
+svd = ["esp32"]
+items = [
+  "TIMG0.WDTCONFIG0{}",
+  "TIMG0.WDTWPROTECT{}",
+  "TIMG1.WDTCONFIG0{}",
+  "TIMG1.WDTWPROTECT{}",
+  "RTC_CNTL.WDTCONFIG0{}",
+  "RTC_CNTL.WDTWPROTECT{}",
+  "DPORT.APPCPU_CTRL_A{APPCPU_RESETTING}",
+  "DPORT.APPCPU_CTRL_B{}",
+  "DPORT.PRO_CACHE_CTRL1{PRO_CACHE_MASK_IRAM0,PRO_CACHE_MASK_DROM0}",
+  "MMU_DROM0_PAGE_1=MMU_TABLE.ENTRY1{}",
+  "MMU_IRAM0_PAGE_0=MMU_TABLE.ENTRY77{}",
+]
