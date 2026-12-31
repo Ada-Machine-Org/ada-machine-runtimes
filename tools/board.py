@@ -14,15 +14,16 @@ boards/<board>.toml:
                     bits of the mask only; without one, use 0xFFFFFFFF.
                     width: bits of the registers (32), turns: loops of a wait
                     in the light runtime for 0.1 s, or a value for each profile
-    [image]         format: hex, bin or uf2 (tools/uf2.py); elf: nothing but the
-                    ELF file, for a debugger; teensy: name for
-                    tools/teensy_hex.py, for hex
+    [image]         format: hex, bin or uf2; uf2_family, not for the boot ROMs
+                    of Raspberry Pi; elf: nothing but the ELF file, for a
+                    debugger; teensy: name for tools/teensy_hex.py, for hex
     flash           text: how to write the image {image} to the board
     tests, without  the only tests for this board, or tests that do not fit (optional)
     note            text: more about the board (optional)
 """
 import argparse
 import os
+import struct
 import subprocess
 import sys
 import tomllib
@@ -101,12 +102,47 @@ def check_list(test):
     return f'### Checks of {test}\n\n' + '\n'.join(f'{n}. {x}' for n, x in enumerate(names, 1)) + '\n'
 
 
+def segments(elf):
+    """[(load address, bytes)] of an ELF file, in order"""
+    d = open(elf, 'rb').read()
+    wide = d[4] == 2
+    if wide:
+        off, size, count = struct.unpack_from('<Q', d, 32)[0], *struct.unpack_from('<HH', d, 54)
+    else:
+        off, size, count = struct.unpack_from('<I', d, 28)[0], *struct.unpack_from('<HH', d, 42)
+    out = []
+    for i in range(count):
+        if wide:
+            kind, _, o, _, pa, n = struct.unpack_from('<IIQQQQ', d, off + i * size)
+        else:
+            kind, o, _, pa, n = struct.unpack_from('<IIIII', d, off + i * size)
+        if kind == 1 and n:
+            out.append((pa, d[o:o + n]))
+    return sorted(out)
+
+
+def uf2(elf, family):
+    """The image as UF2: blocks of 256 bytes, aligned, gaps filled with 0"""
+    pages = {}
+    for address, data in segments(elf):
+        for i, b in enumerate(data):
+            page = pages.setdefault((address + i) & ~255, bytearray(256))
+            page[(address + i) & 255] = b
+    out = b''
+    for n, address in enumerate(sorted(pages)):
+        head = struct.pack('<8I', 0x0A324655, 0x9E5D5157, 0x2000, address, 256, n, len(pages), family)
+        out += head + bytes(pages[address]) + bytes(220) + struct.pack('<I', 0x0AB16F30)
+    return out
+
+
 def make_image(elf, image, target):
     kind = image['format']
     if kind == 'elf':
         return      # is copied anyway
-    if kind == 'uf2':
+    if kind == 'uf2' and 'uf2_family' not in image:
         subprocess.run([sys.executable, f'{HERE}/uf2.py', elf, target], check=True, stdout=subprocess.DEVNULL)
+    elif kind == 'uf2':
+        open(target, 'wb').write(uf2(elf, image['uf2_family']))
     elif 'teensy' in image:
         subprocess.run([sys.executable, f'{HERE}/teensy_hex.py', '--board', image['teensy'], elf, target],
                        check=True, stdout=subprocess.DEVNULL)

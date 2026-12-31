@@ -47,6 +47,22 @@ variants = [
   { Device = "stm32f407", HSE_Hz = 0 },
 ]
 
+[nrf52]
+leaf = "light_nrf52"
+units = ["s-nrfset.adb", "s-nrlocl.adb"]
+level = 1
+variants = [
+  { Device = "nrf52832", NFC_Pins_As_GPIO = true, HFXO = true },
+  { Device = "nrf52833" },
+  { Device = "nrf52840", Reset_Pin = false },
+]
+
+[nrf52_clock]
+leaf = "light_tasking_nrf52"
+units = ["s-nrrtco.ads"]
+level = 2
+variants = [ {} ]
+
 [teensy4]
 leaf = "light_teensy4"
 units = ["s-imxclo.adb", "s-imxmpu.adb", "s-imxtem.adb", "s-chista.adb", "s-closta.ads"]
@@ -156,7 +172,7 @@ units = ["own_console.adb"]
 level = 1
 
 [client_tasking]
-leaves = ["light_tasking_avr", "light_tasking_rp2350", "embedded_rp2040"]
+leaves = ["light_tasking_avr", "light_tasking_rp2350", "light_tasking_nrf52", "embedded_rp2040"]
 client = "proof_clients/tasking"
 level = 1
 
@@ -179,6 +195,13 @@ level = 1
 leaves = ["light_stm32f4"]
 client = "proof_clients/own"
 units = ["own_clocks.adb"]
+level = 1
+
+#  System.NRF52_Low_Clock
+[client_own_nrf52]
+leaves = ["light_nrf52"]
+client = "proof_clients/own"
+units = ["own_low_clock.adb"]
 level = 1
 
 [client_faults]

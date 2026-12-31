@@ -1,0 +1,20 @@
+title = "BBC micro:bit v2"
+family = "nrf52"
+profiles = ["light", "light_tasking", "embedded"]
+note = "The LED is the one in the upper left corner of the matrix."
+flash = '''
+Copy it to the drive `MICROBIT`.
+'''
+
+[settings]
+Device = "nrf52833"
+Low_Clock = "synthesized"
+
+[led]
+init = [[0x50000770, 0xFFFFFFFF, 0x00000001], [0x5000050C, 0xFFFFFFFF, 0x10000000], [0x50000754, 0xFFFFFFFF, 0x00000001]]
+on = [0x50000508, 0xFFFFFFFF, 0x00200000]
+off = [0x5000050C, 0xFFFFFFFF, 0x00200000]
+turns = 800_000
+
+[image]
+format = "hex"
