@@ -36,6 +36,18 @@ variants = [
   { SYSCLK_MHz = 96, XOSC_Hz = 10_000_000 },
 ]
 
+[stm32f4]
+leaf = "light_stm32f4"
+units = ["s-stmclo.adb", "s-closta.ads"]
+level = 1
+variants = [
+  { Device = "stm32f401" },
+  { Device = "stm32f407" },
+  { Device = "stm32f411", HSE_Hz = 25_000_000 },
+  { Device = "stm32f446", SYSCLK_MHz = 180, HSE_Bypass = true },
+  { Device = "stm32f407", HSE_Hz = 0 },
+]
+
 [heap]
 leaf = "embedded_rp2350"
 units = ["s-heablo.adb"]
@@ -122,6 +134,12 @@ level = 1
 [client_numerics]
 leaves = ["light_tasking_avr", "light_tasking_rp2350"]
 client = "proof_clients/numerics"
+level = 1
+
+[client_clocks]
+leaves = ["light_stm32f4"]
+client = "proof_clients/own"
+units = ["own_clocks.adb"]
 level = 1
 
 [client_faults]

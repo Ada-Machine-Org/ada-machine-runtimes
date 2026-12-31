@@ -14,6 +14,7 @@ The table is for GNAT-LLVM, the default compiler.
 | `light_tasking_avr` | all 40 chips | `tools/avr_sim.py`: all chips. QEMU: ATmega1280, 2560. simavr: ATmega128, 128RFA1, 128RFR2, 644, 644P, 1281, 1284, 1284P | no |
 | `light_rp2040`, `light_tasking_rp2040`, `embedded_rp2040` | yes | rp2040js with our model of clocks and resets; [no faults](#what-the-simulators-cannot-show) | [Pico](#on-boards) |
 | `light_rp2350`, `light_tasking_rp2350`, `embedded_rp2350` | yes | rp2350js with our model of clocks and resets; [no faults](#what-the-simulators-cannot-show) | no |
+| `light_stm32f4`, `light_tasking_stm32f4`, `embedded_stm32f4` | yes | QEMU `netduinoplus2` (F405, F407). It has no clock controller, so the clock set-up is not tested. F401, F411 and F446 are only built | no |
 
 The families `test_*` are QEMU boards. We use them to test a processor core. They are not runtimes for a product.
 
@@ -43,3 +44,13 @@ On 2026-12-30, all images that [boards/](../boards/) made for these boards passe
 - **Images with an error on purpose**: we used them to check that a failure is visible. On the Uno, the LED shows check 1 for an image with a wrong initial value.
 - **Pico, more tests**: `wake_up`, and `own_fault_handler` with its variants `_event`, `_instruction`, `_line`, `_raise` and `_task`, are not part of the 31 images. There were 15 runs of them in the three profiles. They were built outside of CI, from an earlier state of the fault handler, before its last corrections. With the old context switch, a task woke up too late: only at the next alarm, up to 2 s later.
 - **Not run on any board**: the other tests of the fault handler, and the images `contracts_*`, which are newer than these runs. Each image ran only until its result was read, most of them for less than a minute.
+
+## Size
+
+This is the size of `tests/console` for the STM32F407 in bytes, with the default settings and `gnat_llvm` 16.1.7+am.1. *data* is for variables with an initial value, *bss* is for variables that start with zero. *Stacks* is for the main program and, in `embedded`, also 4 KB for interrupts.
+
+| Runtime | Code, constants and tables for exceptions | data | bss | Stacks |
+|---|---|---|---|---|
+| `light_stm32f4` | 8 780 | 84 | 2 116 | 4 096 |
+| `light_tasking_stm32f4` | 10 736 | 108 | 2 608 | 4 096 |
+| `embedded_stm32f4` | 31 184 | 984 | 9 696 | 12 288 |

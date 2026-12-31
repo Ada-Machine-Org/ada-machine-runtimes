@@ -22,6 +22,30 @@ sqrt_dp = "soft"
 fma = "no_fma"
 unwind = "arm"
 
+[thumbv7em_soft]
+properties = "arm.atp"
+bits = 32
+sqrt_sp = "soft"
+sqrt_dp = "soft"
+fma = "no_fma"
+unwind = "arm"
+
+[thumbv7em_sp]
+properties = "arm.atp"
+bits = 32
+sqrt_sp = "hard"
+sqrt_dp = "soft"
+fma = "no_fma"
+unwind = "arm"
+
+[thumbv7em_dp]
+properties = "arm.atp"
+bits = 32
+sqrt_sp = "hard"
+sqrt_dp = "hard"
+fma = "no_fma"
+unwind = "arm"
+
 [thumbv8m_sp]
 properties = "arm.atp"
 bits = 32

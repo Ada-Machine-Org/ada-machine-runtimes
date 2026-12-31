@@ -1,0 +1,32 @@
+#  What the units of this crate use. tools/gen_registers.py writes the files.
+
+[[package]]
+unit = "System.STM32_Clocks.Registers"
+file = "src/s-stclre.ads"
+part_of = "Hardware"
+#  The SVD of the STM32F407 is also the one of the STM32F405
+svd = ["stm32f446", "stm32f401", "stm32f407", "stm32f411"]
+items = [
+  "RCC.CR{HSION,HSIRDY,HSEON,HSERDY,HSEBYP,CSSON,PLLON,PLLRDY}",
+  "RCC.PLLCFGR{PLLN,PLLP,PLLQ,PLLR,PLLSRC.HSE}",
+  "RCC.CFGR{SW,SW.PLL,SWS,SWS.PLL,PPRE1,PPRE1.Div2,PPRE1.Div4,PPRE2.Div2}",
+  "RCC.CIR{LSIRDYC,LSERDYC,HSIRDYC,HSERDYC,PLLRDYC,PLLI2SRDYC,PLLSAIRDYC,CSSC}",
+  "RCC.APB1ENR{PWREN}",
+  #  The F405 and F407 have only one bit for the voltage
+  "PWR.CR{VOS@stm32f446/stm32f401/stm32f411,VOS_F40x=VOS@stm32f407,ODEN,ODSWEN}",
+  "PWR.CSR{VOSRDY,ODRDY,ODSWRDY}",
+  #  No chip needs a fourth bit for the wait states
+  "FLASH.ACR{LATENCY@stm32f407,PRFTEN,ICEN,DCEN,ICRST,DCRST}",
+  "DBGMCU.IDCODE{REV_ID}",
+]
+
+[[package]]
+unit = "System.STM32_Clocks.Core_Registers"
+file = "src/s-sccore.ads"
+part_of = "Hardware"
+svd = ["cortex_m4"]
+items = [
+  "SysTick.CSR{ENABLE,CLKSOURCE,COUNTFLAG}",
+  "SysTick.RVR{}",
+  "SysTick.CVR{}",
+]
