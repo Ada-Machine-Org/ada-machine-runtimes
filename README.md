@@ -1,6 +1,6 @@
 # Runtimes
 
-These are the Ada runtimes of [Ada Machine](https://github.com/Ada-Machine-Org/ada-machine). The default compiler is [gnat-llvm](https://github.com/Ada-Machine-Org/gnat-llvm), which has no runtimes of its own. The runtimes also work with [GNAT with GCC](#use-gnat-with-gcc). A runtime has everything that an Ada program needs on a chip: the Ada library, the tasking kernel, support routines for the compiler, start-up code and linker scripts.
+These are the Ada runtimes of [Ada Machine](https://github.com/Ada-Machine-Org/ada-machine). The default compiler is [gnat-llvm](https://github.com/Ada-Machine-Org/gnat-llvm), which has no runtimes of its own. Most runtimes also work with [GNAT with GCC](#use-gnat-with-gcc). A runtime has everything that an Ada program needs on a chip: the Ada library, the tasking kernel, support routines for the compiler, start-up code and linker scripts.
 
 | Document | What it tells you |
 |---|---|
@@ -28,6 +28,7 @@ The **family** is a group of similar chips:
 | Family | Chips |
 |---|---|
 | `avr` | ATmega and ATtiny; no `embedded` |
+| `esp8266`, `esp32`, `esp32s3`, `esp32c3` | the Espressif chip with this name |
 | `imxrt1062` | NXP i.MX RT1062, as on the Teensy 4.0, 4.1 and MicroMod |
 | `mk20` | NXP MK20DX256, as on the Teensy 3.1 and 3.2 |
 | `mk6x` | NXP MK64FX512 and MK66FX1M0, as on the Teensy 3.5 and 3.6 |
@@ -89,7 +90,7 @@ end Blinky;
 
 ### Use GNAT with GCC
 
-The runtimes also work with GNAT with GCC, version 16.
+The runtimes for AVR, Arm and RISC-V chips also work with GNAT with GCC, version 16. The runtimes for `esp8266`, `esp32` and `esp32s3` work only with gnat-llvm.
 
 Use one of these crates from the normal index of Alire:
 
@@ -97,6 +98,7 @@ Use one of these crates from the normal index of Alire:
 |---|---|
 | ATmega, ATtiny | `gnat_avr_elf` |
 | Arm: NXP, nRF52, RP2040, RP2350, SAMD, STM32 | `gnat_arm_elf` |
+| RISC-V: ESP32-C3 | `gnat_riscv64_elf` |
 
 In the `alire.toml` of your project, name this crate in place of `gnat_llvm`, and set `RTS_COMPILER`:
 
@@ -158,6 +160,7 @@ Only the crates in `leaves/` are compiled. They take their source files from the
 | `tools/gen_irq_names.py` | writes `Ada.Interrupts.Names` from the header files of the chip vendor |
 | `tools/uf2.py ELF` | makes a UF2 file for the boot loader of RP2040 and RP2350 |
 | `tools/teensy_hex.py IMAGE` | checks a program for a Teensy board and makes the file for its loader |
+| `tools/esp_image.py --chip CHIP ELF IMAGE` | makes the flash image for an Espressif chip |
 | `tools/check_closure.py ADALIB` | finds units and symbols that are missing in a runtime |
 | `tools/provenance.py` | checks `provenance.csv`, the list of all files that come from other projects |
 
@@ -174,6 +177,7 @@ Some parts have other licences:
 | with gnat-llvm: `rts_llvm_unwind`, and the routines from LLVM in `rts_llvm_builtins` | Apache 2.0 with the LLVM exception | no |
 | for AVR: the routines from avr-libc, with gnat-llvm in `rts_llvm_builtins`, with GCC from the compiler | [modified BSD](rts_llvm_builtins/avr/LICENSE.avr-libc) | yes |
 | the [second boot stage](rts_support_rp2/boot2/LICENSE.TXT) in every program for the RP2040, from the pico-sdk | BSD, Raspberry Pi | yes |
+| the [window vectors](rts_core_xtensa/windowed/window_vectors.S) in every program for ESP32 and ESP32-S3, from Cadence | MIT | yes |
 | the register definitions | Apache 2.0 or BSD, see the first lines of each file | they contain only names, addresses and bits |
 
 Some specifications are those of the Ada Reference Manual, which allows copies if changes are marked. The texts of Apache 2.0 and BSD for the register definitions are in [LICENSES](LICENSES). `provenance.csv` has the licence of each file that comes from another project.

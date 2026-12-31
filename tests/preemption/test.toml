@@ -1,0 +1,9 @@
+#  Tasks and interrupts of several priorities interrupt deep recursions with
+#  Float, Integer and objects of dynamic size. Each result has to be right, so
+#  no register, no register window and no stack may change behind their back.
+main = "preemption_test"
+profiles = ["light_tasking", "embedded"]
+families = ["esp32", "esp32s3", "test_lx106"]
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 60

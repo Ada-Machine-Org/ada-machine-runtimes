@@ -46,3 +46,8 @@ c = ["-mlong-double=32"]
 device = "-mmcu="
 atomics = true
 libs = ["-lm", "-lc", "-lgcc"]
+
+[rv32imc]
+target = "riscv64-elf"
+switches = ["-march=rv32imc_zicsr", "-mabi=ilp32"]
+atomics = true

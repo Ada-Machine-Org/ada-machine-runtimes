@@ -1,0 +1,91 @@
+#  Espressif ESP32-C3, without ESP-IDF and without its second-stage loader: the
+#  boot ROM starts the program
+
+name = "esp32c3"
+title = "ESP32-C3"
+description = "Espressif ESP32-C3, without ESP-IDF"
+arch = "rv32imc"
+profiles = ["light", "light_tasking", "embedded"]
+
+[sources]
+support = ["src"]
+core = ["src", "atomics"]
+[sources.tasking]
+support = ["tasking"]
+core = ["tasking"]
+kernel = "timer64"
+#  Interfaces.C without long_double
+[sources.light]
+core = ["light"]
+[sources.light_tasking]
+core = ["light"]
+[sources.embedded]
+core = ["embedded"]
+
+[crates]
+core = "rts_core_riscv"
+support = "rts_support_esp32c3"
+
+[linker]
+script = { from = "Memory", table = { ram = "esp32c3-ram.ld", flash = "esp32c3-flash.ld" } }
+
+[priorities]
+interrupt_levels = 15
+
+[defaults]
+Main_Stack_Size = { light = 4096, light_tasking = 4096, embedded = 8192 }
+Default_Task_Stack_Size = { light_tasking = 4096, embedded = 8192 }
+Interrupt_Stack_Size = { light_tasking = 2048, embedded = 8192 }
+
+[variables.Memory]
+type = "Enum"
+values = ["ram", "flash"]
+default = "ram"
+help = "Where the code is. ram: all of the program, up to 290 KB, is in RAM; the boot ROM loads it from flash or over USB. flash: code and constants stay in flash and are read through the cache."
+
+[variables.CPU_MHz]
+type = "Integer"
+first = 40
+last = 160
+default = 160
+help = "Processor clock: 40 (the crystal), 80 or 160. Ada.Real_Time does not depend on it."
+
+[variables.Flash_MB]
+type = "Integer"
+first = 1
+last = 8
+default = 4
+help = "Size of the flash; only Memory = flash uses it."
+
+[defsyms.__flash_size]
+variable = "Flash_MB"
+unit = "M"
+
+[simulator]
+#  Espressif's QEMU; the one of a Linux distribution does not know this chip
+binary = "qemu-system-riscv32"
+machine = "esp32c3"
+flash = ["esp_image.py", "--chip", "esp32c3", "--fill", "{elf}", "{flash}"]
+args = ["-drive", "file={flash},if=mtd,format=raw"]
+
+#  With checks tests/library is too large for Memory = ram
+[checked]
+Memory = "flash"
+
+[[variants]]
+Memory = "ram"
+without = ["containers"]
+
+[[variants]]
+Memory = "flash"
+CPU_MHz = 80
+
+#  Settings that nothing implements: they must not compile
+[[refused]]
+CPU_MHz = 100
+message = "CPU_MHz must be 40, 80 or 160"
+
+[[refused]]
+Interrupt_Stack_Size = 8200
+profile = "light_tasking"
+message = "Interrupt_Stack_Size must be a multiple of 16"

@@ -1,0 +1,10 @@
+#  A program error that the processor finds, some calls deep: the runtime prints
+#  the registers of the fault and stops
+main = "faults_test"
+families = ["esp8266", "esp32", "esp32s3", "test_lx106"]
+expect = ['^start$', '^fault 00000009 cause 00000000 pc 4[0-9a-f]{7} address [0-9a-f]{8} ps [0-9a-f]{8} lr 4[0-9a-f]{7}$']
+refuse = ['still running']
+end = '^fault .*\n|still running'
+timeout = 20
+#  It never reaches the code for the LED
+board = false
