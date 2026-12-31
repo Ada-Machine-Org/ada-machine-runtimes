@@ -48,6 +48,46 @@ variants = [
   { Device = "stm32f407", HSE_Hz = 0 },
 ]
 
+[teensy4]
+leaf = "light_imxrt1062"
+units = ["s-imxclo.adb", "s-imxmpu.adb", "s-imxtem.adb", "s-chista.adb", "s-closta.ads"]
+level = 1
+#  Not with Temperature_Limit 0: the sensor is then left out, and "In_Out" is
+#  no longer true
+variants = [
+  { Board = "teensy41" },
+  { Board = "teensy40", ITCM_KB = 288, CPU_MHz = 396, OCRAM_Cached = false },
+  { Board = "teensy_micromod", ITCM_KB = 480, Code_Memory = "ocram", CPU_MHz = 84, Temperature_Limit = 40 },
+]
+
+[mk20]
+leaf = "light_mk20"
+units = ["s-kinclo.adb", "s-closta.ads"]
+level = 1
+variants = [
+  { CPU_MHz = 72 },
+  { CPU_MHz = 24 },
+]
+
+[mk6x]
+leaf = "light_mk6x"
+units = ["s-kinclo.adb", "s-closta.ads"]
+level = 1
+variants = [
+  { Device = "mk66fx1m0", CPU_MHz = 120 },
+  { Device = "mk66fx1m0", CPU_MHz = 180 },
+  { Device = "mk64fx512", CPU_MHz = 60 },
+]
+
+[mkl26]
+leaf = "light_mkl26"
+units = ["s-kinclo.adb", "s-closta.ads"]
+level = 1
+variants = [
+  { CPU_MHz = 48 },
+  { CPU_MHz = 24 },
+]
+
 [heap]
 leaf = "embedded_rp2350"
 units = ["s-heablo.adb"]

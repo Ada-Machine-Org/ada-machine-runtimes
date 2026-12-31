@@ -17,7 +17,8 @@ boards/<board>.toml:
                     width: bits of the registers (32), turns: loops of a wait
                     in the light runtime for 0.1 s, or a value for each profile
     [image]         format: hex, bin or uf2 (tools/uf2.py); elf: nothing but the
-                    ELF file, for a debugger
+                    ELF file, for a debugger; teensy: name for
+                    tools/teensy_hex.py, for hex
     flash           text: how to write the image {image} to the board
     tests, without  the only tests for this board, or tests that do not fit (optional)
     note            text: more about the board (optional)
@@ -119,6 +120,9 @@ def make_image(elf, image, target):
         return      # is copied anyway
     if kind == 'uf2':
         subprocess.run([sys.executable, f'{HERE}/uf2.py', elf, target], check=True, stdout=subprocess.DEVNULL)
+    elif 'teensy' in image:
+        subprocess.run([sys.executable, f'{HERE}/teensy_hex.py', '--board', image['teensy'], elf, target],
+                       check=True, stdout=subprocess.DEVNULL)
     else:
         subprocess.run(['llvm-objcopy', '-O', {'hex': 'ihex', 'bin': 'binary'}[kind], elf, target], check=True)
 

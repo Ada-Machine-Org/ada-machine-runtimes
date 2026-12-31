@@ -1,0 +1,51 @@
+#  What the units of this crate use. tools/gen_registers.py writes the files.
+#
+#  The crate is for four chips: KL26 (Teensy LC), K20 (3.1 and 3.2), K64 (3.5)
+#  and K66 (3.6). The files say where one of them lacks a register or a field.
+#  The SVDs call values V10 or V100, so those that the code uses get a name.
+
+[[package]]
+unit = "System.Kinetis_Clocks.Registers"
+file = "src/s-kiclre.ads"
+part_of = "Hardware"
+svd = ["mk66f18", "mk64f12", "mk20d7", "mkl26z4"]
+items = [
+  "MCG.C1{CLKS_PLL=CLKS.V00,CLKS_Crystal=CLKS.V10,FRDIV_512=FRDIV.V100}",
+  "MCG.C2{FCFTRIM,RANGE|RANGE0,EREFS|EREFS0}",
+  "MCG.C5{}",
+  "MCG.C6{PLLS}",
+  "MCG.S{LOCK0,PLLST,IREFST,CLKST,CLKST_Crystal=CLKST.V10,CLKST_PLL=CLKST.V11,OSCINIT0}",
+  "OSC|OSC0.CR{ERCLKEN,SC2P,SC8P}",
+  #  The divider of the flash has one bit less in the KL26, whose bus follows it
+  "SIM.CLKDIV1{OUTDIV1,OUTDIV2,OUTDIV3,OUTDIV4@mk66f18/mk64f12/mk20d7,OUTDIV4_KL=OUTDIV4@mkl26z4}",
+  "SMC.PMPROT{AHSRUN,AVLP,ALLS,AVLLS}",
+  "SMC.PMCTRL{RUNM_High=RUNM.V11}",
+  "SMC.PMSTAT{}",
+  "LMEM.PCCCR{GO,INVW1,INVW0,ENWRBUF,ENCACHE}",
+]
+
+[[package]]
+unit = "System.BB.Alarm.Registers"
+file = "tasking/s-bbalre.ads"
+svd = ["mk66f18", "mk64f12", "mk20d7", "mkl26z4"]
+items = [
+  "PIT.MCR{FRZ}",
+  "PIT.LDVAL0{}",
+  "PIT.CVAL0{}",
+  "PIT.TCTRL0{TEN}",
+  "PIT.LDVAL1{}",
+  "PIT.TCTRL1{TEN,TIE}",
+  "PIT.TFLG1{TIF}",
+  "SIM.SCGC6{PIT}",
+]
+
+[[header]]
+file = "src/chip_registers.h"
+svd = ["mk66f18", "mk64f12", "mk20d7", "mkl26z4"]
+items = [
+  "SIM.COPC{}",
+  "WDOG.STCTRLH{ALLOWUPDATE}",
+  "WDOG.UNLOCK{}",
+  "PMC.REGSC{ACKISO}",
+  "SYSMPU.CESR{VLD}",
+]
