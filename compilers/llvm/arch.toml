@@ -25,6 +25,28 @@ builtins = "armv6m"
 
 #  "eabi" chooses only how parameters are passed: without -mno-fpregs the
 #  compiler would still compute with the FPU registers
+[thumbv7em_soft]
+triple = "thumbv7em-none-eabi"
+ada = ["-mcpu=cortex-m4", "-mno-fpregs"]
+c = ["-mcpu=cortex-m4", "-mfloat-abi=soft"]
+ada_strict_align = ["-mstrict-align"]
+c_strict_align = ["-mno-unaligned-access"]
+builtins = "armv7m"
+
+[thumbv7em_sp]
+triple = "thumbv7em-none-eabihf"
+ada = ["-mcpu=cortex-m4"]
+c = ["-mcpu=cortex-m4", "-mfpu=fpv4-sp-d16", "-mfloat-abi=hard", "-DCOMPILER_RT_ARMHF_TARGET"]
+ada_strict_align = ["-mstrict-align"]
+c_strict_align = ["-mno-unaligned-access"]
+builtins = "armv7m"
+
+[thumbv7em_dp]
+triple = "thumbv7em-none-eabihf"
+ada = ["-mcpu=cortex-m7"]
+c = ["-mcpu=cortex-m7", "-mfpu=fpv5-d16", "-mfloat-abi=hard", "-DCOMPILER_RT_ARMHF_TARGET"]
+builtins = "armv7m"
+
 [thumbv8m_sp]
 triple = "thumbv8m.main-none-eabihf"
 ada = ["-mcpu=cortex-m33"]

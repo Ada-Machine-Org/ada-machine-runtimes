@@ -1,0 +1,47 @@
+#  For tests only, not a chip: the common Cortex-M7 code on a board that QEMU
+#  has, for families whose chips no simulator knows (docs/PORTING.md).
+
+name = "test_armv7em_dp"
+title = "Test only, Cortex-M7"
+description = "tests of the common Cortex-M7 code in QEMU, not for a chip"
+arch = "thumbv7em_dp"
+profiles = ["light", "light_tasking", "embedded"]
+
+[sources]
+support = ["armv7em_dp"]
+core = ["src"]
+[sources.tasking]
+support = ["mps2_tasking", "tasking"]
+core = ["tasking", "alarm_systick"]
+kernel = "timer32"
+
+[crates]
+core = "rts_core_cortexm"
+support = "rts_support_test"
+
+[asm.defines]
+RTS_IRQ_COUNT = "32"
+
+[linker]
+script = "test_mps2.ld"
+
+[priorities]
+interrupt_levels = 15
+task_at_interrupt_priority = false
+
+[simulator]
+binary = "qemu-system-arm"
+machine = "mps2-an500"
+
+#  QEMU ignores accesses to addresses without memory on this board, so only the
+#  guard of the embedded profile shows an overflow
+[[variants]]
+profile = "light"
+without = ["overflow"]
+
+[[variants]]
+profile = "light_tasking"
+without = ["overflow"]
+
+[[variants]]
+profile = "embedded"
