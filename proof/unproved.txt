@@ -1,0 +1,5 @@
+console | s-consol.adb | Down_Read  : Word with Volatile, Async_Readers, Async_Writers, | address in address clause might not be an integral multiple of alignment of object
+console | s-consol.adb | Down_Write : Word with Volatile, Async_Readers, Async_Writers, | address in address clause might not be an integral multiple of alignment of object
+console | s-consol.adb | Lost       : Word with Volatile, Async_Readers, Async_Writers, | address in address clause might not be an integral multiple of alignment of object
+console | s-consol.adb | Up_Read    : Word with Volatile, Async_Readers, Async_Writers, | address in address clause might not be an integral multiple of alignment of object
+console | s-consol.adb | Up_Write   : Word with Volatile, Async_Readers, Async_Writers, | address in address clause might not be an integral multiple of alignment of object

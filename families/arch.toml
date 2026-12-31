@@ -1,0 +1,25 @@
+#  One table per instruction set and ABI: what the sources have to know. The
+#  switches are in compilers/<compiler>/arch.toml, under the same names.
+#
+#    bits        size of an address
+#    sqrt_sp/dp  "hard" if the processor has the square root instruction
+#    fma         "fma" if it has fused multiply-add, else "no_fma"
+#    unwind      "arm" (EHABI), "dwarf", or "none"
+#    properties  file of this directory with the sizes and alignments of the
+#                types, for GNATprove (-gnateT), which knows only those of the
+#                host. The compiler has written it: -gnatet=FILE
+#    atomic_primitives
+#                false if the compiler must not use atomic instructions for
+#                its own purposes; default true
+#    sources     bits of the machines whose units fit (gnat/word32, param32),
+#                if there are none for its own size
+
+[avr]
+properties = "avr.atp"
+bits = 16
+sources = 32
+sqrt_sp = "soft"
+sqrt_dp = "soft"
+fma = "no_fma"
+unwind = "none"
+atomic_primitives = false

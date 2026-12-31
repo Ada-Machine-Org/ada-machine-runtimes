@@ -1,0 +1,13 @@
+#  The postconditions of Ada.Numerics.Elementary_Functions and
+#  Long_Elementary_Functions, at their limits and at random arguments
+#
+#  AVR: as for the test numerics, not in QEMU. Without -Os the program of GCC is
+#  too large for an ATmega4809, and on the MKL26 it also has to do without inlining.
+main = "contracts_numerics_test"
+not_in = ["qemu-system-avr"]
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 300
+[optimize_gcc]
+avr = "-Os"
+mkl26 = "-Os -fno-inline"

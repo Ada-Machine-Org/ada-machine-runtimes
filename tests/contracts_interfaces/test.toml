@@ -1,0 +1,13 @@
+#  What the contracts of Interfaces.C.Strings, System.Byte_Swapping and
+#  System.Address_To_Access_Conversions say, and what GNATprove takes for
+#  granted of the shifts of Interfaces and of the address arithmetic of
+#  System.Storage_Elements. The bodies of these are not proved.
+#
+#  AVR: not in QEMU, which takes minutes for the shifts of 64 bits
+main = "contracts_interfaces_test"
+not_in = ["qemu-system-avr"]
+optimize = "-Os"
+board = false
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 120

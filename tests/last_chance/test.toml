@@ -1,0 +1,7 @@
+#  An exception without a handler: a line on the console, and nothing runs after
+main = "last_chance"
+common = false
+expect = ['^before', '^unhandled exception', 'last_chance\.adb:14']
+refuse = ['^after']
+timeout = 3
+end = 'last_chance\\.adb'

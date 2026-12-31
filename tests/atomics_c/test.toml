@@ -1,0 +1,8 @@
+#  Atomic operations of 1, 2 and 4 bytes from C: what they return, what they store, and
+#  that they leave the interrupt mask alone
+main = "atomics_c_test"
+languages = ["Ada", "C"]
+families = ["avr"]
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 20

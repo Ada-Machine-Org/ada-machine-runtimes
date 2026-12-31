@@ -1,0 +1,7 @@
+#  What Jorvik has beyond a mailbox: several entries, queues, free barriers,
+#  timing events, clocks for absolute and relative delays
+main = "jorvik_test"
+profiles = ["light_tasking", "embedded"]
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 20

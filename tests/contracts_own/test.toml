@@ -1,0 +1,9 @@
+#  The contracts of the runtime's own units, checked against statements that do
+#  not use them: Console_FIFO, System.Console, System.Text_IO, and System.Heap
+#  in the profile embedded. Run it with Console_Input_Size = 8, too: without
+#  an input buffer nothing can be fed. An ATmega328P needs Console_Size = 400.
+main = "contracts_own_test"
+board = false
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 60

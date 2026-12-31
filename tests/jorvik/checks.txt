@@ -1,0 +1,10 @@
+three tasks in one queue
+one action serves the whole queue
+in the order of arrival
+all of them came back
+a barrier closes again
+second entry of the same object
+timing event is not early
+timing event happened
+timing event is in time
+cancelled event stays away
