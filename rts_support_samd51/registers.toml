@@ -1,0 +1,43 @@
+#  What the units of this crate use. tools/gen_registers.py writes the files.
+
+[[package]]
+unit = "System.SAMD51_Clocks.Registers"
+file = "src/s-saclre.ads"
+part_of = "Hardware"
+#  These registers are the same in all SAMD51, SAME51, SAME53 and SAME54
+svd = ["atsamd51j19a"]
+items = [
+  "GCLK.CTRLA{SWRST}",
+  "GCLK.SYNCBUSY{SWRST,GENCTRL0,GENCTRL11}",
+  "GCLK.GENCTRL[0]{SRC.DPLL0,GENEN,IDC,DIV}",
+  "GCLK.GENCTRL[11]{SRC.DFLL,GENEN,DIV}",
+  #  The channel of PLL 0
+  "GCLK.PCHCTRL[1]{GEN.GCLK11,CHEN}",
+  "OSCCTRL.STATUS{DFLLRDY}",
+  "OSCCTRL.DFLLCTRLA{ENABLE,ONDEMAND}",
+  "OSCCTRL.DFLLCTRLB{}",
+  "OSCCTRL.DFLLSYNC{ENABLE,DFLLCTRLB}",
+  "OSCCTRL.DPLL0_DPLLCTRLA{ENABLE}",
+  "OSCCTRL.DPLL0_DPLLRATIO{LDRFRAC}",
+  "OSCCTRL.DPLL0_DPLLCTRLB{REFCLK.GCLK,REFCLK.XOSC32,LBYPASS}",
+  "OSCCTRL.DPLL0_DPLLSYNCBUSY{ENABLE,DPLLRATIO}",
+  "OSCCTRL.DPLL0_DPLLSTATUS{LOCK,CLKRDY}",
+  "OSC32KCTRL.STATUS{XOSC32KRDY}",
+  "OSC32KCTRL.XOSC32K{ENABLE,XTALEN,EN32K,EN1K,CGM.XT}",
+  "MCLK.CPUDIV{DIV.DIV1}",
+  "NVMCTRL.CTRLA{AUTOWS}",
+  "CMCC.CTRL{CEN}",
+  "CMCC.SR{CSTS}",
+  "CMCC.MAINT0{INVALL}",
+]
+
+[[package]]
+unit = "System.SAMD51_Clocks.Core_Registers"
+file = "src/s-sccore.ads"
+part_of = "Hardware"
+svd = ["cortex_m4"]
+items = [
+  "SysTick.CSR{ENABLE,CLKSOURCE,COUNTFLAG}",
+  "SysTick.RVR{}",
+  "SysTick.CVR{}",
+]

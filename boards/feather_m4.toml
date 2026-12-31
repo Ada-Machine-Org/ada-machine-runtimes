@@ -1,0 +1,22 @@
+title = "Adafruit Feather M4 Express"
+family = "samd51"
+profiles = ["light", "light_tasking", "embedded"]
+note = "The red LED, D13."
+flash = '''
+Press the reset button twice, fast, so that the drive `FEATHERBOOT` appears, and copy the image there. The boot loader stays.
+'''
+
+[settings]
+Device = "samd51x19"
+Flash_Offset_KB = 16
+
+[led]
+svd = "atsamd51j19a"
+init = [["PORT.GROUP0.DIRSET", 0xFFFFFFFF, 0x00800000]]
+on = ["PORT.GROUP0.OUTSET", 0xFFFFFFFF, 0x00800000]
+off = ["PORT.GROUP0.OUTCLR", 0xFFFFFFFF, 0x00800000]
+turns = 1_300_000
+
+[image]
+format = "uf2"
+uf2_family = 0x55114460
