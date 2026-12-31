@@ -1,0 +1,13 @@
+#  An interrupt handler returns with a wrong value in LR, as after a buffer
+#  overflow on its stack: the fault entry must not use that value again
+main = "own_fault_handler_return_test"
+families = ["nrf52", "rp2040", "rp2350", "samd21", "samd51", "stm32f4", "teensy32", "teensy3x", "teensy4",
+            "teensylc", "test_armv6m", "test_armv7em_dp", "test_armv7em_soft", "test_armv8m"]
+profiles = ["light"]
+not_in = ["rp2"]
+board = false
+expect = ['^fault ', '^own fault handler$']
+refuse = ['FAILED', 'still running', '(?s)own fault handler.*own fault handler']
+end = '^own fault handler\n'
+linger = 0.5
+timeout = 10

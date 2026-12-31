@@ -2,7 +2,7 @@
 
 The Ada runtimes of [Ada Machine](https://github.com/Ada-Machine-Org/ada-machine), for [gnat-llvm](https://github.com/Ada-Machine-Org/gnat-llvm). That compiler comes without a runtime for any target, so everything a program needs is here: the Ada library, the tasking kernel, the compiler's support routines, start-up code and linker scripts. [docs/STATUS.md](docs/STATUS.md) says for each runtime what has been tested, and where; [docs/PROFILES.md](docs/PROFILES.md) what each profile has to do; [docs/PROVING.md](docs/PROVING.md) what GNATprove can prove about a program that uses them. Boards, settings and flashing: [docs/chips/](docs/chips/).
 
-The runtimes move here from the branch `rts` of ada-machine, one chip family after the other. Here so far: all ATmega and ATtiny. The others are still [there](https://github.com/Ada-Machine-Org/ada-machine/tree/rts/runtimes), and so is the history of all files.
+The runtimes move here from the branch `rts` of ada-machine, one chip family after the other. Here so far: all ATmega and ATtiny, RP2040 and RP2350. The others are still [there](https://github.com/Ada-Machine-Org/ada-machine/tree/rts/runtimes), and so is the history of all files.
 
 ## Using one
 
@@ -14,7 +14,7 @@ A project depends on one runtime crate, named `<profile>_<chip>`:
 | `light_tasking` | Jorvik | as in `light` | no |
 | `embedded` | Jorvik | propagated | yes |
 
-No family that is here so far has `embedded`. [docs/chips/](docs/chips/) has the settings for common boards, how to write a program to them and how to read its output.
+The AVR chips have no `embedded` runtime; [docs/embedded.md](docs/embedded.md) describes that profile. [docs/chips/](docs/chips/) has the settings for common boards, how to write a program to them and how to read its output.
 
 ```toml
 [[depends-on]]
@@ -71,6 +71,7 @@ rts_core_<processor>        vectors, start-up, context switch of a processor fam
                             The linker script is in one of these two
 rts_sources                 the Ada library, the tasking kernel, the console
 rts_builtins                routines the compiler calls (LLVM's compiler-rt)
+rts_unwind                  unwinder for exceptions that propagate (LLVM's libunwind)
 families/*.toml             what the generator needs to know about a family
 ```
 
@@ -85,10 +86,13 @@ Only a leaf is compiled; the others are sources. A unit is taken from the first 
 | `tools/avr_all.py [DEVICE...]` | builds and tests the runtimes for every AVR chip |
 | `tools/avr_sim.py --device DEVICE ELF` | runs a program in our own simulator of the AVR chips |
 | `tools/gen_avr_devices.py [--check]` | writes the files for each AVR chip from `rts_support_avr/devices.json` |
+| `tools/uf2.py ELF` | writes a program as UF2, for the boot loader of RP2040 and RP2350 |
+| `tools/gen_boot2.py [--check]` | writes the second boot stages of the RP2040 |
+| `tools/gen_irq_names.py` | writes `Ada.Interrupts.Names` from the device headers of the vendor |
 | `tools/prove.py` | runs GNATprove on the units of `proof/projects.toml`, and on the small applications in `proof_clients/`; `proof/unproved.txt` lists the checks that are still open |
 | `tools/check_closure.py ADALIB` | finds units and symbols that a runtime lacks |
 | `tools/provenance.py` | checks `provenance.csv`, which names the origin of each file that others wrote |
 
 ## Licence
 
-GPL 3 with the [GCC Runtime Library Exception](COPYING.RUNTIME), so programs may have any licence. Those support routines in `rts_builtins` that come from LLVM are under Apache 2.0 with the LLVM exception, those from avr-libc under the [modified BSD licence](rts_builtins/avr/LICENSE.avr-libc). Its notice has to go with a program that contains them. Some specifications are those of the Ada Reference Manual, which allows copies if changes are marked. `provenance.csv` has the licence of each file that others wrote.
+GPL 3 with the [GCC Runtime Library Exception](COPYING.RUNTIME), so programs may have any licence. Those support routines in `rts_builtins` that come from LLVM, and `rts_unwind`, are under Apache 2.0 with the LLVM exception, those from avr-libc under the [modified BSD licence](rts_builtins/avr/LICENSE.avr-libc). The second boot stage, which is part of every program for the RP2040, comes from the pico-sdk and is under the [BSD licence of Raspberry Pi](rts_support_rp2/boot2/LICENSE.TXT). The notices of these two have to go with a program that contains the code. Some specifications are those of the Ada Reference Manual, which allows copies if changes are marked. `provenance.csv` has the licence of each file that others wrote.

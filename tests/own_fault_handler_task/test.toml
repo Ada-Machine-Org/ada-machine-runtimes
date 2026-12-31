@@ -1,0 +1,12 @@
+#  A fault in a task: the handler of the application knows which one it was, and
+#  no task goes on, neither during the handler nor when it has returned
+main = "own_fault_handler_task_test"
+profiles = ["light_tasking", "embedded"]
+not_for = ["avr"]
+not_in = ["rp2"]
+board = false
+expect = ['^fault ', '^the task is known$', '^the others stand still$', '^end of the handler$']
+refuse = ['FAILED', 'still running', 'unhandled', 'fault in']
+end = '^end of the handler\n'
+linger = 0.5
+timeout = 10

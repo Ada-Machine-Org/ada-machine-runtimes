@@ -1,0 +1,11 @@
+#  An instruction that the processor does not have: the report has its exact
+#  address, and no data address, as no data was accessed
+main = "own_fault_handler_instruction_test"
+not_for = ["avr"]
+not_in = ["rp2"]
+board = false
+expect = ['^fault ', '^own fault handler$', '^the report is checked$']
+refuse = ['FAILED', 'still running', '(?s)own fault handler.*own fault handler']
+linger = 0.5
+end = '^the report is checked\n'
+timeout = 10

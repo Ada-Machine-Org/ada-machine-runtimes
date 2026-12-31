@@ -1,0 +1,9 @@
+#  Exceptions in an interrupt, on the interrupt stack of the default size: one
+#  that the handler handles, one that leaves it, which has no effect, and one in
+#  an entry that the interrupt opens, which goes to the caller of the entry. The
+#  handler of a timing event is an interrupt handler that every chip has.
+main = "interrupt_raise_test"
+profiles = ["embedded"]
+expect = ['^DONE']
+refuse = ['FAILED', 'unhandled', 'fault']
+timeout = 10

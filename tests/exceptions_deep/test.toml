@@ -1,0 +1,9 @@
+#  Exceptions that leave deep recursions, in tasks that a timer interrupt
+#  switches while a task unwinds its stack. Every frame has Float, Integer and
+#  objects of dynamic size that must be right in its handler: no register, no
+#  register window and no stack may change behind its back.
+main = "exceptions_deep"
+profiles = ["embedded"]
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 60

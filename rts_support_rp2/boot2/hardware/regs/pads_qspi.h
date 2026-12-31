@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: BSD-3-Clause
+ *
+ * What the second boot stages need of this header of the pico-sdk */
+#define PADS_QSPI_GPIO_QSPI_SCLK_DRIVE_LSB     4
+#define PADS_QSPI_GPIO_QSPI_SCLK_OFFSET        0x00000004
+#define PADS_QSPI_GPIO_QSPI_SCLK_SLEWFAST_BITS 0x00000001
+#define PADS_QSPI_GPIO_QSPI_SD0_OFFSET         0x00000008
+#define PADS_QSPI_GPIO_QSPI_SD0_SCHMITT_BITS   0x00000002
+#define PADS_QSPI_GPIO_QSPI_SD1_OFFSET         0x0000000c
+#define PADS_QSPI_GPIO_QSPI_SD2_OFFSET         0x00000010
+#define PADS_QSPI_GPIO_QSPI_SD3_OFFSET         0x00000014

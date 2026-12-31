@@ -1,0 +1,6 @@
+too many seconds
+buffer of 1
+buffer of 2
+buffer of 7
+counting semaphore
+binary semaphore

@@ -1,6 +1,6 @@
 # Adding a chip family
 
-[families/avr.toml](../families/avr.toml), [rts_support_avr](../rts_support_avr) and [rts_core_avr](../rts_core_avr) are what is here so far. It is a special case: one crate for [several chips that differ much](#several-chips-that-differ-much). For a family of one or few chips, those that have not moved here yet are the better example, such as [stm32f4](https://github.com/Ada-Machine-Org/ada-machine/tree/41073b53e48f94ff795f4460a4e903f9fd0b9c31/runtimes/families/stm32f4.toml) with its [support crate](https://github.com/Ada-Machine-Org/ada-machine/tree/41073b53e48f94ff795f4460a4e903f9fd0b9c31/runtimes/rts_support_stm32f4) and the [core for Cortex-M](https://github.com/Ada-Machine-Org/ada-machine/tree/41073b53e48f94ff795f4460a4e903f9fd0b9c31/runtimes/rts_core_cortexm); [the same page there](https://github.com/Ada-Machine-Org/ada-machine/tree/41073b53e48f94ff795f4460a4e903f9fd0b9c31/runtimes/docs/PORTING.md) has what is special about RISC-V and the profile `embedded`. The studies that preceded each port, with sources and measurements, are [there](https://github.com/Ada-Machine-Org/ada-machine/tree/41073b53e48f94ff795f4460a4e903f9fd0b9c31/runtimes/docs/porting) as well.
+[families/rp2350.toml](../families/rp2350.toml), [rts_support_rp2](../rts_support_rp2) and [rts_core_cortexm](../rts_core_cortexm) are the example to follow. The families that have not moved here yet are [in ada-machine](https://github.com/Ada-Machine-Org/ada-machine/tree/41073b53e48f94ff795f4460a4e903f9fd0b9c31/runtimes/families); [this page there](https://github.com/Ada-Machine-Org/ada-machine/tree/41073b53e48f94ff795f4460a4e903f9fd0b9c31/runtimes/docs/PORTING.md) has what is special about RISC-V. The studies that preceded each port, with sources and measurements, are [there](https://github.com/Ada-Machine-Org/ada-machine/tree/41073b53e48f94ff795f4460a4e903f9fd0b9c31/runtimes/docs/porting) as well.
 
 ## What a family consists of
 
@@ -25,15 +25,25 @@
 
 `Rts_Config` has all settings under the same names for every crate; `Rts_Config.Cfg.<Literal>` are the literals of its enumerations.
 
+## The embedded profile
+
+It needs what `light_tasking` needs, and `embedded` in `profiles` of the family file. The generator adds [rts_unwind](../rts_unwind) and the units of `rts_sources/machine_embedded`. The linker script has to have:
+
+- `__heap_start` and `__heap_end`. They may be equal; the program then has no heap, but exceptions still work.
+- on Arm: `.ARM.extab`, then `.ARM.exidx` between `__exidx_start` and `__exidx_end`, in memory that is read like any other. `ld/cortexm-sections.ld` does it.
+- elsewhere: `.eh_frame_hdr`, `.eh_frame` and `.gcc_except_table`, in memory that is read like any other. The symbols around them come from `rts_unwind/ld`. Do not write `KEEP` around them, or nothing can be left out of the image.
+
+Default stacks, for the main program and for each task: 8 KB on Cortex-M, 32-bit RISC-V and Xtensa with the call0 ABI, 12 KB on Xtensa with register windows, whose frames and interrupts take more, 16 KB on 64-bit RISC-V, because one `raise` takes 1.5 to 6 KB. Assembler needs no tables: the search for a handler ends there, and the last chance handler follows.
+
 ## Two kinds of timer
 
-For an AVR there is a third one, `timer16`, and it is the only one here so far. The other two come with the first family that needs them.
+For an AVR there is a third one, `timer16`. `timer64` is not here yet: it comes with the first family that needs it.
 
 `kernel` in the family file chooses between two versions of the kernel's clock. With a counter of few bits, the kernel counts periods of the timer and sets alarms relative to now. `timer64` is for a counter that never wraps: `System.BB.Alarm.Read_Clock` returns all of it and `Set` takes an absolute time, also one that has passed already, which has to interrupt at once.
 
 ## Several chips that differ much
 
-One crate serves chips with different processors, vectors and memories:
+[families/avr.toml](../families/avr.toml) is the example. One crate serves chips with different processors, vectors and memories:
 
 - `mcu` gives the value of a variable to the compilers as their processor.
 - `{Device}` in a directory of `sources` is the value of that variable. All these directories hold files of the same names.
@@ -57,15 +67,15 @@ For `Integer` of 16 bits there are the lists `light16` and `light_tasking16`, an
 ## Checking
 
 ```bash
-tools/gen_leaves.py && tools/rts.py lib light_tasking_avr
+tools/gen_leaves.py && tools/rts.py lib light_tasking_rp2350
 ```
 
 ```bash
-tools/check_closure.py out/light_tasking_avr/runtime/adalib
+tools/check_closure.py out/light_tasking_rp2350/runtime/adalib
 ```
 
 ```bash
-tools/rts.py run light_tasking_avr tasking
+tools/rts.py run light_tasking_rp2350 tasking
 ```
 
 All tests that `tools/test_all.py` finds for a runtime have to pass ([PROFILES.md](PROFILES.md) says what they check); a directory `tests/<test>/<family>` or `<core>` holds what differs. A test for some families only names them in its `test.toml` (`families`). The result goes into [STATUS.md](STATUS.md): built, passed in a simulator, passed on a board. A page `docs/chips/<family>.md` tells users about boards, settings, flashing and limits. With `RTS_BUILD=checked` the runtime itself is compiled with checks and assertions; it finds mistakes in a new port that the tests do not show. `tools/test_all.py` does that at the end with some of the tests; on AVR it takes much more RAM, for the texts of the checks. The table `[simulator]` of the family file says how to start the simulator; the comment in [tools/simulate.py](../tools/simulate.py) explains its keys. `tests/numerics` checks the support routines; run it on every new processor.

@@ -1,0 +1,31 @@
+#  What the generator adds to an embedded runtime. "unwind" of
+#  families/arch.toml names the table.
+
+#  First for all: include directories and switches. The second list is only for
+#  C++. unwind.h of libunwind and of clang differ, so raise-gcc.c, which needs
+#  the one of clang, gets only the shims.
+include = ["shims", "libunwind/include", "libunwind/src"]
+switches = [
+  "-Os", "-funwind-tables", "-DNDEBUG",
+  "-D_LIBUNWIND_IS_BAREMETAL",         # tables from linker symbols
+  "-D_LIBUNWIND_IS_NATIVE_ONLY",       # only the registers of this processor
+  "-D_LIBUNWIND_HAS_NO_THREADS",       # no pthread; it has nothing to lock
+  "-D_LIBUNWIND_NO_HEAP",
+  "-D_LIBUNWIND_REMEMBER_STACK_ALLOC",
+]
+c = ["-fexceptions"]
+cpp = ["-std=c++17", "-nostdinc++", "-fno-exceptions", "-fno-rtti", "-fno-threadsafe-statics"]
+
+[arm]
+files = [
+  "Unwind-EHABI.cpp", "UnwindLevel1-gcc-ext.c", "UnwindLevel1.c",
+  "UnwindRegistersRestore.S", "UnwindRegistersSave.S", "libunwind.cpp",
+]
+link = []                             # clang links with --target2=rel, which raise-gcc.c expects
+
+[dwarf]
+files = [
+  "UnwindLevel1-gcc-ext.c", "UnwindLevel1.c", "UnwindRegistersRestore.S",
+  "UnwindRegistersSave.S", "libunwind.cpp",
+]
+link = ["-Wl,--eh-frame-hdr", "-Wl,-T,eh-frame-symbols.ld"]

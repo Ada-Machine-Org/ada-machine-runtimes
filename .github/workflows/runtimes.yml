@@ -65,9 +65,15 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            qemu-system-misc simavr
+            qemu-system-arm qemu-system-misc simavr
           ci/fetch.sh "$FSF/$GPRBUILD" "$GPRBUILD_SHA" ~/gprbuild
           printf '%s\n' ~/gnat-llvm/bin ~/gprbuild/bin >> "$GITHUB_PATH"
+      - name: Install the emulators of RP2040 and RP2350
+        if: startsWith(matrix.family, 'rp2')
+        run: npm ci --ignore-scripts --prefix tools/rp2sim
+      - name: The boot stages of the RP2040 are current
+        if: matrix.family == 'rp2040'
+        run: tools/gen_boot2.py --check
       - run: tools/test_all.py ${{ matrix.family }}
       - uses: actions/upload-artifact@v4
         if: always()

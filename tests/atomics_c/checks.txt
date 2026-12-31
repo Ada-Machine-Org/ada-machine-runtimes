@@ -1,0 +1,4 @@
+8 bits
+16 bits
+32 bits
+interrupt mask

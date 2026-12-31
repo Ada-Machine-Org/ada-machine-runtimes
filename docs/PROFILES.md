@@ -55,7 +55,7 @@ Put it into a package that the main program names in a `with` clause. If the pac
 - `System.Machine_Reset.Stop` stops the whole program, or restarts it with `Restart_On_Fault = true`, as the handler of the runtime does.
 - An endless loop with `delay until Ada.Real_Time.Time_Last` stops only this task. The others go on, without what the task was there for.
 
-`tests/own_handler` and [`tests/own_handler_light`](../tests/own_handler_light/) do both.
+[`tests/own_handler`](../tests/own_handler/) and [`tests/own_handler_light`](../tests/own_handler_light/) do both.
 
 ## A handler for faults of the processor
 
@@ -98,7 +98,7 @@ A fault in the handler does the same: the console gets `fault in the fault handl
 
 In `light`, an interrupt without a handler counts as a fault too: `Number` is 16 or more on Cortex-M for one of the chip, 15 for SysTick, 14 for PendSV, 11 for SVCall and 2 for NMI. On RISC-V it has its highest bit set. On Xtensa it is the level, below 8, and `Status` has the lines that wait and are enabled, one bit for each. With tasking, it raises `Program_Error` in the kernel, which is for the last chance handler. An AVR has no faults, so this is all the handler is for there, and the report is empty.
 
-`tests/own_fault_handler` and the tests with longer names next to it check this.
+[`tests/own_fault_handler`](../tests/own_fault_handler/) and the tests with longer names next to it check this.
 
 ## Tasking: `light_tasking` and `embedded`
 

@@ -6,14 +6,24 @@
 |---|---|---|---|
 | `light_avr` | all 203 chips | `tools/avr_sim.py`, all chips. QEMU: ATmega168, 328P, 1280, 2560. simavr: 33 more or the same | [Uno](#on-boards), ATmega328P only |
 | `light_tasking_avr` | all 40 chips | `tools/avr_sim.py`, all chips. QEMU: ATmega1280, 2560. simavr: ATmega128, 128RFA1, 128RFR2, 644, 644P, 1281, 1284, 1284P | no |
+| `light_rp2040`, `light_tasking_rp2040`, `embedded_rp2040` | yes | rp2040js with our clock and reset model; [no faults](#what-the-simulators-cannot-show) | [Pico](#on-boards) |
+| `light_rp2350`, `light_tasking_rp2350`, `embedded_rp2350` | yes | rp2350js with our clock and reset model; [no faults](#what-the-simulators-cannot-show) | no |
+
+The families `test_*` are QEMU boards for our tests of a processor core. They are not runtimes for a product.
+
+## What the simulators cannot show
+
+The emulators of RP2040 and RP2350 know no processor faults. The tests of the fault handler and of the overflow of the main stack run for these processors as `test_armv6m` and `test_armv8m` in QEMU. `Restart_On_Fault = true` restarts these two chips with their watchdog; that has not been tested, neither in a simulator nor on a board.
 
 ## On boards
 
-All images of [boards/](../boards/) for this board have passed, on 2026-12-30. One board was used, with the default settings of its file in `boards/`; other settings, clocks and memory sizes have not run.
+The images that [boards/](../boards/) made for these boards at the commit in the table have all passed, on 2026-12-30. There are more now. One board of each kind was used, with the default settings of its file in `boards/`; other settings, clocks and memory sizes have not run.
 
 | Board | Images | Built from | How the result was read |
 |---|---|---|---|
 | Arduino Uno | 4: `light` | [`adbf57d` of ada-machine](https://github.com/Ada-Machine-Org/ada-machine/commit/adbf57dbf94c55a367124476da9b7573fc98ec45) | LED |
+| Raspberry Pi Pico | 31: `light`, `light_tasking`, `embedded` | the same | Text of the test, read from the memory after a reset into the boot loader |
 
-- **Counter-check**: an image with a wrong initial value makes the LED show check 1.
-- **Not run on any board**: the fault handler tests, and the images `contracts_*`, which are newer than this run. The images ran only until their result was read, most of them for less than a minute.
+- **Counter-check**: on the Uno an image with a wrong initial value makes the LED show check 1.
+- **Pico, not among the 31 images**: `wake_up`, `own_fault_handler` and its variants `_event`, `_instruction`, `_line`, `_raise` and `_task`, 15 runs in the three profiles, built outside of CI from an earlier state of the fault handler, before its last corrections. With the old context switch a wake-up was late until the next alarm, up to 2 s.
+- **Not run on any board**: the other fault handler tests, and the images `contracts_*`, which are newer than these runs. The images ran only until their result was read, most of them for less than a minute.

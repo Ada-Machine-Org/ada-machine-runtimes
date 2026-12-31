@@ -1,0 +1,2 @@
+Storage_Error of new
+Program_Error of Unchecked_Deallocation

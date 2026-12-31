@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: BSD-3-Clause
+ *
+ * What the second boot stages need of this header of the pico-sdk */
+#define SSI_BAUDR_OFFSET                     0x00000014
+#define SSI_CTRLR0_DFS_32_LSB                16
+#define SSI_CTRLR0_OFFSET                    0x00000000
+#define SSI_CTRLR0_SPI_FRF_LSB               21
+#define SSI_CTRLR0_SPI_FRF_VALUE_QUAD        0x2
+#define SSI_CTRLR0_SPI_FRF_VALUE_STD         0x0
+#define SSI_CTRLR0_TMOD_LSB                  8
+#define SSI_CTRLR0_TMOD_VALUE_EEPROM_READ    0x3
+#define SSI_CTRLR0_TMOD_VALUE_TX_AND_RX      0x0
+#define SSI_CTRLR1_OFFSET                    0x00000004
+#define SSI_DR0_OFFSET                       0x00000060
+#define SSI_RX_SAMPLE_DLY_OFFSET             0x000000f0
+#define SSI_SPI_CTRLR0_ADDR_L_LSB            2
+#define SSI_SPI_CTRLR0_INST_L_LSB            8
+#define SSI_SPI_CTRLR0_INST_L_VALUE_8B       0x2
+#define SSI_SPI_CTRLR0_INST_L_VALUE_NONE     0x0
+#define SSI_SPI_CTRLR0_OFFSET                0x000000f4
+#define SSI_SPI_CTRLR0_TRANS_TYPE_LSB        0
+#define SSI_SPI_CTRLR0_TRANS_TYPE_VALUE_1C1A 0x0
+#define SSI_SPI_CTRLR0_TRANS_TYPE_VALUE_1C2A 0x1
+#define SSI_SPI_CTRLR0_TRANS_TYPE_VALUE_2C2A 0x2
+#define SSI_SPI_CTRLR0_WAIT_CYCLES_LSB       11
+#define SSI_SPI_CTRLR0_XIP_CMD_LSB           24
+#define SSI_SR_BUSY_BITS                     0x00000001
+#define SSI_SR_OFFSET                        0x00000028
+#define SSI_SR_TFE_BITS                      0x00000004
+#define SSI_SSIENR_OFFSET                    0x00000008

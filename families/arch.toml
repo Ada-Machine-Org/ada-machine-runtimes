@@ -24,6 +24,30 @@
 #    sources     bits of the machines whose units fit (gnat/word32, param32),
 #                if there are none for its own size
 
+[thumbv6m]
+triple = "thumbv6m-none-eabi"
+properties = "arm.atp"
+ada = ["-mcpu=cortex-m0plus", "-matomics-32"]
+c = ["-mcpu=cortex-m0plus", "-mfloat-abi=soft", "-Xclang", "-target-feature", "-Xclang", "+atomics-32"]
+bits = 32
+sqrt_sp = "soft"
+sqrt_dp = "soft"
+fma = "no_fma"
+unwind = "arm"
+builtins = "armv6m"
+
+[thumbv8m_sp]
+triple = "thumbv8m.main-none-eabihf"
+properties = "arm.atp"
+ada = ["-mcpu=cortex-m33"]
+c = ["-mcpu=cortex-m33", "-mfpu=fpv5-sp-d16", "-mfloat-abi=hard", "-DCOMPILER_RT_ARMHF_TARGET"]
+bits = 32
+sqrt_sp = "hard"
+sqrt_dp = "soft"
+fma = "no_fma"
+unwind = "arm"
+builtins = "armv7m"
+
 #  -mcpu/-mmcu come from the variable Device (key "mcu" of the family). double
 #  has 32 bits as Long_Float has; the C files of the runtime are the routines
 #  for the 64 bits of Long_Long_Float.

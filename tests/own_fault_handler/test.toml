@@ -1,0 +1,15 @@
+#  An application with its own handler for faults of the processor. The handler
+#  fails itself: then the program stops, and the handler does not run again.
+#
+#  An AVR has no faults, and rp2040js and rp2350js do not answer a wrong access
+#  with one.
+main = "own_fault_handler_test"
+not_for = ["avr"]
+not_in = ["rp2"]
+board = false
+expect = ['^start$', '^fault ', '^own fault handler$', '^the report is checked$',
+          '^fault in the fault handler$']
+refuse = ['FAILED', 'still running', '(?s)own fault handler.*own fault handler']
+end = '^fault in the fault handler\n'
+linger = 0.5
+timeout = 10

@@ -1,0 +1,11 @@
+#  An alarm that comes while the kernel changes to the idle task must still wake
+#  up the task that has just gone to sleep. Between two instructions of the
+#  context switch of the Cortex-M it got lost.
+main = "wake_up_test"
+profiles = ["light_tasking", "embedded"]
+families = ["rp2040", "rp2350", "teensylc", "teensy32", "teensy3x", "teensy4",
+            "stm32f4", "nrf52", "samd21", "samd51"]
+not_in = ["qemu"]     #  its time does not follow the instructions
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 60

@@ -1,0 +1,14 @@
+Unbounded_String append
+Unbounded_String copy, replace, index
+Index_Error
+Vectors sort
+access to a nested subprogram
+Vectors iteration
+tampering
+Vectors index
+Ordered_Sets
+Hashed_Maps
+dispatching, Indefinite_Vectors
+interface
+membership and tag
+tag check

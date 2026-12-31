@@ -1,0 +1,9 @@
+--  SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
+--
+--  Sources only. The runtime crates (leaves/) choose from them and compile
+--  them; this project tells where they are.
+
+abstract project Rts_Unwind is
+   for Source_Files use ();
+   Dir := Project'Project_Dir;
+end Rts_Unwind;

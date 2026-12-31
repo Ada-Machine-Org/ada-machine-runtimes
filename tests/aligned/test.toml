@@ -1,0 +1,9 @@
+#  Local objects with an alignment of 64
+main = "aligned_test"
+profiles = ["light", "light_tasking", "embedded"]
+#  The compiler refuses them on the ESP8266: the call0 ABI has none above 16.
+#  AVR has no use for them.
+not_for = ["esp8266", "test_lx106", "avr"]
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 10

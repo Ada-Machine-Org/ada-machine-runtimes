@@ -16,7 +16,7 @@ A proof is valid for the settings it ran with. `Ada.Real_Time.Tick`, for example
 
 ## What the contracts say
 
-The table is for the runtimes of all chips. `System.Chip_Reset`, `System.Clock_Status` and the units for the clocks, and those that only the profile `embedded` has, come with the first family that needs them.
+The table is for the runtimes of all chips. `System.Chip_Reset`, for RISC-V, is not here yet.
 
 | Units | Contracts |
 |---|---|

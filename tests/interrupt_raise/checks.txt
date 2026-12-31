@@ -1,0 +1,4 @@
+raised and handled in an interrupt
+raised without a handler
+nothing behind it is executed
+raised in an entry, executed by an interrupt
