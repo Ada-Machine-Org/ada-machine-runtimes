@@ -1,0 +1,99 @@
+#  What the units of this crate use. tools/gen_registers.py writes the files.
+
+[[package]]
+unit = "System.NRF52_Setup.Registers"
+file = "src/s-nrsere.ads"
+part_of = "Hardware"
+svd = ["nrf52840", "nrf52833", "nrf52832"]
+items = [
+  #  What the factory has written
+  "FICR.ERRATA_PART{PART.NRF52832,PART.NRF52840}",
+  "FICR.ERRATA_VARIANT{}",
+  "ROM.PART{PART}",
+  "ROM.VARIANT{VARIANT}",
+  "FICR.ERRATA_CTAT{VALUE}",
+  "FICR.ERRATA_RAM{LOW,BIT6}",
+  "FICR.ERRATA_COMP{VALUE}",
+  "FICR_TEMP_A=FICR.TEMP_A0..TEMP_A5{}",
+  "FICR_TEMP_B=FICR.TEMP_B0..TEMP_B5{}",
+  "FICR_TEMP_T=FICR.TEMP_T0..TEMP_T4{}",
+  #  For the errata
+  "POWER.ERRATA_RAM{LOW}",
+  "CLOCK.ERRATA_CTAT{}",
+  "RADIO.ERRATA_182{FIX}",
+  "NFCT.ERRATA_98{}",
+  "CCM.MAXPACKETSIZE{}",
+  "COMP.ERRATA_REFTRIM{}",
+  "QSPI.IFTIMING{RXDELAY}",
+  "CLOCK.EVENTS_DONE{}",
+  "CLOCK.EVENTS_CTTO{}",
+  "CLOCK.CTIV{}",
+  "TEMP_A=TEMP.A0..A5{}",
+  "TEMP_B=TEMP.B0..B5{}",
+  "TEMP_T=TEMP.T0..T4{}",
+  "POWER.RESETREAS{RESETPIN}",
+  #  For the settings of the crate
+  "CLOCK.TASKS_HFCLKSTART{Trigger=TASKS_HFCLKSTART.Trigger}",
+  "APPROTECT.DISABLE{}",
+  "UICR.PSELRESET{CONNECT}",
+  "UICR.APPROTECT{}",
+  "UICR.NFCPINS{PROTECT}",
+  "NVMC.READY{READY}",
+  "NVMC.CONFIG{WEN.Ren,WEN.Wen}",
+]
+
+[[package]]
+unit = "System.NRF52_Setup.Core_Registers"
+file = "src/s-nscore.ads"
+part_of = "Hardware"
+svd = ["cortex_m4"]
+items = ["SCB.AIRCR{VECTKEY.KEY,SYSRESETREQ}"]
+
+[[package]]
+unit = "System.NRF52_Low_Clock.Registers"
+file = "src/s-nlclre.ads"
+part_of = "Hardware"
+svd = ["nrf52840", "nrf52833", "nrf52832"]
+items = [
+  "CLOCK.TASKS_HFCLKSTART{Trigger=TASKS_HFCLKSTART.Trigger}",
+  "CLOCK.TASKS_LFCLKSTART{Trigger=TASKS_LFCLKSTART.Trigger}",
+  "CLOCK.TASKS_LFCLKSTOP{Trigger=TASKS_LFCLKSTOP.Trigger}",
+  "CLOCK.EVENTS_HFCLKSTARTED{}",
+  "CLOCK.EVENTS_LFCLKSTARTED{}",
+  "CLOCK.LFCLKSTAT{STATE}",
+  "CLOCK.LFCLKSRC{SRC.RC,SRC.Xtal,SRC.Synth}",
+]
+
+[[package]]
+unit = "System.NRF52_Low_Clock.Core_Registers"
+file = "src/s-nlccre.ads"
+part_of = "Hardware"
+svd = ["cortex_m4"]
+items = [
+  "SysTick.CSR{ENABLE,CLKSOURCE,COUNTFLAG}",
+  "SysTick.RVR{}",
+  "SysTick.CVR{}",
+]
+
+[[package]]
+unit = "System.BB.Alarm.Registers"
+file = "tasking/s-bbalre.ads"
+svd = ["nrf52840", "nrf52833", "nrf52832"]
+items = [
+  "RTC2.TASKS_START{Trigger=TASKS_START.Trigger}",
+  "RTC2.TASKS_STOP{Trigger=TASKS_STOP.Trigger}",
+  "RTC2.TASKS_CLEAR{Trigger=TASKS_CLEAR.Trigger}",
+  "RTC2.EVENTS_COMPARE[0]{}",
+  "RTC2.INTENSET{COMPARE0}",
+  "RTC2.INTENCLR{*}",
+  "RTC2.EVTENCLR{*}",
+  "RTC2.COUNTER{COUNTER}",
+  "RTC2.PRESCALER{}",
+  "RTC2.CC[0]{}",
+]
+
+[[package]]
+unit = "System.BB.Alarm.Core_Registers"
+file = "tasking/s-bacore.ads"
+svd = ["cortex_m4"]
+items = ["NVIC.ISPR{}"]

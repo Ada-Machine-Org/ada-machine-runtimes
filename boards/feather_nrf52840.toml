@@ -1,0 +1,22 @@
+title = "Adafruit Feather nRF52840 Express"
+family = "nrf52"
+profiles = ["light", "light_tasking", "embedded"]
+note = "For a boot loader with SoftDevice 6 (`INFO_UF2.TXT` says `s140 6…`). With SoftDevice 7, set `Flash_Offset_KB = 156` in `boards/feather_nrf52840.toml`. The red LED next to the USB socket."
+flash = '''
+Press the reset button twice, fast, so that the drive `FTHR840BOOT` appears, and copy the image there. The boot loader stays.
+'''
+
+[settings]
+Device = "nrf52840"
+Flash_Offset_KB = 152
+
+[led]
+svd = "nrf52840"
+init = [["P1.PIN_CNF15", 0xFFFFFFFF, 0x00000001]]
+on = ["P1.OUTSET", 0xFFFFFFFF, 0x00008000]
+off = ["P1.OUTCLR", 0xFFFFFFFF, 0x00008000]
+turns = 800_000
+
+[image]
+format = "uf2"
+uf2_family = 0xADA52840
