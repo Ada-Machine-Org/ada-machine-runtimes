@@ -64,6 +64,24 @@ units = ["s-nrrtco.ads"]
 level = 2
 variants = [ {} ]
 
+[samd51]
+leaf = "light_samd51"
+units = ["s-samclo.adb", "s-closta.ads"]
+level = 1
+variants = [
+  { Crystal_32K = true },
+  { Crystal_32K = false, SYSCLK_MHz = 50 },
+]
+
+[samd21]
+leaf = "light_samd21"
+units = ["s-samclo.adb", "s-closta.ads"]
+level = 1
+variants = [
+  { Crystal_32K = true },
+  { Crystal_32K = false },
+]
+
 [teensy4]
 leaf = "light_imxrt1062"
 units = ["s-imxclo.adb", "s-imxmpu.adb", "s-imxtem.adb", "s-chista.adb", "s-closta.ads"]

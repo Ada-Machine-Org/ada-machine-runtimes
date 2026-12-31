@@ -1,0 +1,23 @@
+title = "Adafruit Trinket M0"
+family = "samd21"
+profiles = ["light", "light_tasking"]
+note = "The red LED, D13. No crystal: 60 flashes may take 58 to 62 seconds."
+flash = '''
+Press the reset button twice, fast, so that the drive `TRINKETBOOT` appears, and copy the image there. The boot loader stays.
+'''
+
+[settings]
+Device = "samd21x18"
+Flash_Offset_KB = 8
+Crystal_32K = false
+
+[led]
+svd = "atsamd21g18a"
+init = [["PORT.GROUP0.DIRSET", 0xFFFFFFFF, 0x00000400]]
+on = ["PORT.GROUP0.OUTSET", 0xFFFFFFFF, 0x00000400]
+off = ["PORT.GROUP0.OUTCLR", 0xFFFFFFFF, 0x00000400]
+turns = 400_000
+
+[image]
+format = "uf2"
+uf2_family = 0x68ED2B88

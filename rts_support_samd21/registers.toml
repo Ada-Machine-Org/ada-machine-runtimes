@@ -1,0 +1,34 @@
+#  What the units of this crate use. tools/gen_registers.py writes the files.
+
+[[package]]
+unit = "System.SAMD21_Clocks.Registers"
+file = "src/s-saclre.ads"
+part_of = "Hardware"
+#  These registers are the same in all SAMD21
+svd = ["atsamd21g18a"]
+items = [
+  "GCLK.CTRL{SWRST}",
+  "GCLK.STATUS{SYNCBUSY}",
+  "GCLK.CLKCTRL{ID.DFLL48,GEN.GCLK1,CLKEN}",
+  "GCLK.GENCTRL{SRC.XOSC32K,SRC.DFLL48M,GENEN}",
+  "GCLK.GENDIV{}",
+  "SYSCTRL.PCLKSR{XOSC32KRDY,OSC8MRDY,DFLLRDY,DFLLLCKF,DFLLLCKC}",
+  "SYSCTRL.XOSC32K{ENABLE,XTALEN,EN32K,STARTUP.CYCLE65536}",
+  "SYSCTRL.OSC8M{ENABLE,ONDEMAND,PRESC}",
+  "SYSCTRL.DFLLCTRL{ENABLE,MODE,QLDIS,WAITLOCK}",
+  "SYSCTRL.DFLLVAL{COARSE}",
+  "SYSCTRL.DFLLMUL{FSTEP,CSTEP}",
+  "NVMCTRL.CTRLB{RWS,RWS.HALF,MANW}",
+  "OTP4.WORD_1{DFLL48M_COARSE_CAL}",
+]
+
+[[package]]
+unit = "System.SAMD21_Clocks.Core_Registers"
+file = "src/s-sccore.ads"
+part_of = "Hardware"
+svd = ["cortex_m0plus"]
+items = [
+  "SysTick.CSR{ENABLE,CLKSOURCE,COUNTFLAG}",
+  "SysTick.RVR{}",
+  "SysTick.CVR{}",
+]

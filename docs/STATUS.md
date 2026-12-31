@@ -16,6 +16,8 @@ The table is for GNAT-LLVM, the default compiler.
 | `light_rp2350`, `light_tasking_rp2350`, `embedded_rp2350` | yes | rp2350js with our model of clocks and resets; [no faults](#what-the-simulators-cannot-show) | no |
 | `light_stm32f4`, `light_tasking_stm32f4`, `embedded_stm32f4` | yes | QEMU `netduinoplus2` (F405, F407). It has no clock controller, so the clock set-up is not tested. F401, F411 and F446 are only built | no |
 | `light_nrf52`, `light_tasking_nrf52`, `embedded_nrf52` | yes | Renode (nRF52840) with our model of the RTC, the timer of the kernel. It does not simulate the errata of the chip (known hardware bugs), its UICR (registers for the chip configuration) or a crystal that fails. What the start-up code does about these is not tested. nRF52832 and nRF52833 are only built | no |
+| `light_samd51`, `light_tasking_samd51`, `embedded_samd51` | yes | Renode (SAMD51x19 at 120 MHz). It has no clock controller, so the clock set-up is not tested. x18, x20 and other settings are only built | no |
+| `light_samd21`, `light_tasking_samd21` | x17 and x18 | Renode (SAMD21x18). It has no clock controller, so the clock set-up is not tested. x17 and the setting for a crystal are only built | no |
 | `light_mkl26`, `light_tasking_mkl26` | yes | Renode with our models of clock, watchdog and timer | no |
 | `light_mk20`, `light_tasking_mk20`, `embedded_mk20` | yes | Renode with our models of clock, watchdog and timer | [Teensy 3.2](#on-boards) |
 | `light_mk6x`, `light_tasking_mk6x`, `embedded_mk6x` | yes | Renode with our models of clock, watchdog and timer (Teensy 3.5, 3.6) | no |
