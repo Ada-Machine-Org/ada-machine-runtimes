@@ -2,7 +2,7 @@
 
 The Ada runtimes of [Ada Machine](https://github.com/Ada-Machine-Org/ada-machine), for [gnat-llvm](https://github.com/Ada-Machine-Org/gnat-llvm). That compiler comes without a runtime for any target, so everything a program needs is here: the Ada library, the tasking kernel, the compiler's support routines, start-up code and linker scripts. [docs/STATUS.md](docs/STATUS.md) says for each runtime what has been tested, and where; [docs/PROFILES.md](docs/PROFILES.md) what each profile has to do; [docs/PROVING.md](docs/PROVING.md) what GNATprove can prove about a program that uses them. Boards, settings and flashing: [docs/chips/](docs/chips/).
 
-The runtimes move here from the branch `rts` of ada-machine, one chip family after the other. Here so far: all ATmega and ATtiny, RP2040 and RP2350. The others are still [there](https://github.com/Ada-Machine-Org/ada-machine/tree/rts/runtimes), and so is the history of all files.
+The runtimes move here from the branch `rts` of ada-machine, one chip family after the other. Here so far: all ATmega and ATtiny, RP2040 and RP2350, STM32F401, F405, F407, F411 and F446. The others are still [there](https://github.com/Ada-Machine-Org/ada-machine/tree/rts/runtimes), and so is the history of all files.
 
 ## Using one
 

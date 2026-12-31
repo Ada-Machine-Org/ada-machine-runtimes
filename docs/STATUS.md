@@ -8,6 +8,7 @@
 | `light_tasking_avr` | all 40 chips | `tools/avr_sim.py`, all chips. QEMU: ATmega1280, 2560. simavr: ATmega128, 128RFA1, 128RFR2, 644, 644P, 1281, 1284, 1284P | no |
 | `light_rp2040`, `light_tasking_rp2040`, `embedded_rp2040` | yes | rp2040js with our clock and reset model; [no faults](#what-the-simulators-cannot-show) | [Pico](#on-boards) |
 | `light_rp2350`, `light_tasking_rp2350`, `embedded_rp2350` | yes | rp2350js with our clock and reset model; [no faults](#what-the-simulators-cannot-show) | no |
+| `light_stm32f4`, `light_tasking_stm32f4`, `embedded_stm32f4` | yes | QEMU `netduinoplus2` (F405, F407), which has no clock controller: the clock set-up has not been tested. F401, F411 and F446 only built | no |
 
 The families `test_*` are QEMU boards for our tests of a processor core. They are not runtimes for a product.
 
@@ -27,3 +28,13 @@ The images that [boards/](../boards/) made for these boards at the commit in the
 - **Counter-check**: on the Uno an image with a wrong initial value makes the LED show check 1.
 - **Pico, not among the 31 images**: `wake_up`, `own_fault_handler` and its variants `_event`, `_instruction`, `_line`, `_raise` and `_task`, 15 runs in the three profiles, built outside of CI from an earlier state of the fault handler, before its last corrections. With the old context switch a wake-up was late until the next alarm, up to 2 s.
 - **Not run on any board**: the other fault handler tests, and the images `contracts_*`, which are newer than these runs. The images ran only until their result was read, most of them for less than a minute.
+
+## Size
+
+`tests/console` for the STM32F407 with the default settings, built with `gnat_llvm` 16.1.7+am.1, in bytes. The stacks are for the main program and, in `embedded`, 4 KB for interrupts.
+
+| Runtime | Code, constants and tables for exceptions | data | bss | Stacks |
+|---|---|---|---|---|
+| `light_stm32f4` | 8 780 | 84 | 2 116 | 4 096 |
+| `light_tasking_stm32f4` | 10 736 | 108 | 2 608 | 4 096 |
+| `embedded_stm32f4` | 31 184 | 984 | 9 696 | 12 288 |

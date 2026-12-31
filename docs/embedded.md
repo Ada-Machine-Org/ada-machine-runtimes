@@ -1,6 +1,6 @@
 # The embedded profile
 
-For chips with memory to spare: exceptions that propagate, controlled types, a heap, `Ada.Containers`, `Ada.Strings.Unbounded`, and tasking as in `light_tasking`. A small program takes about 30 KB of flash and 9 KB of RAM besides the stacks.
+For chips with memory to spare: exceptions that propagate, controlled types, a heap, `Ada.Containers`, `Ada.Strings.Unbounded`, and tasking as in `light_tasking`. A small program takes about 32 KB of flash and 11 KB of RAM besides the stacks.
 
 ## Exceptions
 

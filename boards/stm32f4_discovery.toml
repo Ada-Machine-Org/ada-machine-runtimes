@@ -1,0 +1,21 @@
+title = "STM32F4DISCOVERY (F407)"
+family = "stm32f4"
+profiles = ["light", "light_tasking", "embedded"]
+note = "The green LED, LD4."
+flash = '''
+```bash
+openocd -f board/stm32f4discovery.cfg -c "program light_tasking-tasking.hex verify reset exit"
+```
+'''
+
+[settings]
+Device = "stm32f407"
+
+[led]
+init = [[0x40023830, 0x00000008, 0x00000008], [0x40020C00, 0x03000000, 0x01000000]]
+on = [0x40020C18, 0xFFFFFFFF, 0x00001000]
+off = [0x40020C18, 0xFFFFFFFF, 0x10000000]
+turns = 1_600_000
+
+[image]
+format = "hex"
