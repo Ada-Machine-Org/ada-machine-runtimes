@@ -1,6 +1,6 @@
 # Adding a chip family
 
-[families/rp2350.toml](../families/rp2350.toml), [rts_support_rp2](../rts_support_rp2) and [rts_core_cortexm](../rts_core_cortexm) are the example to follow. The families that have not moved here yet are [in ada-machine](https://github.com/Ada-Machine-Org/ada-machine/tree/41073b53e48f94ff795f4460a4e903f9fd0b9c31/runtimes/families); [this page there](https://github.com/Ada-Machine-Org/ada-machine/tree/41073b53e48f94ff795f4460a4e903f9fd0b9c31/runtimes/docs/PORTING.md) has what is special about RISC-V. The studies that preceded each port, with sources and measurements, are [there](https://github.com/Ada-Machine-Org/ada-machine/tree/41073b53e48f94ff795f4460a4e903f9fd0b9c31/runtimes/docs/porting) as well.
+[families/rp2350.toml](../families/rp2350.toml), [rts_support_rp2](../rts_support_rp2) and [rts_core_cortexm](../rts_core_cortexm) are the example to follow. The families that have not moved here yet are [in ada-machine](https://github.com/Ada-Machine-Org/ada-machine/tree/41073b53e48f94ff795f4460a4e903f9fd0b9c31/runtimes/families). The studies that preceded each port, with sources and measurements, are [there](https://github.com/Ada-Machine-Org/ada-machine/tree/41073b53e48f94ff795f4460a4e903f9fd0b9c31/runtimes/docs/porting) as well.
 
 ## What a family consists of
 
@@ -21,6 +21,8 @@
 | `System.BB.Parameters` | support | `Clock_Frequency`, `Ticks_Per_Second`, interrupt range, stack sizes from `Rts_Config` |
 | `System.BB.Alarm` (body) | core or support | the one timer of the kernel; the spec is that of the core |
 | `System.BB.Board_Support` (body) | core | interrupt controller |
+| `System.Chip_Reset` (body) | support, RISC-V only | how to restart the chip; the architecture has no way |
+| `System.BB.Interrupt_Controller` (body) | support, or a directory of `rts_core_riscv`; RISC-V only | the architecture leaves the controller to the chip |
 | `Ada.Interrupts.Names` | support | generated from the vendor's description where one exists |
 
 `Rts_Config` has all settings under the same names for every crate; `Rts_Config.Cfg.<Literal>` are the literals of its enumerations.
@@ -37,9 +39,18 @@ Default stacks, for the main program and for each task: 8 KB on Cortex-M, 32-bit
 
 ## Two kinds of timer
 
-For an AVR there is a third one, `timer16`. `timer64` is not here yet: it comes with the first family that needs it.
+For an AVR there is a third one, `timer16`.
 
 `kernel` in the family file chooses between two versions of the kernel's clock. With a counter of few bits, the kernel counts periods of the timer and sets alarms relative to now. `timer64` is for a counter that never wraps: `System.BB.Alarm.Read_Clock` returns all of it and `Set` takes an absolute time, also one that has passed already, which has to interrupt at once.
+
+## RISC-V
+
+- `rts_core_riscv` has the start-up code, the trap handler and the context switch for RV32 and RV64. `core` in the family file adds directories: `plic` and `clint` for chips with these, `atomics` for a processor without atomic instructions.
+- `__chip_early_init` and `__gnat_clock_init` are not weak here: each support crate has both.
+- The number of an interrupt (`Interrupt_ID`) is never 0: the kernel hands it on as a `Positive`.
+- A linker script defines the regions `CODE`, `CONST`, `DATA` and `LOAD` (where the initial values of the variables are stored) and includes the parts from `rts_core_riscv/ld`. `riscv-unwind.ld` exists twice, in `unwind` for profiles that propagate exceptions and in `no_unwind`; the generator puts the right directory on the path.
+- Outside of the first 2 GB of a 64-bit address space the compiler's unwind tables must have addresses near the code even if nobody reads them: `riscv-tables.ld`.
+- `Interfaces.C` comes from here, without `long_double`: `core` has `light` for the light profiles and `embedded` for the other one.
 
 ## Several chips that differ much
 

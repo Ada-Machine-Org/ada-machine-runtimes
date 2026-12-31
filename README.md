@@ -2,7 +2,7 @@
 
 The Ada runtimes of [Ada Machine](https://github.com/Ada-Machine-Org/ada-machine), for [gnat-llvm](https://github.com/Ada-Machine-Org/gnat-llvm). That compiler comes without a runtime for any target, so everything a program needs is here: the Ada library, the tasking kernel, the compiler's support routines, start-up code and linker scripts. [docs/STATUS.md](docs/STATUS.md) says for each runtime what has been tested, and where; [docs/PROFILES.md](docs/PROFILES.md) what each profile has to do; [docs/PROVING.md](docs/PROVING.md) what GNATprove can prove about a program that uses them. Boards, settings and flashing: [docs/chips/](docs/chips/).
 
-The runtimes move here from the branch `rts` of ada-machine, one chip family after the other. Here so far: all ATmega and ATtiny, RP2040 and RP2350, STM32F401, F405, F407, F411 and F446, Teensy LC, 3.2, 3.5, 3.6 and 4, nRF52832, nRF52833 and nRF52840, SAMD21, SAMD51 and SAME5x. The others are still [there](https://github.com/Ada-Machine-Org/ada-machine/tree/rts/runtimes), and so is the history of all files.
+The runtimes move here from the branch `rts` of ada-machine, one chip family after the other. Here so far: all ATmega and ATtiny, RP2040 and RP2350, STM32F401, F405, F407, F411 and F446, Teensy LC, 3.2, 3.5, 3.6 and 4, nRF52832, nRF52833 and nRF52840, SAMD21, SAMD51 and SAME5x, PolarFire SoC and FU540. The others are still [there](https://github.com/Ada-Machine-Org/ada-machine/tree/rts/runtimes), and so is the history of all files.
 
 ## Using one
 
@@ -14,7 +14,7 @@ A project depends on one runtime crate, named `<profile>_<chip>`:
 | `light_tasking` | Jorvik | as in `light` | no |
 | `embedded` | Jorvik | propagated | yes |
 
-The AVR chips have no `embedded` runtime; [docs/embedded.md](docs/embedded.md) describes that profile. [docs/chips/](docs/chips/) has the settings for common boards, how to write a program to them and how to read its output.
+The AVR chips, SAMD21 and Teensy LC have no `embedded` runtime; [docs/embedded.md](docs/embedded.md) describes that profile. [docs/chips/](docs/chips/) has the settings for common boards, how to write a program to them and how to read its output.
 
 ```toml
 [[depends-on]]

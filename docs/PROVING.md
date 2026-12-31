@@ -16,8 +16,6 @@ A proof is valid for the settings it ran with. `Ada.Real_Time.Tick`, for example
 
 ## What the contracts say
 
-The table is for the runtimes of all chips. `System.Chip_Reset`, for RISC-V, is not here yet.
-
 | Units | Contracts |
 |---|---|
 | `Ada.Text_IO`, `GNAT.IO`, `System.Text_IO`, `Console_FIFO` | effects, limits of what is in the buffers, that writing always ends, and that `Get` may wait for ever |

@@ -104,3 +104,15 @@ fma = "no_fma"
 unwind = "none"
 builtins = "avr"
 atomic_primitives = false
+
+[rv64gc]
+triple = "riscv64-none-elf"
+properties = "riscv64.atp"
+ada = ["-march=rv64gc", "-mabi=lp64d", "-mcmodel=medany"]
+c = ["-march=rv64gc", "-mabi=lp64d", "-mcmodel=medany"]
+bits = 64
+sqrt_sp = "hard"
+sqrt_dp = "hard"
+fma = "fma"
+unwind = "dwarf"
+builtins = "riscv64"

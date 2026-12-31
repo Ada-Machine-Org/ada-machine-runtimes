@@ -1,0 +1,4 @@
+the other task interrupted this one
+a handler interrupted both
+f0 .. f31 and frm after an interrupt
+fs0 .. fs11 and frm after a delay
