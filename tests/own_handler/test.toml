@@ -1,0 +1,11 @@
+#  An application with its own last chance handler: it learns which exception
+#  left which task, and may let the other tasks go on
+main = "own_handler_test"
+profiles = ["embedded"]
+expect = ['^own handler: TASK_HANDLER\.LOST, from the task$', '^only this task stops$',
+          '^main goes on$',
+          '^own handler: TASK_HANDLER\.LOST, from main$', '^the program stops$']
+refuse = ['^after', '^unhandled', 'FAILED']
+board = false    #  the LED would say nothing
+end = '^the program stops'
+timeout = 10

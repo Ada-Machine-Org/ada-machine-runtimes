@@ -1,0 +1,14 @@
+#  With Restart_On_Fault the chip restarts when the handler of the application
+#  returns, and also when the handler itself fails
+#
+#  QEMU has no reset register for the PolarFire and no watchdog in the machine
+#  sim. In Renode, only the first run gets a fault for a wrong address.
+main = "own_fault_handler_restart_test"
+not_for = ["avr", "mpfs", "test_lx106"]
+not_in = ["rp2", "renode"]
+settings = ["Restart_On_Fault=true"]
+board = false
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 10
+restarts = true

@@ -1,0 +1,6 @@
+#  new, Unchecked_Deallocation, and what happens when the heap is used up
+main = "heap_test"
+profiles = ["embedded"]
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 60

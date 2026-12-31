@@ -1,0 +1,91 @@
+#  RP2350 with its Arm cores, as on the Raspberry Pi Pico 2. One core is in use. RP2040 and RP2350 share
+#  rts_support_rp2; the directories rp2350* there are for this chip.
+
+name = "rp2350"
+title = "RP2350"
+description = "RP2350 with its Arm cores, as on the Raspberry Pi Pico 2"
+arch = "thumbv8m_sp"
+profiles = ["light", "light_tasking", "embedded"]
+
+[sources]
+support = ["src", "rp2350"]
+core = ["src"]
+[sources.tasking]
+support = ["tasking", "rp2350_tasking"]
+core = ["armv8m", "tasking"]
+kernel = "timer32"
+
+[crates]
+core = "rts_core_cortexm"
+support = "rts_support_rp2"
+
+[asm.defines]
+RTS_IRQ_COUNT = "52"
+
+[linker]
+script = "rp2350.ld"
+
+[priorities]
+interrupt_levels = 15      #  four priority bits; level 0 belongs to the kernel
+task_at_interrupt_priority = false
+
+[variables.XOSC_Hz]
+type = "Integer"
+first = 5_000_000
+last = 15_000_000
+default = 12_000_000
+help = "Frequency of the crystal: 12 MHz on nearly every board."
+
+[variables.XOSC_Startup_ms]
+type = "Integer"
+first = 1
+last = 128
+default = 64
+help = "Time for the crystal to start. 1 is enough for a Pico, some boards need 64."
+
+[variables.SYSCLK_MHz]
+type = "Integer"
+first = 0
+last = 150
+default = 0
+help = "Clock of the processor; 0 = 150."
+
+[variables.Flash_KB]
+type = "Integer"
+first = 256
+last = 16384
+default = 4096
+help = "Size of the flash: 4096 on the Pico 2."
+
+[variables.Max_CPUs]
+type = "Integer"
+first = 1
+last = 2
+default = 1
+profiles = ["light_tasking", "embedded"]
+help = "Cores that run tasks. Only 1 is possible in this version."
+
+[defsyms.__flash_size]
+variable = "Flash_KB"
+unit = "K"
+
+#  Not vendored: see tools/rp2sim. It runs the image as it goes to the flash.
+[simulator]
+kind = "rp2"
+chip = "rp2350"
+mhz = 150
+
+#  What tools/test_all.py builds
+[[variants]]
+SYSCLK_MHz = 0
+
+[[variants]]
+SYSCLK_MHz = 96
+XOSC_Hz = 10_000_000
+Flash_KB = 16384
+
+#  Settings that nothing implements: they must not compile
+[[refused]]
+Max_CPUs = 2
+profile = "light_tasking"
+message = "uses one core only"

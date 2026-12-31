@@ -1,0 +1,8 @@
+#  The postconditions of the sorting, random number, checksum, vector and
+#  complex number packages, which are analysed only
+main = "contracts_embedded_test"
+profiles = ["embedded"]
+not_for = ["esp8266", "test_lx106"]     #  not enough memory for all of it
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 120

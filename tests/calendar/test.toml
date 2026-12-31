@@ -1,0 +1,7 @@
+#  Ada.Calendar: sums and differences with negative durations, and their limits
+main = "calendar_test"
+profiles = ["embedded"]
+board = false
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 30

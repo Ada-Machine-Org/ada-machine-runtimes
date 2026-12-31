@@ -1,0 +1,6 @@
+#  Controlled types: the order of finalization, with and without an exception
+main = "finalization_test"
+profiles = ["embedded"]
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 20

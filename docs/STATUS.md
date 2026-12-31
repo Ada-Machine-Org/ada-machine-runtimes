@@ -12,16 +12,24 @@ The table is for GNAT-LLVM, the default compiler.
 |---|---|---|---|
 | `light_avr` | all 203 chips | `tools/avr_sim.py`: all chips. QEMU: ATmega168, 328P, 1280, 2560. simavr: 33 chips, some of them the same as in QEMU | [Uno](#on-boards), only ATmega328P |
 | `light_tasking_avr` | all 40 chips | `tools/avr_sim.py`: all chips. QEMU: ATmega1280, 2560. simavr: ATmega128, 128RFA1, 128RFR2, 644, 644P, 1281, 1284, 1284P | no |
+| `light_rp2040`, `light_tasking_rp2040`, `embedded_rp2040` | yes | rp2040js with our model of clocks and resets; [no faults](#what-the-simulators-cannot-show) | [Pico](#on-boards) |
+| `light_rp2350`, `light_tasking_rp2350`, `embedded_rp2350` | yes | rp2350js with our model of clocks and resets; [no faults](#what-the-simulators-cannot-show) | no |
+
+The families `test_*` are QEMU boards. We use them to test a processor core. They are not runtimes for a product.
 
 ## GNAT with GCC
 
-CI also builds the runtimes for AVR with GNAT with GCC 16.1. It runs the same tests in the same simulators, except `allocation_size` and `avr_atomic_objects`, and for AVR it does not use QEMU. The list below says why. No image from GCC has run on a board yet.
+CI also builds the runtimes for AVR and Arm with GNAT with GCC 16.1. It runs the same tests in the same simulators, except `allocation_size` and `avr_atomic_objects`, and for AVR it does not use QEMU. The list below says why. No image from GCC has run on a board yet.
 
 What is different with GCC:
 
 - **AVR, aspect `Atomic`**: GCC allows it only for objects of 8 bits. For 16 and 32 bits you have two ways. You can import the intrinsic functions `__atomic_load_n` and `__atomic_store_n`; [tests/avr_interrupt](../tests/avr_interrupt) shows this. Or you can use a protected object.
 - **Size of an object that no address can express**: GCC checks this for arrays, but not for a record that contains an array of variable length. For such a record there is no `Storage_Error`, and the program writes over other memory.
 - **AVR, QEMU**: sometimes an instruction skips the `ret` instruction after it. QEMU 8.2 executes some of these `ret` instructions, which is wrong. GCC writes such code, LLVM does not. So images from GCC run only in simavr and `tools/avr_sim.py`.
+
+## What the simulators cannot show
+
+**RP2040 and RP2350**: the simulators have no processor faults. So the tests of the fault handler and of an overflow of the main stack run in QEMU, as `test_armv6m` and `test_armv8m`. With `Restart_On_Fault = true` these two chips restart with their watchdog, a timer that can reset the chip. This is not tested, neither in a simulator nor on a board.
 
 ## On boards
 
@@ -30,6 +38,8 @@ On 2026-12-30, all images that [boards/](../boards/) made for these boards passe
 | Board | Images | How the result was read |
 |---|---|---|
 | Arduino Uno | 4: `light` | LED |
+| Raspberry Pi Pico | 31: `light`, `light_tasking`, `embedded` | The text of the test, read from the memory after a reset into the boot loader |
 
 - **Images with an error on purpose**: we used them to check that a failure is visible. On the Uno, the LED shows check 1 for an image with a wrong initial value.
+- **Pico, more tests**: `wake_up`, and `own_fault_handler` with its variants `_event`, `_instruction`, `_line`, `_raise` and `_task`, are not part of the 31 images. There were 15 runs of them in the three profiles. They were built outside of CI, from an earlier state of the fault handler, before its last corrections. With the old context switch, a task woke up too late: only at the next alarm, up to 2 s later.
 - **Not run on any board**: the other tests of the fault handler, and the images `contracts_*`, which are newer than these runs. Each image ran only until its result was read, most of them for less than a minute.

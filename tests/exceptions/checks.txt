@@ -1,0 +1,23 @@
+name
+message
+identity
+nothing after the raise
+information
+traceback
+traceback begins where it was raised
+saved, reraised
+reraise
+elaboration of a package
+elaboration raises
+INDEX
+OVERFLOW
+ZERO
+BOUNDS
+NULL_ACCESS
+VARIANT
+LENGTH
+VALUE
+protected action
+1000 times
+in tasks
+occurrence of a task

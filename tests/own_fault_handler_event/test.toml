@@ -1,0 +1,14 @@
+#  A fault in an interrupt handler, and an exception in the handler for it, with a
+#  last chance handler that wants to stop only the current task. The runtime sees
+#  a protected action there, and must still not raise one exception after the
+#  other. For Armv6-M, this is the test of a fault in an interrupt handler.
+main = "own_fault_handler_event_test"
+profiles = ["light_tasking", "embedded"]
+not_for = ["avr"]
+not_in = ["rp2"]
+board = false
+expect = ['^fault ', '^own fault handler$', '^only this task stops$', '^the fault handler must not wait$']
+refuse = ['FAILED', 'still running', '(?s)own fault handler.*own fault handler', '(?s)only this.*only this']
+linger = 0.5
+end = '^the fault handler must not wait\n'
+timeout = 10

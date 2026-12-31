@@ -1,0 +1,37 @@
+title = "Raspberry Pi Pico 2"
+family = "rp2350"
+profiles = ["light", "light_tasking", "embedded"]
+note = "Not for the Pico 2 W: its LED is behind the radio chip."
+flash = '''
+Hold BOOTSEL while you plug the board in, and copy the image to the drive `RP2350`. The board restarts by itself. With a debug probe:
+
+```bash
+openocd -f interface/cmsis-dap.cfg -f target/rp2350.cfg -c "adapter speed 5000" -c "program light_tasking-tasking.elf verify reset exit"
+```
+'''
+
+[settings]
+Flash_KB = 4096
+
+#  The first write takes the pins and pads out of reset. That needs some cycles
+#  before the next one, hence the repetition.
+[led]
+svd = "rp2350"
+init = [["RESETS.RESET+0x3000", 0xFFFFFFFF, 0x00000240],
+        ["RESETS.RESET+0x3000", 0xFFFFFFFF, 0x00000240],
+        ["RESETS.RESET+0x3000", 0xFFFFFFFF, 0x00000240],
+        ["RESETS.RESET+0x3000", 0xFFFFFFFF, 0x00000240],
+        ["RESETS.RESET+0x3000", 0xFFFFFFFF, 0x00000240],
+        ["RESETS.RESET+0x3000", 0xFFFFFFFF, 0x00000240],
+        ["RESETS.RESET+0x3000", 0xFFFFFFFF, 0x00000240],
+        ["RESETS.RESET+0x3000", 0xFFFFFFFF, 0x00000240],
+        ["PADS_BANK0.GPIO25", 0xFFFFFFFF, 0x00000156],
+        ["IO_BANK0.GPIO25_CTRL", 0xFFFFFFFF, 0x00000005],
+        ["PADS_BANK0.GPIO25", 0xFFFFFFFF, 0x00000056],
+        ["SIO.GPIO_OE_SET", 0xFFFFFFFF, 0x02000000]]
+on = ["SIO.GPIO_OUT_SET", 0xFFFFFFFF, 0x02000000]
+off = ["SIO.GPIO_OUT_CLR", 0xFFFFFFFF, 0x02000000]
+turns = 1500000
+
+[image]
+format = "uf2"
