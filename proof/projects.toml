@@ -18,6 +18,16 @@ variants = [
   { Console_Size = 8_192, Console_Input_Size = 8_192 },
 ]
 
+#  With an Integer of 32 bits, up to the largest size
+[console_32]
+leaf = "light_rp2350"
+units = ["s-consol.adb", "s-conrin.adb", "s-textio.adb", "console_fifo.ads"]
+level = 1
+variants = [
+  { Console_Size = 1024, Console_Input_Size = 64 },
+  { Console_Size = 16_384, Console_Input_Size = 16_384 },
+]
+
 [rp2040]
 leaf = "light_rp2040"
 units = ["s-rp2clo.adb", "s-rp2chi.adb", "s-closta.ads"]
@@ -80,6 +90,15 @@ level = 1
 variants = [
   { Crystal_32K = true },
   { Crystal_32K = false },
+]
+
+[mpfs]
+leaf = "light_tasking_mpfs"
+units = ["s-mpfclo.adb", "s-chires.adb", "s-plimap.ads"]
+level = 1
+variants = [
+  { Reference_Clock_Hz = 125_000_000 },
+  { Reference_Clock_Hz = 50_000_000, Hart = 4 },
 ]
 
 [teensy4]
@@ -180,7 +199,7 @@ level = 1
 #  what they can rely on.
 
 [client_sizes]
-leaves = ["light_avr", "light_rp2350"]
+leaves = ["light_avr", "light_rp2350", "light_mpfs"]
 client = "proof_clients/sizes"
 level = 0
 
@@ -191,7 +210,7 @@ units = ["own_console.adb"]
 level = 1
 
 [client_tasking]
-leaves = ["light_tasking_avr", "light_tasking_rp2350", "light_tasking_nrf52", "embedded_rp2040"]
+leaves = ["light_tasking_avr", "light_tasking_rp2350", "light_tasking_nrf52", "embedded_rp2040", "embedded_mpfs"]
 client = "proof_clients/tasking"
 level = 1
 
@@ -201,7 +220,7 @@ client = "proof_clients/strings"
 level = 1
 
 [client_interfaces]
-leaves = ["light_avr", "light_tasking_rp2350"]
+leaves = ["light_avr", "light_tasking_rp2350", "light_mpfs"]
 client = "proof_clients/interfaces"
 level = 1
 
@@ -223,6 +242,13 @@ client = "proof_clients/own"
 units = ["own_low_clock.adb"]
 level = 1
 
+#  System.Chip_Reset
+[client_own_riscv]
+leaves = ["light_mpfs"]
+client = "proof_clients/own"
+units = ["own_reset.adb"]
+level = 1
+
 [client_faults]
 leaves = ["light_rp2040"]
 client = "proof_clients/own"
@@ -230,7 +256,7 @@ units = ["own_faults.adb"]
 level = 1
 
 [client_own_embedded]
-leaves = ["embedded_rp2350"]
+leaves = ["embedded_rp2350", "embedded_mpfs"]
 client = "proof_clients/own_embedded"
 level = 1
 

@@ -18,6 +18,7 @@ The table is for GNAT-LLVM, the default compiler.
 | `light_nrf52`, `light_tasking_nrf52`, `embedded_nrf52` | yes | Renode (nRF52840) with our model of the RTC, the timer of the kernel. It does not simulate the errata of the chip (known hardware bugs), its UICR (registers for the chip configuration) or a crystal that fails. What the start-up code does about these is not tested. nRF52832 and nRF52833 are only built | no |
 | `light_samd51`, `light_tasking_samd51`, `embedded_samd51` | yes | Renode (SAMD51x19 at 120 MHz). It has no clock controller, so the clock set-up is not tested. x18, x20 and other settings are only built | no |
 | `light_samd21`, `light_tasking_samd21` | x17 and x18 | Renode (SAMD21x18). It has no clock controller, so the clock set-up is not tested. x17 and the setting for a crystal are only built | no |
+| `light_mpfs`, `light_tasking_mpfs`, `embedded_mpfs` | yes | QEMU `microchip-icicle-kit` (harts, that is cores, 1 to 4; `lim`, `envm`, `ddr`) and `sifive_u` (FU540). They have no clock controller, so the set-up of the divider for `mtime` is not tested. The settings for the scratchpad (cache that is used as memory) are only built | no |
 | `light_mkl26`, `light_tasking_mkl26` | yes | Renode with our models of clock, watchdog and timer | no |
 | `light_mk20`, `light_tasking_mk20`, `embedded_mk20` | yes | Renode with our models of clock, watchdog and timer | [Teensy 3.2](#on-boards) |
 | `light_mk6x`, `light_tasking_mk6x`, `embedded_mk6x` | yes | Renode with our models of clock, watchdog and timer (Teensy 3.5, 3.6) | no |
@@ -27,7 +28,7 @@ The families `test_*` are QEMU boards. We use them to test a processor core. The
 
 ## GNAT with GCC
 
-CI also builds the runtimes for AVR and Arm with GNAT with GCC 16.1. It runs the same tests in the same simulators, except `allocation_size` and `avr_atomic_objects`, and for AVR it does not use QEMU. The list below says why. No image from GCC has run on a board yet.
+CI also builds the runtimes for AVR, Arm and RISC-V with GNAT with GCC 16.1. It runs the same tests in the same simulators, except `allocation_size` and `avr_atomic_objects`, and for AVR it does not use QEMU. The list below says why. No image from GCC has run on a board yet.
 
 What is different with GCC:
 
@@ -40,6 +41,8 @@ What is different with GCC:
 **RP2040 and RP2350**: the simulators have no processor faults. So the tests of the fault handler and of an overflow of the main stack run in QEMU, as `test_armv6m` and `test_armv8m`. With `Restart_On_Fault = true` these two chips restart with their watchdog, a timer that can reset the chip. This is not tested, neither in a simulator nor on a board.
 
 **Chips that are tested in Renode**: `Restart_On_Fault = true` is only built, because Renode cannot show the restart. The processor core does this reset, with the same code for all of these chips. The code runs in QEMU as `test_armv6m`, `test_armv7em_soft` and `test_armv7em_dp`.
+
+**PolarFire SoC**: `Restart_On_Fault = true` is only built, because QEMU does not have the reset register of the chip.
 
 ## On boards
 

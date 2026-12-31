@@ -23,6 +23,8 @@ In the column *From*, "core" is `rts_core_<processor>` and "support" is `rts_sup
 | `System.BB.Parameters` | support; on AVR core | `Clock_Frequency`, `Ticks_Per_Second`, the range of interrupts, the stack sizes from `Rts_Config` |
 | `System.BB.Alarm` (body) | core or support | the only timer of the kernel; the spec is in core |
 | `System.BB.Board_Support` (body) | core | interrupt controller |
+| `System.Chip_Reset` (body) | support, only RISC-V | how to restart the chip, because the architecture has no way to do it |
+| `System.BB.Interrupt_Controller` (body) | support, or a directory of `rts_core_riscv`; only RISC-V | the interrupt controller, because the architecture does not define one |
 | `Ada.Interrupts.Names` | support | generated from the description of the vendor, if there is one |
 
 `Rts_Config` has all settings, with the same names for every crate. `Rts_Config.Cfg.<Literal>` are the literals of its enumerations.
@@ -37,7 +39,7 @@ The linker script has to define:
 - on Arm: `.ARM.extab`, then `.ARM.exidx` between `__exidx_start` and `__exidx_end`. They have to be in memory that the processor can read like any other. `ld/cortexm-sections.ld` does this.
 - on other processors: `.eh_frame_hdr`, `.eh_frame` and `.gcc_except_table`, also in memory that the processor can read like any other. The symbols around them come from `rts_sources/ld`.
 
-The two linkers need different text for `.eh_frame`. With the linker of LLVM there must be no `KEEP` around it, or the linker cannot leave anything out of the image. GNU ld needs the `KEEP`.
+The two linkers need different text for `.eh_frame`. With the linker of LLVM there must be no `KEEP` around it, or the linker cannot leave anything out of the image. GNU ld needs the `KEEP`. So `rts_core_riscv` has one `eh-frame.ld` for each of them, in `ld/llvm` and `ld/gcc`.
 
 These are the default stacks for the main program and for each task. They are this large because one `raise` takes 1.5 to 6 KB:
 
@@ -58,6 +60,16 @@ Assembler code needs no tables. The search for a handler ends there, and then th
 
 AVR has a third version, `timer16`.
 
+## RISC-V
+
+- `rts_core_riscv` has the start-up code, the trap handler and the context switch for RV32 and RV64. `core` in the family file adds directories: `plic` and `clint` for chips that have these, `atomics` for a processor without atomic instructions.
+- `__chip_early_init` and `__gnat_clock_init` are not weak here. Each support crate has both.
+- The number of an interrupt (`Interrupt_ID`) is never 0, because the kernel passes it on as a `Positive`.
+- A linker script defines the regions `CODE`, `CONST`, `DATA` and `LOAD`, and includes the parts from `rts_core_riscv/ld`. `LOAD` is where the initial values of the variables are stored.
+- There are two files `riscv-unwind.ld`: one in `unwind`, for profiles in which an exception can reach a caller, and one in `no_unwind`. The generator puts the right directory on the path.
+- If the code is outside of the first 2 GB of a 64-bit address space, the unwind tables of the compiler must have addresses near the code. This is true even if nobody reads the tables. `riscv-tables.ld` does this.
+- `Interfaces.C` comes from `rts_core_riscv`, without `long_double`. `light` is the directory for the light profiles, `embedded` is for the other one. Name it in `core`.
+
 ## Two compilers
 
 GNAT-LLVM is the default. GNAT with GCC has to work too. `RTS_COMPILER` in the project files chooses the compiler. A directory for LLVM only has `llvm` in its name, and a directory for GCC only has `gcc`:
@@ -66,7 +78,7 @@ GNAT-LLVM is the default. GNAT with GCC has to work too. `RTS_COMPILER` in the p
 |---|---|---|
 | Switches, version | `compilers/llvm` | `compilers/gcc` |
 | Division, `Float` and other support routines | `rts_llvm_builtins` | libgcc; on AVR also avr-libc |
-| Unwinder | `rts_llvm_unwind` | libgcc |
+| Unwinder | `rts_llvm_unwind` | libgcc; `rts_sources/gcc_dwarf` finds the tables on RISC-V |
 | Atomic operations of a processor that has none | calls `__sync_*`, from `rts_core_*` | calls `__atomic_*`: `rts_sources/gcc_atomics` makes them from `__sync_*` |
 
 Assembler files and assembler in Ada have to be right for both compilers. If a test is only for one compiler, its `test.toml` says so (`compilers`) and gives the reason.

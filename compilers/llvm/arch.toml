@@ -66,5 +66,11 @@ rts_c = ["-mdouble=64"]
 link = ["-Qunused-arguments"]   #  clang has no start files for AVR to leave out
 builtins = "avr"
 
+[rv64gc]
+triple = "riscv64-none-elf"
+ada = ["-march=rv64gc", "-mabi=lp64d", "-mcmodel=medany"]
+c = ["-march=rv64gc", "-mabi=lp64d", "-mcmodel=medany"]
+builtins = "riscv64"
+
 #  No atomic instruction: a read-modify-write is a call of __sync_*, which
 #  rts_core_xtensa supplies
