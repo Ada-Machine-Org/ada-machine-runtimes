@@ -9,12 +9,18 @@
 | `light_rp2040`, `light_tasking_rp2040`, `embedded_rp2040` | yes | rp2040js with our clock and reset model; [no faults](#what-the-simulators-cannot-show) | [Pico](#on-boards) |
 | `light_rp2350`, `light_tasking_rp2350`, `embedded_rp2350` | yes | rp2350js with our clock and reset model; [no faults](#what-the-simulators-cannot-show) | no |
 | `light_stm32f4`, `light_tasking_stm32f4`, `embedded_stm32f4` | yes | QEMU `netduinoplus2` (F405, F407), which has no clock controller: the clock set-up has not been tested. F401, F411 and F446 only built | no |
+| `light_teensylc`, `light_tasking_teensylc` | yes | Renode with our clock, watchdog and timer models | no |
+| `light_teensy32`, `light_tasking_teensy32`, `embedded_teensy32` | yes | Renode with our clock, watchdog and timer models | [Teensy 3.2](#on-boards) |
+| `light_teensy3x`, `light_tasking_teensy3x`, `embedded_teensy3x` | yes | Renode with our clock, watchdog and timer models (Teensy 3.5, 3.6) | no |
+| `light_teensy4`, `light_tasking_teensy4`, `embedded_teensy4` | yes | Renode with our clock, voltage, memory and watchdog models | no |
 
 The families `test_*` are QEMU boards for our tests of a processor core. They are not runtimes for a product.
 
 ## What the simulators cannot show
 
 The emulators of RP2040 and RP2350 know no processor faults. The tests of the fault handler and of the overflow of the main stack run for these processors as `test_armv6m` and `test_armv8m` in QEMU. `Restart_On_Fault = true` restarts these two chips with their watchdog; that has not been tested, neither in a simulator nor on a board.
+
+The chips tested in Renode: `Restart_On_Fault = true` is only built for them, because Renode cannot show the restart. It is a reset by the processor core, the same code for all of these chips, and runs in QEMU as `test_armv6m`, `test_armv7em_soft` and `test_armv7em_dp`.
 
 ## On boards
 
@@ -24,8 +30,9 @@ The images that [boards/](../boards/) made for these boards at the commit in the
 |---|---|---|---|
 | Arduino Uno | 4: `light` | [`adbf57d` of ada-machine](https://github.com/Ada-Machine-Org/ada-machine/commit/adbf57dbf94c55a367124476da9b7573fc98ec45) | LED |
 | Raspberry Pi Pico | 31: `light`, `light_tasking`, `embedded` | the same | Text of the test, read from the memory after a reset into the boot loader |
+| Teensy 3.2 | 30: `light` 4, `light_tasking` 9, `embedded` 17 | [`e024eb7` of ada-machine](https://github.com/Ada-Machine-Org/ada-machine/commit/e024eb7) | `light-console` by the LED. All of them with three instructions changed, so that a pass, and only that, brings the boot loader back |
 
-- **Counter-check**: on the Uno an image with a wrong initial value makes the LED show check 1.
+- **Counter-checks**: on the Uno an image with a wrong initial value makes the LED show check 1. On the Teensy a crash instead of the pass does not bring the boot loader back.
 - **Pico, not among the 31 images**: `wake_up`, `own_fault_handler` and its variants `_event`, `_instruction`, `_line`, `_raise` and `_task`, 15 runs in the three profiles, built outside of CI from an earlier state of the fault handler, before its last corrections. With the old context switch a wake-up was late until the next alarm, up to 2 s.
 - **Not run on any board**: the other fault handler tests, and the images `contracts_*`, which are newer than these runs. The images ran only until their result was read, most of them for less than a minute.
 

@@ -1,0 +1,94 @@
+#  Teensy 3.5 and 3.6: MK64FX512 and MK66FX1M0, Cortex-M4F
+
+name = "teensy3x"
+title = "Teensy 3.5 and 3.6"
+description = "Teensy 3.5 (NXP MK64FX512) and Teensy 3.6 (MK66FX1M0)"
+arch = "thumbv7em_sp"
+profiles = ["light", "light_tasking", "embedded"]
+#  Memory begins below 0x20000000 and ends above, and a misaligned access across
+#  that address faults
+ada_switches = ["-mstrict-align"]
+c_switches = ["-mno-unaligned-access"]
+
+[sources]
+support = ["src", "k6x"]
+core = ["src"]
+[sources.tasking]
+support = ["tasking", "k6x_names"]
+core = ["tasking"]
+kernel = "timer32"
+
+[crates]
+core = "rts_core_cortexm"
+support = "rts_support_teensy3"
+
+[asm.defines]
+RTS_IRQ_COUNT = "100"
+KINETIS_SYSMPU = "1"
+
+[linker]
+script = "teensy3.ld"
+
+[priorities]
+interrupt_levels = 15      #  four priority bits; level 0 belongs to the kernel
+task_at_interrupt_priority = false
+
+[defaults]
+Main_Stack_Size = { light = 4096, light_tasking = 4096, embedded = 8192 }
+Default_Task_Stack_Size = { light_tasking = 4096, embedded = 8192 }
+
+
+[variables.Device]
+type = "Enum"
+values = ["teensy35", "teensy36"]
+default = "teensy36"
+help = "The board."
+
+[variables.CPU_MHz]
+type = "Integer"
+first = 24
+last = 180
+default = 120
+help = "Clock of the processor. The Teensy 3.5 has 120 at most. Above 120 the Teensy 3.6 runs in a mode in which it cannot write its flash."
+
+[defsyms.__flash_size]
+from = "Device"
+table = { teensy35 = "512K", teensy36 = "1024K" }
+
+[defsyms.__ram_origin]
+value = "0x1FFF0000"
+
+#  The last 8 bytes of the Teensy 3.5 are left free, as PJRC does
+[defsyms.__ram_size]
+from = "Device"
+table = { teensy35 = "0x3FFF8", teensy36 = "0x40000" }
+
+[defsyms.__flash_option]
+value = "0xF9"
+
+[simulator]
+kind = "renode"
+models = "kinetis.cs"
+memory_start = 0x1FFF0000
+by = "Device"
+[simulator.teensy35]
+machine = "teensy35"
+[simulator.teensy36]
+machine = "teensy36"
+[simulator.final]
+"mcg Summary" = "core {CPU_MHz} MHz, .*, PLL"
+"wdog Stopped" = "True"
+"sysmpu Off" = "True"
+
+#  What tools/test_all.py builds
+[[variants]]
+Device = "teensy36"
+CPU_MHz = 120
+
+[[variants]]
+Device = "teensy36"
+CPU_MHz = 180
+
+[[variants]]
+Device = "teensy35"
+CPU_MHz = 120

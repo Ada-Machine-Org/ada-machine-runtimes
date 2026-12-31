@@ -1,0 +1,77 @@
+#  Teensy LC: MKL26Z64, a Cortex-M0+ with 8 KB of memory
+
+name = "teensylc"
+title = "Teensy LC"
+description = "Teensy LC (NXP MKL26Z64)"
+arch = "thumbv6m"
+profiles = ["light", "light_tasking"]
+
+[sources]
+support = ["src", "kl26"]
+core = ["src", "armv6m"]
+[sources.tasking]
+support = ["tasking", "kl26_names"]
+core = ["tasking"]
+kernel = "timer32"
+
+[crates]
+core = "rts_core_cortexm"
+support = "rts_support_teensy3"
+
+[asm.defines]
+RTS_IRQ_COUNT = "32"
+KINETIS_COP = "1"
+
+[linker]
+script = "teensy3.ld"
+
+[priorities]
+interrupt_levels = 1       #  Armv6-M can only mask all interrupts at once
+task_at_interrupt_priority = false
+
+[defaults]
+Main_Stack_Size = { light = 2048, light_tasking = 1024 }
+Default_Task_Stack_Size = 640
+Interrupt_Stack_Size = 512
+Secondary_Stack_Size = 256
+Console_Size = 384
+Interrupt_Secondary_Stack_Size = 64
+
+[variables.CPU_MHz]
+type = "Integer"
+first = 24
+last = 48
+default = 48
+help = "Clock of the processor: 48, 24 or another number that the PLL can give. The buses have at most 24 MHz."
+
+#  PJRC's libraries keep settings in the last 2 KB, and the loader leaves them out
+[defsyms.__flash_size]
+value = "62K"
+
+[defsyms.__ram_origin]
+value = "0x1FFFF800"
+
+[defsyms.__ram_size]
+value = "8K"
+
+[defsyms.__flash_option]
+value = "0xF9"
+
+[simulator]
+kind = "renode"
+machine = "teensylc"
+models = "kinetis.cs"
+memory_start = 0x1FFFF800
+[simulator.final]
+"mcg Summary" = "core {CPU_MHz} MHz, .*, PLL"
+"sim Stopped" = "True"
+
+[checked]
+without = ["contracts_numerics"]       #  more than 64 KB of code
+
+#  What tools/test_all.py builds
+[[variants]]
+CPU_MHz = 48
+
+[[variants]]
+CPU_MHz = 24

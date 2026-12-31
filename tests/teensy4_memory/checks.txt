@@ -1,0 +1,6 @@
+voltage and clocks
+section .itcm is in the ITCM
+and its code has been copied
+section .ocram
+OCRAM can be written
+memory protection is on

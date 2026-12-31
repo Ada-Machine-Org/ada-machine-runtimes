@@ -1,0 +1,7 @@
+#  The memories and caches of a Teensy 4, and an access that has to fault
+main = "teensy4_memory"
+families = ["teensy4"]
+expect = ['^DONE', '^fault 0000000[34] pc \w+ lr \w+ status 0000008[12]']
+refuse = ['FAILED']
+end = '^(fault .*status|FAILED)'
+timeout = 20

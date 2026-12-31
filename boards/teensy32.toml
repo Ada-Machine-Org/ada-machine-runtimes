@@ -1,0 +1,29 @@
+title = "Teensy 3.1 and 3.2"
+family = "teensy32"
+profiles = ["light", "light_tasking", "embedded"]
+note = "The orange LED, pin 13."
+flash = '''
+With the program `teensy_loader_cli` of PJRC: start it, then press the button on the board.
+
+```bash
+teensy_loader_cli --mcu=TEENSY32 -w -v light_tasking-tasking.hex
+```
+
+Or open the image in the Teensy Loader and press the button. The board restarts by itself.
+'''
+
+[settings]
+CPU_MHz = 72
+
+#  Pin 13 is PTC5
+[led]
+init = [[0x40048038, 0x00000800, 0x00000800],
+        [0x4004B014, 0xFFFFFFFF, 0x00000100],
+        [0x400FF094, 0x00000020, 0x00000020]]
+on = [0x400FF084, 0xFFFFFFFF, 0x00000020]
+off = [0x400FF088, 0xFFFFFFFF, 0x00000020]
+turns = 700000
+
+[image]
+format = "hex"
+teensy = "teensy32"

@@ -1,0 +1,44 @@
+//  SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
+//
+//  A Teensy LC for Renode: processor, memories, and the strict models of
+//  kinetis.cs
+
+nvic: IRQControllers.NVIC @ sysbus 0xE000E000
+    systickFrequency: 48000000
+    priorityMask: 0xC0
+    IRQ -> cpu@0
+
+cpu: CPU.CortexM @ sysbus
+    cpuType: "cortex-m0+"
+    nvic: nvic
+
+flash: Memory.MappedMemory @ sysbus 0x00000000
+    size: 0x10000
+
+ram: Memory.MappedMemory @ sysbus 0x1FFFF800
+    size: 0x2000
+
+mcg: Miscellaneous.Kinetis_MCG @ sysbus 0x40064000
+    chip: "kl26"
+
+sim: Miscellaneous.Kinetis_SIM @ sysbus 0x40048000
+    mcg: mcg
+
+smc: Miscellaneous.Kinetis_SMC @ sysbus 0x4007E000
+    mcg: mcg
+
+osc: Miscellaneous.Kinetis_Bytes @ sysbus 0x40065000
+    first: 0
+    value: 0
+    clearedByOne: 0
+
+//  REGSC after a wake-up from the deepest sleep: ACKISO is set
+pmc: Miscellaneous.Kinetis_Bytes @ sysbus 0x4007D000
+    first: 2
+    value: 0x0C
+    clearedByOne: 0x08
+
+pit: Timers.Kinetis_PIT @ sysbus 0x40037000
+    mcg: mcg
+    sim: sim
+    0 -> nvic@22

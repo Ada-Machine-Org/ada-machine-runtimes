@@ -23,6 +23,8 @@ env:
   FSF: https://github.com/alire-project/GNAT-FSF-builds/releases/download
   GPRBUILD: gprbuild-26.0.0-1/gprbuild-x86_64-linux-26.0.0-1.tar.gz
   GPRBUILD_SHA: e3f27f2515ec04d963f6badade6595993b1c091ba15d1919a7c75aad1b7ed49b
+  RENODE: https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.linux-portable.tar.gz
+  RENODE_SHA: ac94177678f0ad8f76f0a95bb1b8ad666b448d9a71545b1a06c80b3a847f8d9c
   GNATPROVE: gnatprove-16.1.0-1/gnatprove-x86_64-linux-16.1.0-1.tar.gz
   GNATPROVE_SHA: 82528bef29857e239373fcc36732837d743f5a00805d502c70455422ffc97191
 
@@ -67,7 +69,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             qemu-system-arm qemu-system-misc simavr
           ci/fetch.sh "$FSF/$GPRBUILD" "$GPRBUILD_SHA" ~/gprbuild
-          printf '%s\n' ~/gnat-llvm/bin ~/gprbuild/bin >> "$GITHUB_PATH"
+          if grep -q '^kind = "renode"' families/${{ matrix.family }}.toml; then
+            ci/fetch.sh "$RENODE" "$RENODE_SHA" ~/renode
+          fi
+          printf '%s\n' ~/gnat-llvm/bin ~/gprbuild/bin ~/renode >> "$GITHUB_PATH"
       - name: Install the emulators of RP2040 and RP2350
         if: startsWith(matrix.family, 'rp2')
         run: npm ci --ignore-scripts --prefix tools/rp2sim

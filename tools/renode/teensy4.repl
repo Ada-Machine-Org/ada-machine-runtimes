@@ -1,0 +1,62 @@
+//  SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
+//
+//  A Teensy 4 for Renode: processor, memories and the strict models of
+//  imxrt1062.cs. The flash is plain memory.
+
+nvic: IRQControllers.NVIC @ sysbus 0xE000E000
+    systickFrequency: 24000000
+    priorityMask: 0xF0
+    IRQ -> cpu@0
+
+cpu: CPU.CortexM @ sysbus
+    cpuType: "cortex-m7"
+    nvic: nvic
+    numberOfMPURegions: 16
+
+itcm: Memory.MappedMemory @ sysbus 0x00000000
+    size: 0x80000
+
+dtcm: Memory.MappedMemory @ sysbus 0x20000000
+    size: 0x80000
+
+ocram: Memory.MappedMemory @ sysbus 0x20200000
+    size: 0x80000
+
+flash: Memory.MappedMemory @ sysbus 0x60000000
+    size: 0x1000000
+
+gpt1: Miscellaneous.RT1062_GPT @ sysbus 0x401EC000
+    clocks: clocks
+    gate: 0x6C
+    field: 20
+    IRQ -> nvic@100
+
+gpt2: Miscellaneous.RT1062_GPT @ sysbus 0x401F0000
+    clocks: clocks
+    gate: 0x68
+    field: 24
+    IRQ -> nvic@101
+
+clocks: Miscellaneous.RT1062_Clocks @ sysbus 0x400FC000
+
+analog: Miscellaneous.RT1062_Analog @ sysbus 0x400D8000
+    clocks: clocks
+    IRQ -> nvic@64
+
+dcdc: Miscellaneous.RT1062_DCDC @ sysbus 0x40080000
+    clocks: clocks
+
+ocotp: Miscellaneous.RT1062_OCOTP @ sysbus 0x401F4000
+    clocks: clocks
+
+gpr: Miscellaneous.RT1062_GPR @ sysbus 0x400AC000
+    clocks: clocks
+
+pit: Miscellaneous.RT1062_PIT @ sysbus 0x40084000
+    clocks: clocks
+
+wdog1: Miscellaneous.RT1062_WDOG @ sysbus 0x400B8000
+
+wdog2: Miscellaneous.RT1062_WDOG @ sysbus 0x400D0000
+
+rtwdog: Miscellaneous.RT1062_RTWDOG @ sysbus 0x400BC000

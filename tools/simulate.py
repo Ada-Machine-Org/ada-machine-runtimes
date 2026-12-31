@@ -6,10 +6,10 @@ board, so the image is the one that goes to the board.
 
 The table [simulator] of families/<family>.toml says how to run an image:
 
-    kind      "qemu" (default), "simavr", "avr" for tools/avr_sim.py, or "rp2"
-              for tools/rp2sim
+    kind      "qemu" (default), "simavr", "avr" for tools/avr_sim.py, "rp2"
+              for tools/rp2sim, or "renode"
     binary    the program; the environment variable RTS_<KIND> replaces it
-    machine   argument of -M
+    machine   argument of -M; for Renode a file of tools/renode/, without .repl
     args      more arguments; {elf} is the image, {entry} the address where it
               starts. Default: -kernel {elf}
     icount    2 ** icount nanoseconds is the time of an instruction, default 4;
@@ -23,6 +23,19 @@ The table [simulator] of families/<family>.toml says how to run an image:
     by        a setting that chooses between simulators: for by = "Device" and
               Device = x, the keys of the table [simulator.x] count as well
 
+and only for Renode:
+
+    models    a C# file of tools/renode/ with peripherals of our own. A line
+              "MODEL ERROR" in the log means that the program did what the chip
+              does not allow; the test then fails.
+    memory_start  of a Cortex-M: an access to the 2 KB below is a fault. The
+              chip answers it with a bus error, Renode only logs it; so the
+              MPU of the simulator forbids it. That tests the fault handler,
+              not the bus of the chip.
+    commands  for the monitor, after the image has been loaded
+    final     for the monitor, at the end: command = regular expression that
+              the answer has to match; {NAME} stands for the value of a setting
+
 There may be several, as [[simulator]]: the first that knows the chip is taken,
 or the first of the kind in the environment variable RTS_SIMULATOR.
 """
@@ -35,6 +48,7 @@ import socket
 import struct
 import subprocess
 import tempfile
+import threading
 import time
 
 
@@ -175,6 +189,138 @@ def run(elf, simulator, settings, spec, timeout):
         return {'skip': 'the image has no console'}
     kind = simulator.get('kind', 'qemu')
     return globals()[f'run_{kind}'](elf, simulator, settings, spec, timeout)
+
+
+class Renode:
+    """The monitor of Renode on a socket. Time passes only in "step", so a test
+    gives the same result on a slow and on a fast computer."""
+
+    def __init__(self, port):
+        for _ in range(300):
+            try:
+                self.sock = socket.create_connection(('127.0.0.1', port), timeout=120)
+                break
+            except OSError:
+                time.sleep(0.1)
+        self.count = 0
+        self.command('')
+
+    def command(self, text):
+        self.count += 1
+        end = f'@{self.count}@'
+        self.sock.sendall(f'{text}\necho "{end}"\n'.encode())
+        data = b''
+        #  The monitor repeats what it gets; there the mark is in quotes
+        while f'\n{end}'.encode() not in data.replace(b'\r', b''):
+            part = self.sock.recv(65536)
+            if not part:
+                raise EOFError
+            data += part
+        answer = data.decode(errors='replace').replace('\r', '')
+        if 'There was an error executing' in answer:
+            raise RuntimeError(answer)
+        return answer
+
+    def step(self, seconds):
+        self.command(f'emulation RunFor "{seconds}"')
+
+    def memory(self, address, size):
+        #  "sysbus ReadBytes" once more in the echo, with other brackets
+        text = self.command(f'sysbus ReadBytes {address:#x} {size}')
+        text = text[text.index('['):text.rindex(']')]
+        return bytes(int(x, 16) for x in re.findall(r'0x([0-9A-Fa-f]{2})\b', text))
+
+    def store(self, address, data):
+        for n, x in enumerate(data):
+            self.command(f'sysbus WriteByte {address + n:#x} {x:#x}')
+
+
+LOG_LIMIT = 50_000_000
+
+
+def write_log(process, path):
+    """Writes what the simulator says, up to a limit, and then ends it: if a
+    program runs away, each access is reported, gigabytes in minutes"""
+    with open(path, 'wb') as f:
+        while part := process.stdout.read1(65536):
+            f.write(part)
+            if f.tell() > LOG_LIMIT:
+                f.write(b'\n[too much output: simulator stopped]\n')
+                process.kill()
+                break
+
+
+def forbid_below(simulator):
+    """Commands that set up the MPU for the key memory_start"""
+    if 'memory_start' not in simulator:
+        return []
+    #  Region 0 allows the first 512 MB, where some chips have a part of their RAM
+    #  and Renode expects only flash; region 1 allows the registers of the
+    #  processor, region 2 forbids the 2 KB. All else as without an MPU.
+    regions = [(0, 0x03000039), (0xE0000000, 0x13000027), (simulator['memory_start'] - 0x800, 0x10000015)]
+    values = []
+    for number, (base, attributes) in enumerate(regions):
+        values += [(0xE000ED98, number), (0xE000ED9C, base), (0xE000EDA0, attributes)]
+    values.append((0xE000ED94, 5))
+    return [f'sysbus WriteDoubleWord {address:#x} {value:#x}' for address, value in values]
+
+
+def run_renode(elf, simulator, settings, spec, timeout):
+    """timeout is in seconds of the simulated chip"""
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        port = s.getsockname()[1]
+    machine = f'{os.path.dirname(os.path.abspath(__file__))}/renode/{simulator["machine"]}.repl'
+    cmd = [os.environ.get('RTS_RENODE', 'renode'), '--plain', '--disable-gui', '--port', str(port)]
+    process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               stdin=subprocess.DEVNULL)
+    log = threading.Thread(target=write_log, args=(process, f'{elf[:-4]}.simulator.log'))
+    log.start()
+    text, over = '', None
+    try:
+        renode = Renode(port)
+        if 'models' in simulator:
+            renode.command(f'include @{os.path.dirname(machine)}/{simulator["models"]}')
+        for c in ('mach create "chip"', f'machine LoadPlatformDescription @{machine}',
+                  f'sysbus LoadELF @{elf}', *forbid_below(simulator),
+                  *simulator.get('commands', [])):
+            renode.command(c)
+        console = Console(renode.memory, symbol(elf, '_SEGGER_RTT'), store=renode.store)
+        renode.command('emulation SetAdvanceImmediately true')    # not in real time
+        if timeout > 1000:
+            renode.command('emulation SetGlobalQuantum "0.1"')    # many times faster while all sleep
+        passed, step = 0, max(0.1, timeout / 500)
+        while passed < timeout:
+            renode.step(step)
+            passed += step
+            console.poll()
+            text = console.text.decode('latin-1')
+            if over is None and re.search(spec.get('end', r'^(DONE|FAILED)'), text, re.M):
+                over = passed + spec.get('linger', 0)
+            if over is not None and passed >= over:
+                break
+        if 'DONE' not in text:
+            text += '\n[pc at the end] ' + renode.command('cpu PC').split('\n')[-3] + '\n'
+        for command, pattern in simulator.get('final', {}).items():
+            pattern = re.sub(r'\{(\w+)\}', lambda m: str(settings[m[1]]), pattern)
+            answer = renode.command(command)
+            if not re.search(pattern, answer):
+                text += f'\nFAILED {command}: {answer.strip()}\n[not {pattern}]\n'
+    except (EOFError, OSError, RuntimeError, ValueError) as e:
+        text += f'\n[the simulator stopped] {e}\n'
+    finally:
+        process.terminate()
+        try:
+            process.wait(10)
+        except subprocess.TimeoutExpired:      # Renode may be too busy to listen
+            process.kill()
+            process.wait()
+        log.join()
+    with open(f'{elf[:-4]}.simulator.log', errors='replace') as f:
+        errors = [x.strip() for x in f if 'MODEL ERROR' in x]
+    if errors:
+        text += '\nFAILED\n' + '\n'.join(errors[:20]) + '\n'
+    return {'console': text.replace('\r', ''), 'simulator': f'Renode {simulator["machine"]}'}
 
 
 def run_qemu(elf, simulator, settings, spec, timeout):

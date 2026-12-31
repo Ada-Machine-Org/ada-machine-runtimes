@@ -1,0 +1,131 @@
+#  Teensy 4.0, 4.1 and MicroMod: i.MX RT1062, a Cortex-M7 without flash of its
+#  own. It starts from a serial flash chip on the board, and code and data are
+#  meant to be in tightly coupled memory.
+
+name = "teensy4"
+title = "Teensy 4"
+description = "Teensy 4.0, 4.1 and Teensy MicroMod (NXP i.MX RT1062)"
+arch = "thumbv7em_dp"
+profiles = ["light", "light_tasking", "embedded"]
+
+[sources]
+support = ["src"]
+core = ["src"]
+[sources.tasking]
+support = ["tasking"]
+core = ["tasking"]
+kernel = "timer32"
+
+[crates]
+core = "rts_core_cortexm"
+support = "rts_support_teensy4"
+
+[asm.defines]
+RTS_IRQ_COUNT = "158"
+
+[linker.script]
+from = "Code_Memory"
+table = { flash = "teensy4-flash.ld", itcm = "teensy4-itcm.ld", ocram = "teensy4-ocram.ld" }
+
+[priorities]
+interrupt_levels = 15      #  four priority bits; level 0 belongs to the kernel
+task_at_interrupt_priority = false
+
+[defaults]
+Main_Stack_Size = { light = 8192, light_tasking = 8192, embedded = 8192 }
+Default_Task_Stack_Size = { light_tasking = 4096, embedded = 8192 }
+
+[variables.Device]
+type = "Enum"
+values = ["teensy40", "teensy41", "teensy_micromod"]
+default = "teensy41"
+help = "The board. It decides the size of the flash."
+
+[variables.CPU_MHz]
+type = "Integer"
+first = 84
+last = 600
+default = 600
+help = "Clock of the processor. Up to 528 MHz the chip runs at the lower core voltage and stays cooler."
+
+[variables.Code_Memory]
+type = "Enum"
+values = ["flash", "itcm", "ocram"]
+default = "flash"
+help = "Where the program runs: in the flash through the cache, or copied at start into the ITCM (no wait states, always the same time) or the OCRAM."
+
+[variables.ITCM_KB]
+type = "Integer"
+first = 32
+last = 480
+default = 64
+help = "Part of the 512 KB of tightly coupled memory for code, a multiple of 32; the rest is main memory."
+
+[variables.OCRAM_Cached]
+type = "Boolean"
+default = true
+help = "false: the 512 KB of OCRAM (section .ocram) are not cached, so DMA needs no cache maintenance there."
+
+[variables.Alarm_Timer]
+type = "Enum"
+values = ["gpt1", "gpt2"]
+default = "gpt1"
+profiles = ["light", "light_tasking", "embedded"]
+help = "The timer behind Ada.Real_Time; the application can use the other one."
+
+[variables.Temperature_Limit]
+type = "Integer"
+first = 0
+last = 95
+default = 90
+help = "Degrees Celsius in the chip at which the program stops as after a fault; 0 = do not watch."
+
+[defsyms.__itcm_size]
+variable = "ITCM_KB"
+unit = "K"
+
+[defsyms.__flash_chip_size]
+from = "Device"
+table = { teensy40 = "2048K", teensy41 = "8192K", teensy_micromod = "16384K" }
+
+#  The end of the chip holds the program that the button brings back after 15 s
+[defsyms.__flash_usable_size]
+from = "Device"
+table = { teensy40 = "1984K", teensy41 = "7936K", teensy_micromod = "16128K" }
+
+[simulator]
+kind = "renode"
+machine = "teensy4"
+models = "imxrt1062.cs"
+#  The boot ROM takes the vector table from the IVT
+commands = ["cpu VectorTableOffset `sysbus ReadDoubleWord 0x60001004`"]
+[simulator.final]
+"clocks Summary" = "core {CPU_MHz} MHz, .* timers from the crystal, WFI mode 0"
+"wdog1 Stopped" = "True"
+"wdog2 Stopped" = "True"
+"rtwdog Stopped" = "True"
+"pit Stopped" = "True"
+
+#  What tools/test_all.py builds
+[[variants]]
+Device = "teensy41"
+
+[[variants]]
+Device = "teensy40"
+Code_Memory = "itcm"
+CPU_MHz = 528
+OCRAM_Cached = false
+without = ["allocation", "containers", "contracts_numerics", "contracts_numerics_embedded",
+           "contracts_strings_embedded", "library"]
+
+[[variants]]
+Device = "teensy_micromod"
+Code_Memory = "ocram"
+ITCM_KB = 160
+Alarm_Timer = "gpt2"
+CPU_MHz = 396
+
+#  A divider of 3: the only change of ARM_PODF after the boot ROM
+[[variants]]
+Device = "teensy41"
+CPU_MHz = 300

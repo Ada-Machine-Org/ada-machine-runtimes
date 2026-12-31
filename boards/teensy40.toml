@@ -1,0 +1,30 @@
+title = "Teensy 4.0"
+family = "teensy4"
+profiles = ["light", "light_tasking", "embedded"]
+note = "The orange LED, pin 13."
+flash = '''
+With the program `teensy_loader_cli` of PJRC: start it, then press the button on the board.
+
+```bash
+teensy_loader_cli --mcu=TEENSY40 -w -v light_tasking-tasking.hex
+```
+
+Or open the image in the Teensy Loader and press the button. The board restarts by itself.
+'''
+
+[settings]
+Device = "teensy40"
+
+#  Pin 13 is GPIO_B0_03, here on GPIO2
+[led]
+init = [[0x400FC068, 0xC0000000, 0xC0000000],
+        [0x400AC06C, 0x00000008, 0x00000000],
+        [0x401F8148, 0xFFFFFFFF, 0x00000005],
+        [0x401BC004, 0x00000008, 0x00000008]]
+on = [0x401BC084, 0xFFFFFFFF, 0x00000008]
+off = [0x401BC088, 0xFFFFFFFF, 0x00000008]
+turns = 6_000_000
+
+[image]
+format = "hex"
+teensy = "teensy40"

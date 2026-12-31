@@ -2,7 +2,7 @@
 
 The Ada runtimes of [Ada Machine](https://github.com/Ada-Machine-Org/ada-machine), for [gnat-llvm](https://github.com/Ada-Machine-Org/gnat-llvm). That compiler comes without a runtime for any target, so everything a program needs is here: the Ada library, the tasking kernel, the compiler's support routines, start-up code and linker scripts. [docs/STATUS.md](docs/STATUS.md) says for each runtime what has been tested, and where; [docs/PROFILES.md](docs/PROFILES.md) what each profile has to do; [docs/PROVING.md](docs/PROVING.md) what GNATprove can prove about a program that uses them. Boards, settings and flashing: [docs/chips/](docs/chips/).
 
-The runtimes move here from the branch `rts` of ada-machine, one chip family after the other. Here so far: all ATmega and ATtiny, RP2040 and RP2350, STM32F401, F405, F407, F411 and F446. The others are still [there](https://github.com/Ada-Machine-Org/ada-machine/tree/rts/runtimes), and so is the history of all files.
+The runtimes move here from the branch `rts` of ada-machine, one chip family after the other. Here so far: all ATmega and ATtiny, RP2040 and RP2350, STM32F401, F405, F407, F411 and F446, Teensy LC, 3.2, 3.5, 3.6 and 4. The others are still [there](https://github.com/Ada-Machine-Org/ada-machine/tree/rts/runtimes), and so is the history of all files.
 
 ## Using one
 
@@ -87,6 +87,7 @@ Only a leaf is compiled; the others are sources. A unit is taken from the first 
 | `tools/avr_sim.py --device DEVICE ELF` | runs a program in our own simulator of the AVR chips |
 | `tools/gen_avr_devices.py [--check]` | writes the files for each AVR chip from `rts_support_avr/devices.json` |
 | `tools/uf2.py ELF` | writes a program as UF2, for the boot loader of RP2040 and RP2350 |
+| `tools/teensy_hex.py IMAGE` | checks a program for a Teensy board and makes the file for its loader |
 | `tools/gen_boot2.py [--check]` | writes the second boot stages of the RP2040 |
 | `tools/gen_irq_names.py` | writes `Ada.Interrupts.Names` from the device headers of the vendor |
 | `tools/prove.py` | runs GNATprove on the units of `proof/projects.toml`, and on the small applications in `proof_clients/`; `proof/unproved.txt` lists the checks that are still open |
