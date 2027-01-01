@@ -63,6 +63,7 @@ def main():
         if os.environ.get('RTS_COMPILER') == 'gcc' and family['arch'] not in gen_leaves.GCC:
             print(f'{name}: not for GCC')
             continue
+        known = gen_leaves.variables(family)
         for profile in family['profiles']:
             leaf = f'{profile}_{name}'
             variants = [(v, False) for v in family.get('variants', [{}])]
@@ -70,7 +71,7 @@ def main():
                 if variant.get('profile', profile) != profile:
                     continue
                 settings = [f'{k}={v}' for k, v in variant.items()
-                            if k in rts_variables(leaf)]
+                            if k in known and profile in known[k]['profiles']]
                 label = ' '.join(settings + ['checked'] * checked) or 'defaults'
                 code, text = call(f'{HERE}/rts.py', 'lib', leaf, *settings, '-j', args.jobs,
                                   checked=checked)
@@ -78,7 +79,7 @@ def main():
                                + ['checked'] * checked
                                + [os.environ[x] for x in ('RTS_COMPILER',) if x in os.environ])
                 if not code:
-                    code, text = call(f'{HERE}/check_closure.py', f'{rts.OUT}/{tag}/runtime/adalib')
+                    code, text = call(f'{HERE}/check_closure.py', rts.adalib(f'{rts.OUT}/{tag}/runtime', leaf))
                 result = {'runtime': 'FAIL' if code else 'ok'}
                 if code:
                     bad += 1
@@ -119,7 +120,7 @@ def main():
                 bad += 1
                 print(f'--- {leaf} {" ".join(settings)}: no "{entry["message"]}"\n{text}')
     head = ['runtime'] + tests
-    table = ['| Crate | Settings | ' + ' | '.join(head) + ' |', '|---' * (len(head) + 2) + '|']
+    table = ['| Runtime | Settings | ' + ' | '.join(head) + ' |', '|---' * (len(head) + 2) + '|']
     table += [f'| {leaf} | {label} | ' + ' | '.join(r.get(h, '') for h in head) + ' |'
               for leaf, label, r in rows]
     print('\n'.join(table))
@@ -127,10 +128,6 @@ def main():
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
             f.write('\n'.join(table) + '\n')
     sys.exit(1 if bad else 0)
-
-
-def rts_variables(leaf):
-    return gen_leaves.load(f'leaves/{leaf}/alire.toml')['configuration']['variables']
 
 
 if __name__ == '__main__':

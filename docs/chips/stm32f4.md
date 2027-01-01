@@ -1,14 +1,14 @@
 # STM32F401, F405, F407, F411 and F446
 
-There is one crate for each profile. It works for all of these chips. Choose the chip with the setting `Device`.
+The crate is `stm32f4_rts`. It works for all of these chips. Choose the chip with the setting `Device`.
 
-| Runtime | Tasking | Exceptions |
+| Profile | Tasking | Exceptions |
 |---|---|---|
-| `light_stm32f4` | no | you can handle them only in the subprogram that raises them |
-| `light_tasking_stm32f4` | Jorvik | the same |
-| `embedded_stm32f4` | Jorvik | you can also handle them in a caller. It also has controlled types and a heap: see [embedded.md](../embedded.md) |
+| `light` | no | you can handle them only in the subprogram that raises them |
+| `light_tasking` | Jorvik | the same |
+| `embedded` | Jorvik | you can also handle them in a caller. It also has controlled types and a heap: see [embedded.md](../embedded.md) |
 
-None of them has run on a board yet: see [STATUS.md](../STATUS.md).
+No profile has run on a board yet: see [STATUS.md](../STATUS.md).
 
 ## Settings for a board
 
@@ -37,8 +37,8 @@ For example, for a Black Pill F411CE:
 
 ```toml
 [configuration.values]
-embedded_stm32f4.Device = "stm32f411"
-embedded_stm32f4.HSE_Hz = 25_000_000
+stm32f4_rts.Device = "stm32f411"
+stm32f4_rts.HSE_Hz = 25_000_000
 ```
 
 If the crystal does not start, the chip uses its own oscillator. The speed is the same, but less exact. `System.Clock_Status` tells you if this happened. Its value `Failed` means that the PLL did not start: the chip runs at 16 MHz, and all times are wrong.

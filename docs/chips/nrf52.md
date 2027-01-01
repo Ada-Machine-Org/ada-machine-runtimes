@@ -1,14 +1,14 @@
 # nRF52832, nRF52833 and nRF52840
 
-There is one crate for each profile. It works for all three chips. Choose the chip with the setting `Device`.
+The crate is `nrf52_rts`. It works for all three chips. Choose the chip with the setting `Device`.
 
-| Runtime | Tasking | Exceptions |
+| Profile | Tasking | Exceptions |
 |---|---|---|
-| `light_nrf52` | no | you can handle them only in the subprogram that raises them |
-| `light_tasking_nrf52` | Jorvik | the same |
-| `embedded_nrf52` | Jorvik | you can also handle them in a caller. It also has controlled types and a heap: see [embedded.md](../embedded.md) |
+| `light` | no | you can handle them only in the subprogram that raises them |
+| `light_tasking` | Jorvik | the same |
+| `embedded` | Jorvik | you can also handle them in a caller. It also has controlled types and a heap: see [embedded.md](../embedded.md) |
 
-None of them has run on a board yet: see [STATUS.md](../STATUS.md).
+No profile has run on a board yet: see [STATUS.md](../STATUS.md).
 
 ## Settings for a board
 

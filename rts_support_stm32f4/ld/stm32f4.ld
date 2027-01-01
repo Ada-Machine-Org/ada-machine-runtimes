@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
  *
- * STM32F401, F405, F407, F411, F446: sizes come from the leaf (--defsym).
+ * STM32F401, F405, F407, F411, F446: sizes come from the runtime crate (--defsym).
  * The 64 KB of core-coupled memory of the F405 and F407 are not reachable by
  * DMA, so nothing goes there by itself: use the section .ccm.
  */

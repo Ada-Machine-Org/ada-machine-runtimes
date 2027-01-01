@@ -4,7 +4,7 @@
 #  interrupts, the stack limits.
 
 name = "test_armv8m"
-title = "TEST ONLY: simulated Cortex-M33 board"
+title = "TEST ONLY: simulated Cortex-M33"
 description = "a simulated Cortex-M33 board, for the tests of this repository only"
 arch = "thumbv8m_sp"
 profiles = ["light", "light_tasking", "embedded"]

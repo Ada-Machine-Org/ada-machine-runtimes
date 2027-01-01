@@ -1,6 +1,6 @@
 # What each runtime has to do
 
-This page says what you can expect from a runtime of each profile: `light`, `light_tasking` and `embedded`. Where processors differ, the page says so. The column *Test* names the programs in [`tests/`](../tests/) that check this; "—" means that no test checks it yet.
+This page says what you can expect from a runtime with each profile: `light`, `light_tasking` and `embedded`. Your project chooses the profile with [`RTS_PROFILE`](../README.md#use-a-runtime). Where processors differ, the page says so. The column *Test* names the programs in [`tests/`](../tests/) that check this; "—" means that no test checks it yet.
 
 Two terms are used often:
 
@@ -161,7 +161,7 @@ These profiles use `pragma Profile (Jorvik)`, a set of rules from the Ada standa
 
 In `light`, an interrupt handler is a procedure without parameters. Its name is one that the core knows: `__irq<number>_handler` on Cortex-M.
 
-A setting that is not implemented does not compile. For example, a clock that the chip cannot make is a `Compile_Time_Error`. The entries `[[refused]]` in `families/` are such settings. CI checks that they do not compile.
+A setting that is not implemented does not compile. For example, a clock that the chip cannot make is a `Compile_Time_Error`, and so is a setting that the profile does not have. The entries `[[refused]]` in `families/` are such settings. CI checks that they do not compile.
 
 ## Not measured yet
 

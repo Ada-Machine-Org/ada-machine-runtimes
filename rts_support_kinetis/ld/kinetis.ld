@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
  *
- * Teensy LC, 3.1, 3.2, 3.5, 3.6: sizes come from the leaf (--defsym). The
+ * Teensy LC, 3.1, 3.2, 3.5, 3.6: sizes come from the runtime crate (--defsym). The
  * lower part of the RAM is on the code bus, the rest starts at 0x20000000; a
  * misaligned access must not cross that address, and the compiler makes none.
  */

@@ -108,3 +108,12 @@ message = "XOSC_Hz must be a whole number of MHz"
 Max_CPUs = 2
 profile = "light_tasking"
 message = "uses one core only"
+
+[[refused]]
+Max_CPUs = 1
+profile = "light"
+message = "rp2040_rts.Max_CPUs: not with RTS_PROFILE = light"
+
+[[refused]]
+Main_Stack_Size = 63
+message = "rp2040_rts.Main_Stack_Size: at least 64"

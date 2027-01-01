@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
  *
- * Memory of the i.MX RT1062 on a Teensy. Sizes come from the leaf (--defsym).
+ * Memory of the i.MX RT1062 on a Teensy. Sizes come from the runtime crate (--defsym).
  *
  * The 512 KB of the FlexRAM are divided into ITCM (code) and DTCM (data) in
  * banks of 32 KB; boot.S tells the hardware. The first 32 bytes of the ITCM

@@ -4,6 +4,8 @@ depends on is in the library too, and nothing undefined is left but the symbols
 that applications supply.
 
     check_closure.py ADALIB
+
+ADALIB is the directory rts/<profile>-<compiler>/adalib of a runtime crate.
 """
 import collections
 import glob
@@ -19,30 +21,31 @@ import gen_leaves  # noqa: E402
 ALLOWED = re.compile(r'^(main|__\w*(start|end|load|size|reserve)|_end|__data_load|'
                      r'__vectors|__gnat_ada_main_program_name|adainit|adafinal)$')
 
-lib = sys.argv[1]
+lib = os.path.abspath(sys.argv[1])
+crate = lib.rsplit('/rts/', 1)[0]
+profile, compiler = lib.split('/')[-2].split('-')
+with open(f'{crate}/alire.toml', encoding='utf-8') as f:
+    family = gen_leaves.load('families/%s.toml' % re.search(r'^#  families/(\w+)\.toml', f.read(), re.M)[1])
 
 
 def linker_symbols():
     """What the linker scripts of the runtime define, and its --defsym"""
-    options = open(f'{lib}/../target_options.gpr').read()
-    names = set(re.findall(r'--defsym=([\w$]+)', options))
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    for crate, folder in re.findall(r'(\w+)\.Dir & "(ld[^"]*)"', options):
-        for script in glob.glob(f'{root}/{crate.lower()}/{folder}/*.ld'):
+    names = set(re.findall(r'--defsym=([\w$]+)', open(f'{crate}/target_options.gpr').read()))
+    folders = gen_leaves.Leaf(family, profile).ld_dirs()
+    for c, folder in folders + [(c, f'ld/{compiler}') for c, folder in folders if folder == 'ld']:
+        for script in glob.glob(f'{gen_leaves.ROOT}/{c}/{folder}/*.ld'):
             names |= set(re.findall(r'^\s*(?:PROVIDE\()?([\w$]+)\s*=', open(script).read(), re.M))
     return names
 
 
 def compiler_libraries():
     """With GCC, its libraries have the support routines. GNAT-LLVM has none."""
-    if os.environ.get('RTS_COMPILER') != 'gcc':
+    if compiler != 'gcc':
         return []
-    text = open(f'{lib}/../alire.toml').read()
-    family = gen_leaves.load('families/%s.toml' % re.search(r'^#  families/(\w+)\.toml', text, re.M)[1])
     gcc = gen_leaves.GCC[family['arch']]
     cmd = [f'{gcc["target"]}-gcc', *gcc['switches']]
     if 'mcu' in family:
-        config = open(glob.glob(f'{lib}/../gnat_config/*.gpr')[0]).read()
+        config = open(glob.glob(f'{crate}/gnat_config/*.gpr')[0]).read()
         cmd.append(gcc['device'] + re.search(rf'^ *{family["mcu"]} .*:= "(.*)";', config, re.M)[1])
     names = [f'lib{x[2:]}.a' for x in gcc.get('libs', ['-lgcc'])]
     return [subprocess.run([*cmd, f'-print-file-name={n}'], capture_output=True, text=True,

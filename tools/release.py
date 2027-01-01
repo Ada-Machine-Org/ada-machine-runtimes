@@ -95,8 +95,8 @@ def crates():
     found, todo = {}, []
     for family in gen_leaves.family_names():
         if not family.startswith('test_'):
-            for profile in gen_leaves.load(f'families/{family}.toml')['profiles']:
-                todo.append((f'{profile}_{family}', f'leaves/{profile}_{family}'))
+            name = gen_leaves.crate_name(family)
+            todo.append((name, f'leaves/{name}'))
     for name, directory in todo:                # It grows
         if name in found:
             continue
@@ -124,7 +124,7 @@ def main():
     if git('status', '--porcelain'):
         sys.exit('commit the changes first: a release has only what is committed')
 
-    sums, families = [], set()
+    sums, families = [], 0
     for name, (directory, manifest) in crates().items():
         about = tomllib.loads(manifest)
         if (about['name'], about['version']) != (name, VERSION):
@@ -148,16 +148,14 @@ hashes = [
 "sha512:{hashlib.sha512(data).hexdigest()}",
 ]
 ''')
-        if directory != name:
-            family = gen_leaves.load(f'{directory}/alire.toml')['tags'][-1]
-            families.add(family)
+        families += directory != name
     with open(f'{args.out}/SHA256SUMS', 'w', encoding='utf-8') as f:
         f.writelines(sorted(sums, key=lambda s: s.split()[1]))
     svd = gen_leaves.load('tools/svd.toml')['version']
     llvm, gcc = (gen_leaves.COMPILERS[c]['crate_version'] for c in ('llvm', 'gcc'))
     with open(f'{args.out}/NOTES.md', 'w', encoding='utf-8') as f:
         f.write('\n'.join([
-            f'Ada runtimes for {len(families)} families of chips, as Alire crates of version {VERSION}.', '',
+            f'Ada runtimes for {families} families of chips, as Alire crates of version {VERSION}.', '',
             f'- Compiler: `gnat_llvm` {llvm}, or for most chips GNAT with GCC {gcc}',
             '- Registers: from the SVDs of [ada-machine-svd]'
             f'(https://github.com/Ada-Machine-Org/ada-machine-svd/releases/tag/{svd}) {svd}',

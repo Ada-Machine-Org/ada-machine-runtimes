@@ -1,13 +1,13 @@
 # ATmega and ATtiny
 
-Two runtimes support all chips. The setting `Device` names the chip, for example `atmega328p`.
+The crate is `avr_rts`, with the profiles `light` and `light_tasking`. The setting `Device` names the chip, for example `atmega328p`.
 
-| Runtime | Chips | Tasks |
+| Profile | Chips | Tasks |
 |---|---|---|
-| `light_avr` | 203 ATmega and ATtiny. The smallest is the ATtiny4, with 512 bytes of flash and 32 bytes of RAM | no |
-| `light_tasking_avr` | the 40 ATmega with at least 4 KB of RAM and a 16-bit timer: ATmega64, 128, 640 to 649, 1280, 1281, 1284, 2560, 2561, 6450, 6490, 3208, 3209, 4808, 4809 and their variants, except the ATmega103, 64HVE and 64HVE2 | yes, with the rules of the Jorvik profile |
+| `light` | 203 ATmega and ATtiny. The smallest is the ATtiny4, with 512 bytes of flash and 32 bytes of RAM | no |
+| `light_tasking` | the 40 ATmega with at least 4 KB of RAM and a 16-bit timer: ATmega64, 128, 640 to 649, 1280, 1281, 1284, 2560, 2561, 6450, 6490, 3208, 3209, 4808, 4809 and their variants, except the ATmega103, 64HVE and 64HVE2 | yes, with the rules of the Jorvik profile |
 
-`light_avr` has passed the tests on an Arduino Uno (ATmega328P). No other chip has run them yet: see [STATUS.md](../STATUS.md#on-boards).
+`light` has passed the tests on an Arduino Uno (ATmega328P). No other chip has run them yet: see [STATUS.md](../STATUS.md#on-boards).
 
 There is no runtime for these chips:
 
@@ -16,13 +16,15 @@ There is no runtime for these chips:
 
 ## Settings for a board
 
-| Board | Settings |
-|---|---|
-| Arduino Uno, Nano, Pro Mini 16 MHz | `light_avr.Device = "atmega328p"` |
-| Arduino Leonardo, Micro, SparkFun Pro Micro | `light_avr.Device = "atmega32u4"` |
-| Arduino Mega 2560 | `light_tasking_avr.Device = "atmega2560"` |
-| Arduino Nano Every | `light_tasking_avr.Device = "atmega4809"`, `CPU_Hz = 16_000_000` |
-| ATtiny85 boards | `light_avr.Device = "attiny85"` |
+`Device` has no default: every project has to set it.
+
+| Board | Settings | Profiles |
+|---|---|---|
+| Arduino Uno, Nano, Pro Mini 16 MHz | `Device = "atmega328p"` | `light` |
+| Arduino Leonardo, Micro, SparkFun Pro Micro | `Device = "atmega32u4"` | `light` |
+| Arduino Mega 2560 | `Device = "atmega2560"` | `light`, `light_tasking` |
+| Arduino Nano Every | `Device = "atmega4809"`; with `light_tasking` also `CPU_Hz = 16_000_000` | `light`, `light_tasking` |
+| ATtiny85 boards | `Device = "attiny85"` | `light` |
 
 If you change `Device`, make a clean build. The object files of the old chip do not fit the new one.
 
@@ -30,12 +32,12 @@ If you change `Device`, make a clean build. The object files of the old chip do 
 
 Fuses are settings in the chip itself. You change them with a programmer (the device that writes to the chip), not from your program.
 
-**`light_tasking_avr`** has the setting `CPU_Hz`, the clock of the processor:
+**`light_tasking`** has the setting `CPU_Hz`, the clock of the processor:
 
 - On most chips the fuses choose the clock. Set `CPU_Hz` to the same value.
 - On ATmega3208 to 4809 the kernel sets the clock divider itself. But the fuse `OSCCFG` still chooses between 16 and 20 MHz. The fuses of an Arduino choose 16 MHz, a new chip has 20 MHz. If `CPU_Hz` does not match the fuse, the program stops at the start with `Program_Error`.
 
-**`light_avr`** has no `CPU_Hz` and does not change the clock. These are the clocks of a new chip, until the fuses or your program change them:
+**`light`** has no `CPU_Hz` and does not change the clock. These are the clocks of a new chip, until the fuses or your program change them:
 
 - ATmega328P and ATtiny85: 1 MHz
 - tinyAVR-0/1/2 (for example ATtiny1616) and megaAVR-0 (ATmega808 to 4809): one sixth of the frequency of the oscillator

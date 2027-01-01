@@ -2,13 +2,15 @@
 
 The NXP i.MX RT1062 has a Cortex-M7 core with 600 MHz and a double-precision FPU. It has no flash of its own, so the runtimes depend on the flash of the board. They are for the boards Teensy 4.0, 4.1 and MicroMod of PJRC.
 
-| Runtime | Tasking |
-|---|---|
-| `light_imxrt1062` | no |
-| `light_tasking_imxrt1062` | Jorvik |
-| `embedded_imxrt1062` | Jorvik, with exceptions handled in a caller, controlled types and a heap |
+The crate is `imxrt1062_rts`.
 
-None of them has run on a board yet: see [STATUS.md](../STATUS.md).
+| Profile | Tasking |
+|---|---|
+| `light` | no |
+| `light_tasking` | Jorvik |
+| `embedded` | Jorvik, with exceptions handled in a caller, controlled types and a heap |
+
+No profile has run on a board yet: see [STATUS.md](../STATUS.md).
 
 ## Settings
 

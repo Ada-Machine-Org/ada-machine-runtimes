@@ -2,18 +2,14 @@
 
 These runtimes do not use ESP-IDF, FreeRTOS or the second-stage boot loader of Espressif. The boot loader in the ROM of the chip starts our own start-up code. There is no radio (WiFi, Bluetooth), because Espressif gives it out only as a binary library for ESP-IDF.
 
-| Runtime | Chip | Tasks |
+| Crate | Chip | Profiles |
 |---|---|---|
-| `light_esp32` | ESP32 (WROOM, WROVER, PICO, all revisions) | no |
-| `light_tasking_esp32` | ESP32 | yes, with the rules of the Jorvik profile |
-| `embedded_esp32` | ESP32 | yes, with the rules of the Jorvik profile. Also [exceptions and a heap](../embedded.md) |
-| `light_esp32s3` | ESP32-S3 | no |
-| `light_tasking_esp32s3` | ESP32-S3 | yes, with the rules of the Jorvik profile |
-| `embedded_esp32s3` | ESP32-S3 | yes, with the rules of the Jorvik profile. Also exceptions and a heap |
+| `esp32_rts` | ESP32 (WROOM, WROVER, PICO, all revisions) | `light`, `light_tasking`, [`embedded`](../embedded.md) |
+| `esp32s3_rts` | ESP32-S3 | `light`, `light_tasking`, [`embedded`](../embedded.md) |
 
 They do not work on the ESP32-S2 or on the chips with a RISC-V processor (C3, C6, H2, P4).
 
-The runtimes for the ESP32 have passed the tests on an ESP32-CAM. The runtimes for the ESP32-S3 have not run on a board yet. See [STATUS.md](../STATUS.md#on-boards).
+All profiles of `esp32_rts` have passed the tests on an ESP32-CAM. `esp32s3_rts` has not run on a board yet. See [STATUS.md](../STATUS.md#on-boards).
 
 ## Settings for a board
 
@@ -30,8 +26,8 @@ With a wrong `XTAL_MHz` the program runs, but too fast or too slow. The clock ma
 
 Examples:
 
-- a module N8: `light_tasking_esp32s3.Flash_MB = 8`
-- an ESP32 board with a crystal of 26 MHz: `light_esp32.XTAL_MHz = 26`
+- a module N8: `esp32s3_rts.Flash_MB = 8`
+- an ESP32 board with a crystal of 26 MHz: `esp32_rts.XTAL_MHz = 26`
 
 ## Writing it to the board
 

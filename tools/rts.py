@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Builds a runtime with a test program, and runs it in a simulator.
 
-    rts.py build LEAF TEST [NAME=VALUE...]    writes OUT/LEAF/TEST/<test>.elf
-    rts.py run   LEAF TEST [NAME=VALUE...]    builds it, runs it, checks it
-    rts.py lib   LEAF [NAME=VALUE...]         only the runtime
+    rts.py build RUNTIME TEST [NAME=VALUE...]    writes OUT/RUNTIME/TEST/<test>.elf
+    rts.py run   RUNTIME TEST [NAME=VALUE...]    builds it, runs it, checks it
+    rts.py lib   RUNTIME [NAME=VALUE...]         only the runtime library
 
 NAME=VALUE sets a configuration variable of the crate, as [configuration.values]
-does in the alire.toml of an application. LEAF is a directory of leaves/, TEST
-one of tests/. The tool does what Alire does before a build (it writes
-gnat_config/ and ada_source_path), but in a copy of the crate, so that the
-checkout stays clean and several builds can run at the same time.
+does in the alire.toml of an application. RUNTIME is <profile>_<family>, for
+example light_tasking_rp2040: the crate leaves/rp2040_rts with this profile. TEST
+is one of tests/. The tool does what Alire does before a build (it writes
+gnat_config/ and the runtime directories), but in a copy of the crate, so that
+the checkout stays clean and several builds can run at the same time.
 
 The compiler and gprbuild are taken from PATH. RTS_COMPILER=gcc in the
 environment builds with GNAT with GCC (arm-eabi-gcc, avr-gcc, riscv64-elf-gcc)
@@ -25,15 +26,12 @@ import tomllib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import gen_leaves  # noqa: E402
 import simulate  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 COMPILER = os.environ.get('RTS_COMPILER', 'llvm')
 OUT = os.environ.get('RTS_OUT', os.path.join(ROOT, 'out'))
-
-
-def ada_name(name):
-    return '_'.join(p[:1].upper() + p[1:].lower() for p in name.split('_'))
 
 
 def write(path, text):
@@ -52,6 +50,8 @@ def config(manifest, settings):
         value = settings.pop(name, None)
         kind = v['type']
         if value is None:
+            if 'default' not in v:
+                sys.exit(f'{name} has no default')
             value = v['default']
         elif kind == 'Integer':
             value = int(value.replace('_', ''))
@@ -67,9 +67,21 @@ def config(manifest, settings):
     return out
 
 
+def examples(leaf):
+    """Values for the variables without a default"""
+    profile, family = gen_leaves.split_name(leaf)
+    found = gen_leaves.variables(gen_leaves.load(f'families/{family}.toml'))
+    return {n: str(v['example'][profile]) for n, v in found.items() if profile in v['example']}
+
+
+def adalib(work, leaf):
+    """Where the libraries of a runtime are"""
+    return f'{work}/rts/{gen_leaves.split_name(leaf)[0]}-{COMPILER}/adalib'
+
+
 def write_config(crate, version, variables, where):
     """The two files that Alire generates from the variables."""
-    cfg = ada_name(crate) + '_Config'
+    cfg = gen_leaves.ada_name(crate) + '_Config'
     ads = f'''pragma Restrictions (No_Elaboration_Code);
 pragma Style_Checks (Off);
 
@@ -106,21 +118,23 @@ package {cfg} is
 
 
 def prepare(leaf, settings, work):
-    """A copy of the crate, ready to be built."""
-    source = f'{ROOT}/leaves/{leaf}'
-    if not os.path.isdir(source):
+    """A copy of the crate, ready to be built with this profile."""
+    profile, family = gen_leaves.split_name(leaf)
+    crate = gen_leaves.crate_name(family)
+    source = f'{ROOT}/leaves/{crate}'
+    if not os.path.isdir(f'{source}/{profile}'):
         sys.exit(f'no runtime {leaf}')
     with open(f'{source}/alire.toml', 'rb') as f:
         manifest = tomllib.load(f)
     for folder, _, files in os.walk(source):
         sub = os.path.relpath(folder, source)
-        if sub.split(os.sep)[0] in ('obj', 'adalib', 'gnat_config'):
+        if sub.split(os.sep)[0] in gen_leaves.WRITTEN:
             continue
         for name in files:
             write(os.path.join(work, sub, name), open(os.path.join(folder, name)).read())
-    variables = config(manifest, settings)
-    write_config(leaf, manifest['version'], variables, f'{work}/gnat_config')
-    env = dict(os.environ, RTS_ROOT=ROOT)
+    variables = config(manifest, {**examples(leaf), **settings})
+    write_config(crate, manifest['version'], variables, f'{work}/gnat_config')
+    env = dict(os.environ, RTS_ROOT=ROOT, RTS_PROFILE=profile)
     paths = set()
     for pin in manifest['pins']:
         for name, p in pin.items():
@@ -128,13 +142,13 @@ def prepare(leaf, settings, work):
             paths.add(f'{ROOT}/{name}')
     subprocess.run(['sh', 'gen-ada-source-path.sh', 'pre-build'], cwd=work, env=env, check=True)
     env['GPR_PROJECT_PATH'] = ':'.join([work] + sorted(paths))
-    os.makedirs(f'{work}/adalib', exist_ok=True)
     return env, variables
 
 
 APP = '''--  Written by tools/rts.py
 with "runtime_build.gpr";
-{withs}with "target_options.gpr";
+with "ravenscar_build.gpr";
+with "target_options.gpr";
 project Test_App is
    for Languages use ({langs});
    for Target use Target_Options.Target_Name;
@@ -225,8 +239,7 @@ def main():
     work = f'{OUT}/{tag}/runtime'
     env, variables = prepare(args.leaf, settings, work)
     if args.command == 'lib':
-        main_project = 'ravenscar_build' if os.path.exists(f'{work}/ravenscar_build.gpr') else 'runtime_build'
-        gprbuild(f'{work}/{main_project}.gpr', env, args.jobs, args.verbose)
+        gprbuild(f'{work}/ravenscar_build.gpr', env, args.jobs, args.verbose)
         return
     if len(words) != 1:
         sys.exit('one test, please')
@@ -235,10 +248,9 @@ def main():
     with open(f'{folder}/test.toml', 'rb') as f:
         spec = tomllib.load(f)
     app = f'{OUT}/{tag}/{test}'
-    tasking = os.path.exists(f'{work}/ravenscar_build.gpr')
-    family = re.sub('^(light_tasking|light|embedded)_', '', args.leaf)
-    profile = args.leaf[:-len(family) - 1]
-    if profile not in spec.get('profiles', ['light', 'light_tasking', 'embedded']):
+    profile, family = gen_leaves.split_name(args.leaf)
+    tasking = profile != 'light'
+    if profile not in spec.get('profiles', gen_leaves.PROFILES):
         sys.exit(f'{test} is not for the profile {profile}')
     if family not in spec.get('families', [family]):
         sys.exit(f'{test} is not for the family {family}')
@@ -258,7 +270,6 @@ def main():
     if args.extra:
         dirs.append(args.extra)
     write(f'{app}/test_app.gpr', APP.format(
-        withs='with "ravenscar_build.gpr";\n' if tasking else '',
         dirs=', '.join(f'"{d}"' for d in dirs), main=spec['main'],
         opt='", "'.join(spec.get(f'optimize_{COMPILER}', {}).get(
             family, spec.get('optimize', '-O2')).split()),
@@ -269,7 +280,7 @@ def main():
     if os.path.exists(elf):
         os.remove(elf)          # gprbuild does not see a change of a linker script
     gprbuild(f'{app}/test_app.gpr', env, args.jobs, args.verbose)
-    check_hooks(elf, f'{work}/adalib')
+    check_hooks(elf, adalib(work, args.leaf))
     if args.command == 'build':
         print(elf)
         return

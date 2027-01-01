@@ -16,7 +16,7 @@ alr exec -- gnatprove -P blinky.gpr --level=1
 
 `Target_Options` gives GNATprove the sizes and alignments of the types on the chip. They are in the file `ada_target_properties` in the crate of the runtime. Without this file, GNATprove uses the sizes of your computer. For an AVR it would then assume an `Integer` of 32 bits. But on the chip an `Integer` has 16 bits, and a calculation can overflow. If your project does not rename `Target_Options.Builder`, name the file yourself: put `-gnateT=` and the path of the file in the global compilation switches of your project.
 
-A proof is valid only for the settings that you used. For example, `Ada.Real_Time.Tick` is 1/65_536 s on an nRF52. A sum that is exact with one clock rate is rounded with another.
+A proof is valid only for the profile and the settings that you used. For example, `Ada.Real_Time.Tick` is 1/65_536 s on an nRF52. A sum that is exact with one clock rate is rounded with another.
 
 ## What the contracts say
 

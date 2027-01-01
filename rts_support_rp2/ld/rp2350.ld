@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
  *
  * RP2350: 520 KB of memory in one piece, the two small banks at its end
- * included. The size of the flash comes from the leaf (--defsym).
+ * included. The size of the flash comes from the runtime crate (--defsym).
  */
 MEMORY
 {

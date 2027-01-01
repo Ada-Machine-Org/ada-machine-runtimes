@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
  *
- * SAMD21: sizes come from the leaf (--defsym).
+ * SAMD21: sizes come from the runtime crate (--defsym).
  */
 MEMORY
 {

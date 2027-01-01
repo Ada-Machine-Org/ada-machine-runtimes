@@ -1,12 +1,14 @@
 # SAMD21, SAMD51 and SAME5x
 
-| Runtime | Tasking | Exceptions |
-|---|---|---|
-| `light_samd21`, `light_samd51` | no | you can handle them only in the subprogram that raises them |
-| `light_tasking_samd21`, `light_tasking_samd51` | Jorvik | the same |
-| `embedded_samd51` | Jorvik | you can also handle them in a caller. It also has controlled types and a heap: see [embedded.md](../embedded.md) |
+The crates are `samd21_rts` and `samd51_rts`. The second one is for SAMD51 and SAME5x.
 
-The SAMD21 has too little memory for `embedded`. None of the runtimes has run on a board yet: see [STATUS.md](../STATUS.md).
+| Profile | Tasking | Exceptions |
+|---|---|---|
+| `light` | no | you can handle them only in the subprogram that raises them |
+| `light_tasking` | Jorvik | the same |
+| `embedded` | Jorvik | you can also handle them in a caller. It also has controlled types and a heap: see [embedded.md](../embedded.md) |
+
+The SAMD21 has too little memory for `embedded`, so `samd21_rts` does not have this profile. Neither crate has run on a board yet: see [STATUS.md](../STATUS.md).
 
 ## Settings for a board
 

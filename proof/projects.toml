@@ -1,6 +1,7 @@
 #  What GNATprove checks (tools/prove.py). Each table is one run per variant.
 #
-#    leaf      crate whose settings and search order are used
+#    leaf      runtime, <profile>_<family>, whose settings and search order are
+#              used
 #    units     bodies, or specs without one; what they depend on is found, and the
 #              registers that svdgen made for them are added
 #    level     effort of the provers, 0 .. 2
