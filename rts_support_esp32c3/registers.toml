@@ -1,0 +1,71 @@
+#  What the units of this crate use. tools/gen_registers.py writes the files.
+
+[[package]]
+unit = "System.Chip_Reset.Registers"
+file = "src/s-chrere.ads"
+svd = ["esp32c3"]
+items = ["RTC_CNTL.OPTIONS0{SW_SYS_RST}"]
+
+[[package]]
+unit = "System.ESP32C3_Clocks.Registers"
+file = "src/s-esclre.ads"
+part_of = "Hardware"
+svd = ["esp32c3"]
+items = [
+  "RTC_CNTL.OPTIONS0{BB_I2C_FORCE_PD,BBPLL_I2C_FORCE_PD,BBPLL_FORCE_PD}",
+  "SYSTEM.CPU_PER_CONF{CPUPERIOD_SEL,PLL_FREQ_SEL}",
+  "SYSTEM.SYSCLK_CONF{PRE_DIV_CNT,SOC_CLK_SEL}",
+  "I2C_ANA_MST.ANA_CONF0{BBPLL_STOP_FORCE_HIGH,BBPLL_STOP_FORCE_LOW}",
+  "I2C_ANA_MST.ANA_CONFIG{BBPLL_PD}",
+  "EFUSE.RD_MAC_SPI_SYS_3{WAFER_VERSION_MINOR_LO}",
+  "EFUSE.RD_MAC_SPI_SYS_5{WAFER_VERSION_MINOR_HI,WAFER_VERSION_MAJOR}",
+]
+
+[[package]]
+unit = "System.BB.Alarm.Registers"
+file = "tasking/s-bbalre.ads"
+svd = ["esp32c3"]
+items = [
+  "SYSTIMER.CONF{TARGET0_WORK_EN,TIMER_UNIT0_WORK_EN}",
+  "SYSTIMER.UNIT0_OP{TIMER_UNIT0_VALUE_VALID,TIMER_UNIT0_UPDATE}",
+  "SYSTIMER.TARGET0_HI{}",
+  "SYSTIMER.TARGET0_LO{}",
+  "SYSTIMER.TARGET0_CONF{}",
+  "SYSTIMER.UNIT0_VALUE_HI{TIMER_UNIT0_VALUE_HI}",
+  "SYSTIMER.UNIT0_VALUE_LO{}",
+  "SYSTIMER.COMP0_LOAD{TIMER_COMP0_LOAD}",
+  "SYSTIMER.INT_ENA{TARGET0_INT_ENA}",
+  "SYSTIMER.INT_CLR{TARGET0_INT_CLR}",
+]
+
+[[package]]
+unit = "System.BB.Interrupt_Controller.Registers"
+file = "tasking/s-bicore.ads"
+svd = ["esp32c3"]
+items = [
+  #  One register for each source, which has the line of the processor
+  "INTR_MAP=INTERRUPT_CORE0.MAC_INTR_MAP..CACHE_CORE0_ACS_INT_MAP{}",
+  "INTR_STATUS=INTERRUPT_CORE0.INTR_STATUS_REG_0..INTR_STATUS_REG_1{}",
+  "INTERRUPT_CORE0.CPU_INT_ENABLE{}",
+  "INTERRUPT_CORE0.CPU_INT_TYPE{}",
+  "INTERRUPT_CORE0.CPU_INT_CLEAR{}",
+  "CPU_INT_PRI=INTERRUPT_CORE0.CPU_INT_PRI_0..CPU_INT_PRI_31{}",
+  "INTERRUPT_CORE0.CPU_INT_THRESH{}",
+  "SYSTEM.CPU_INTR_FROM_CPU_0{CPU_INTR_FROM_CPU_0}",
+]
+
+[[header]]
+file = "src/chip_registers.h"
+svd = ["esp32c3"]
+items = [
+  "TIMG0.WDTWPROTECT{}",
+  "TIMG0.WDTCONFIG0{WDT_CONF_UPDATE_EN}",
+  "TIMG1.WDTWPROTECT{}",
+  "TIMG1.WDTCONFIG0{WDT_CONF_UPDATE_EN}",
+  "RTC_CNTL.WDTWPROTECT{}",
+  "RTC_CNTL.WDTCONFIG0{}",
+  "RTC_CNTL.SWD_WPROTECT{}",
+  "RTC_CNTL.SWD_CONF{SWD_AUTO_FEED_EN}",
+  "MMU_TABLE.ENTRY0{}",
+  "EXTMEM.ICACHE_CTRL1{ICACHE_SHUT_IBUS,ICACHE_SHUT_DBUS}",
+]

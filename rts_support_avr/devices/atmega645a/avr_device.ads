@@ -25,7 +25,7 @@ package AVR_Device is
    RAM_Size     : constant := 4096;
    EEPROM_Size  : constant := 2048;
 
-   Last_Vector  : constant := 22;
+   Last_Vector  : constant := 21;
 
    package Vectors is
       INT0         : constant String := "__vector_1";

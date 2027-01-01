@@ -55,7 +55,8 @@ project Runtime_Build is
    Includes :=
      ("-I" & Rts_Builtins.Dir & "compiler-rt-patched",
       "-I" & Rts_Builtins.Dir & "compiler-rt/arm",
-      "-I" & Rts_Builtins.Dir & "compiler-rt");
+      "-I" & Rts_Builtins.Dir & "compiler-rt",
+      "-I" & Rts_Core_Cortexm.Dir & "src");
 
    package Compiler extends Target_Options.Compiler is
       for Default_Switches ("Ada") use Target_Options.Rts_Ada_Switches;

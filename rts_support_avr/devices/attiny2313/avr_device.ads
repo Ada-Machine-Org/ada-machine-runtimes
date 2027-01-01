@@ -44,7 +44,7 @@ package AVR_Device is
       TIMER0_COMPB : constant String := "__vector_14";
       USI_START    : constant String := "__vector_15";
       USI_OVERFLOW : constant String := "__vector_16";
-      EEPROM_READY : constant String := "__vector_17";
+      EEPROM_Ready : constant String := "__vector_17";
       WDT_OVERFLOW : constant String := "__vector_18";
    end Vectors;
 

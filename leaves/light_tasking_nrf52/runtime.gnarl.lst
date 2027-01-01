@@ -19,8 +19,10 @@ a-taside.adb
 a-taside.ads
 a-taster.adb
 a-taster.ads
+s-bacore.ads
 s-bbalar.adb
 s-bbalar.ads
+s-bbalre.ads
 s-bbbosu.adb
 s-bbbosu.ads
 s-bbcppr.adb
@@ -34,6 +36,7 @@ s-bbpara.ads
 s-bbprot.adb
 s-bbprot.ads
 s-bbsumu.adb
+s-bbsure.ads
 s-bbthqu.adb
 s-bbthqu.ads
 s-bbthre.adb
@@ -46,6 +49,7 @@ s-bcpcst.adb
 s-bcpcst.ads
 s-bcprmu.adb
 s-bcprmu.ads
+s-bcprre.ads
 s-interr.adb
 s-interr.ads
 s-maidon.adb

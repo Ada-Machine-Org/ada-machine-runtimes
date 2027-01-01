@@ -7,38 +7,14 @@
 
 pragma Restrictions (No_Elaboration_Code);
 
-with Interfaces;              use Interfaces;
+with Interfaces;          use Interfaces;
+with System.BB.Alarm.Registers;
 with System.BB.MCU_Parameters;
-with System.Machine_Code;     use System.Machine_Code;
-with System.Storage_Elements; use System.Storage_Elements;
+with System.Machine_Code; use System.Machine_Code;
 
 package body System.BB.Alarm is
 
-   PIT : constant := 16#4003_7000#;
-
-   MCR    : Unsigned_32
-     with Volatile, Import, Address => To_Address (PIT + 16#000#);
-   LDVAL0 : Unsigned_32
-     with Volatile, Import, Address => To_Address (PIT + 16#100#);
-   CVAL0  : Unsigned_32
-     with Volatile, Import, Address => To_Address (PIT + 16#104#);
-   TCTRL0 : Unsigned_32
-     with Volatile, Import, Address => To_Address (PIT + 16#108#);
-   LDVAL1 : Unsigned_32
-     with Volatile, Import, Address => To_Address (PIT + 16#110#);
-   TCTRL1 : Unsigned_32
-     with Volatile, Import, Address => To_Address (PIT + 16#118#);
-   TFLG1  : Unsigned_32
-     with Volatile, Import, Address => To_Address (PIT + 16#11C#);
-
-   FRZ : constant := 2 ** 0;    --  MCR: stops while a debugger has stopped
-   TEN : constant := 2 ** 0;    --  TCTRL: runs
-   TIE : constant := 2 ** 1;    --  TCTRL: interrupt
-   TIF : constant := 2 ** 0;    --  TFLG: cleared by writing 1
-
-   SIM_SCGC6 : Unsigned_32
-     with Volatile, Import, Address => To_Address (16#4004_803C#);
-   PIT_Gate  : constant := 2 ** 23;
+   use Registers;
 
    ---------------
    -- Interrupt --
@@ -54,19 +30,22 @@ package body System.BB.Alarm is
    procedure Initialize is
       Unused : Unsigned_32;
    begin
-      SIM_SCGC6 := SIM_SCGC6 or PIT_Gate;
+      SIM_SCGC6 := SIM_SCGC6 or SIM_SCGC6_PIT;
       Asm ("dsb", Volatile => True);
 
-      Unused := MCR;
+      Unused := PIT_MCR;
       --  A write to MCR is lost in the first two cycles of the bus clock after
       --  the gate was opened (erratum e7914). A read takes that long.
 
-      MCR    := FRZ;       --  MDIS = 0: the timers have a clock
-      TCTRL0 := 0;
-      TCTRL1 := 0;
-      TFLG1  := TIF;
-      LDVAL0 := Unsigned_32'Last;
-      TCTRL0 := TEN;
+      PIT_MCR := PIT_MCR_FRZ;
+      --  MDIS = 0: the timers have a clock. They stop while a debugger has
+      --  stopped the processor.
+
+      PIT_TCTRL0 := 0;
+      PIT_TCTRL1 := 0;
+      PIT_TFLG1  := PIT_TFLG1_TIF;       --  cleared by writing 1
+      PIT_LDVAL0 := Unsigned_32'Last;
+      PIT_TCTRL0 := PIT_TCTRL0_TEN;
    end Initialize;
 
    ------------
@@ -81,7 +60,7 @@ package body System.BB.Alarm is
    ----------------
 
    function Read_Clock return Timer_Interval is
-     (Timer_Interval (not CVAL0));
+     (Timer_Interval (not PIT_CVAL0));
 
    ---------
    -- Set --
@@ -89,10 +68,11 @@ package body System.BB.Alarm is
 
    procedure Set (Ticks : Timer_Interval) is
    begin
-      TCTRL1 := 0;
-      TFLG1  := TIF;
-      LDVAL1 := Unsigned_32'Max (1, Unsigned_32 (Ticks));
-      TCTRL1 := TIE or TEN;     --  starts from LDVAL1
+      PIT_TCTRL1 := 0;
+      PIT_TFLG1  := PIT_TFLG1_TIF;
+      PIT_LDVAL1 := Unsigned_32'Max (1, Unsigned_32 (Ticks));
+      PIT_TCTRL1 := PIT_TCTRL1_TIE or PIT_TCTRL1_TEN;
+      --  Starts from PIT_LDVAL1
    end Set;
 
    -----------
@@ -103,8 +83,8 @@ package body System.BB.Alarm is
    begin
       --  Once only: stop it before it comes again
 
-      TCTRL1 := 0;
-      TFLG1  := TIF;
+      PIT_TCTRL1 := 0;
+      PIT_TFLG1  := PIT_TFLG1_TIF;
 
       --  The flag has to be gone before the handler returns, or the interrupt
       --  comes a second time

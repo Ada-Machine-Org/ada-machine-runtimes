@@ -8,6 +8,7 @@
 
 pragma Restrictions (No_Elaboration_Code);
 
+with Interfaces;
 with Rts_Config;
 
 package System.AVR_Timers is
@@ -39,5 +40,22 @@ package System.AVR_Timers is
    Match_Bit : constant := 16;
    --  In Mask and in Flags
    Vector : constant := (if Timer = 1 then 12 else 26);
+
+   Start_8 : constant := 2;
+   Start_64 : constant := 3;
+   Start_256 : constant := 4;
+   --  Control_B for a clock divided by 8, 64 or 256
+
+   --  The clock of the processor: nothing to set
+
+   Protection_Address : constant := 0;
+   Protection_Key     : constant := 0;
+   Clock_Address      : constant := 0;
+   Fuse_Address       : constant := 0;
+   Fuse_Mask          : constant := 0;
+   Fuse_16_MHz        : constant := 0;
+
+   function Clock_Control (Division : Positive) return Interfaces.Unsigned_8 is
+     (0);
 
 end System.AVR_Timers;

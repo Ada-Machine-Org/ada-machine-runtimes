@@ -500,6 +500,7 @@ s-dourea.adb
 s-dourea.ads
 s-elaall.adb
 s-elaall.ads
+s-esclre.ads
 s-espclo.adb
 s-espclo.ads
 s-excdeb.adb
@@ -637,6 +638,7 @@ s-macres.adb
 s-macres.ads
 s-mantis.adb
 s-mantis.ads
+s-marere.ads
 s-mastop.adb
 s-mastop.ads
 s-memcom.adb

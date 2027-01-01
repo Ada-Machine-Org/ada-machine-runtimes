@@ -1,30 +1,32 @@
 /* SPDX-License-Identifier: BSD-3-Clause
  *
  * What the second boot stages need of this header of the pico-sdk */
-#define SSI_BAUDR_OFFSET                     0x00000014
-#define SSI_CTRLR0_DFS_32_LSB                16
-#define SSI_CTRLR0_OFFSET                    0x00000000
-#define SSI_CTRLR0_SPI_FRF_LSB               21
-#define SSI_CTRLR0_SPI_FRF_VALUE_QUAD        0x2
-#define SSI_CTRLR0_SPI_FRF_VALUE_STD         0x0
-#define SSI_CTRLR0_TMOD_LSB                  8
-#define SSI_CTRLR0_TMOD_VALUE_EEPROM_READ    0x3
-#define SSI_CTRLR0_TMOD_VALUE_TX_AND_RX      0x0
-#define SSI_CTRLR1_OFFSET                    0x00000004
-#define SSI_DR0_OFFSET                       0x00000060
-#define SSI_RX_SAMPLE_DLY_OFFSET             0x000000f0
-#define SSI_SPI_CTRLR0_ADDR_L_LSB            2
-#define SSI_SPI_CTRLR0_INST_L_LSB            8
-#define SSI_SPI_CTRLR0_INST_L_VALUE_8B       0x2
-#define SSI_SPI_CTRLR0_INST_L_VALUE_NONE     0x0
-#define SSI_SPI_CTRLR0_OFFSET                0x000000f4
+#include "rp2040_registers.h"
+
+#define SSI_CTRLR0_OFFSET                    (SSI_CTRLR0 - XIP_SSI_BASE)
+#define SSI_CTRLR1_OFFSET                    (SSI_CTRLR1 - XIP_SSI_BASE)
+#define SSI_SSIENR_OFFSET                    (SSI_SSIENR - XIP_SSI_BASE)
+#define SSI_BAUDR_OFFSET                     (SSI_BAUDR - XIP_SSI_BASE)
+#define SSI_SR_OFFSET                        (SSI_SR - XIP_SSI_BASE)
+#define SSI_DR0_OFFSET                       (SSI_DR0 - XIP_SSI_BASE)
+#define SSI_RX_SAMPLE_DLY_OFFSET             (SSI_RX_SAMPLE_DLY - XIP_SSI_BASE)
+#define SSI_SPI_CTRLR0_OFFSET                (SSI_SPI_CTRLR0 - XIP_SSI_BASE)
+#define SSI_SR_BUSY_BITS                     SSI_SR_BUSY
+#define SSI_SR_TFE_BITS                      SSI_SR_TFE
+#define SSI_CTRLR0_SPI_FRF_LSB               SSI_CTRLR0_SPI_FRF_Shift
+#define SSI_CTRLR0_DFS_32_LSB                SSI_CTRLR0_DFS_32_Shift
+#define SSI_CTRLR0_TMOD_LSB                  SSI_CTRLR0_TMOD_Shift
+#define SSI_CTRLR0_SPI_FRF_VALUE_STD         (SSI_CTRLR0_SPI_FRF_STD >> SSI_CTRLR0_SPI_FRF_Shift)
+#define SSI_CTRLR0_SPI_FRF_VALUE_QUAD        (SSI_CTRLR0_SPI_FRF_QUAD >> SSI_CTRLR0_SPI_FRF_Shift)
+#define SSI_CTRLR0_TMOD_VALUE_TX_AND_RX      (SSI_CTRLR0_TMOD_TX_AND_RX >> SSI_CTRLR0_TMOD_Shift)
+#define SSI_CTRLR0_TMOD_VALUE_EEPROM_READ    (SSI_CTRLR0_TMOD_EEPROM_READ >> SSI_CTRLR0_TMOD_Shift)
+#define SSI_SPI_CTRLR0_XIP_CMD_LSB           SSI_SPI_CTRLR0_XIP_CMD_Shift
+#define SSI_SPI_CTRLR0_WAIT_CYCLES_LSB       SSI_SPI_CTRLR0_WAIT_CYCLES_Shift
+#define SSI_SPI_CTRLR0_INST_L_LSB            SSI_SPI_CTRLR0_INST_L_Shift
+#define SSI_SPI_CTRLR0_ADDR_L_LSB            SSI_SPI_CTRLR0_ADDR_L_Shift
+#define SSI_SPI_CTRLR0_INST_L_VALUE_NONE     (SSI_SPI_CTRLR0_INST_L_NONE >> SSI_SPI_CTRLR0_INST_L_Shift)
+#define SSI_SPI_CTRLR0_INST_L_VALUE_8B       (SSI_SPI_CTRLR0_INST_L_V8B >> SSI_SPI_CTRLR0_INST_L_Shift)
 #define SSI_SPI_CTRLR0_TRANS_TYPE_LSB        0
-#define SSI_SPI_CTRLR0_TRANS_TYPE_VALUE_1C1A 0x0
-#define SSI_SPI_CTRLR0_TRANS_TYPE_VALUE_1C2A 0x1
-#define SSI_SPI_CTRLR0_TRANS_TYPE_VALUE_2C2A 0x2
-#define SSI_SPI_CTRLR0_WAIT_CYCLES_LSB       11
-#define SSI_SPI_CTRLR0_XIP_CMD_LSB           24
-#define SSI_SR_BUSY_BITS                     0x00000001
-#define SSI_SR_OFFSET                        0x00000028
-#define SSI_SR_TFE_BITS                      0x00000004
-#define SSI_SSIENR_OFFSET                    0x00000008
+#define SSI_SPI_CTRLR0_TRANS_TYPE_VALUE_1C1A SSI_SPI_CTRLR0_TRANS_TYPE_V1C1A
+#define SSI_SPI_CTRLR0_TRANS_TYPE_VALUE_1C2A SSI_SPI_CTRLR0_TRANS_TYPE_V1C2A
+#define SSI_SPI_CTRLR0_TRANS_TYPE_VALUE_2C2A SSI_SPI_CTRLR0_TRANS_TYPE_V2C2A

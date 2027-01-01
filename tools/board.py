@@ -2,18 +2,21 @@
 """Builds the tests as images for boards, with a sheet that says how to flash
 them and what the LED has to show.
 
-    board.py [--out DIR] [BOARD...]        default: all of boards/
+    board.py [--out DIR] [--svd DIR] [BOARD...]     default: all of boards/
 
 boards/<board>.toml:
 
     title, family, profiles
     [settings]      configuration variables of the runtime;
                     [settings_<profile>]: more for one profile
-    [led]           init: register writes [address, mask, value] before the
-                    first use; on, off: one write each. A write changes the
+    [led]           svd: chip, for the addresses; init: register writes
+                    ["PERIPHERAL.REGISTER", mask, value] before the first use,
+                    a "+0x3000" behind the name is added to the address;
+                    without svd, an address instead of the name;
+                    on, off: one write each. A write changes the
                     bits of the mask only; without one, use 0xFFFFFFFF.
-                    width: bits of the registers (32), turns: loops of a wait
-                    in the light runtime for 0.1 s, or a value for each profile
+                    turns: loops of a wait in the light runtime
+                    for 0.1 s, or a value for each profile
     [image]         format: hex, bin or uf2; uf2_family, not for the boot ROMs
                     of Raspberry Pi; esp: chip for tools/esp_image.py, for bin;
                     elf: nothing but the ELF file, for a debugger;
@@ -21,8 +24,11 @@ boards/<board>.toml:
     flash           text: how to write the image {image} to the board
     tests, without  the only tests for this board, or tests that do not fit (optional)
     note            text: more about the board (optional)
+
+The SVDs are those of the release that tools/svd.toml names, or those in --svd.
 """
 import argparse
+import glob
 import os
 import struct
 import subprocess
@@ -32,7 +38,9 @@ import tomllib
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import gen_leaves  # noqa: E402
+import gen_registers  # noqa: E402
 import rts  # noqa: E402
+import svd  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 
@@ -87,14 +95,23 @@ end Board_LED;
 '''
 
 
-def led_sources(board, led, folder):
+def led_sources(board, led, folder, svds):
+    chip = svd.Chip(glob.glob(f'{svds}/**/{led["svd"]}.svd', recursive=True)[0]) if 'svd' in led else None
+    sizes = set()
+
     def write(w, indent):
-        return f'{" " * indent}Write (16#{w[0]:X}#, 16#{w[1]:X}#, 16#{w[2]:X}#);'
+        if not chip:
+            sizes.add(32)
+            return f'{" " * indent}Write (16#{w[0]:X}#, 16#{w[1]:X}#, 16#{w[2]:X}#);'
+        name, _, offset = w[0].partition('+')
+        register = chip.registers[name]
+        sizes.add(register.size)
+        address = register.address + int(offset or '0', 0)
+        return f'{" " * indent}Write (16#{address:X}#, 16#{w[1]:X}#, 16#{w[2]:X}#);  --  {w[0]}'
+    lines = dict(init='\n'.join(write(w, 6) for w in led['init']), on=write(led['on'], 9), off=write(led['off'], 9))
+    [width] = sizes     # one for all
     rts.write(f'{folder}/board_led.ads', LED.format(board=board, turns=led['turns']))
-    rts.write(f'{folder}/board_led.adb', LED_BODY.format(
-        board=board, width=led.get('width', 32),
-        init='\n'.join(write(w, 6) for w in led['init']),
-        on=write(led['on'], 9), off=write(led['off'], 9)))
+    rts.write(f'{folder}/board_led.adb', LED_BODY.format(board=board, width=width, **lines))
 
 
 def check_list(test):
@@ -188,8 +205,10 @@ def main():
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--out', default=f'{rts.OUT}/boards')
+    p.add_argument('--svd')
     p.add_argument('boards', nargs='*')
     args = p.parse_args()
+    svds = args.svd or gen_registers.svds()
     boards = args.boards or sorted(f[:-5] for f in os.listdir(f'{ROOT}/boards') if f.endswith('.toml'))
     tests = sorted(t for t in os.listdir(f'{ROOT}/tests') if os.path.exists(f'{ROOT}/tests/{t}/test.toml'))
     for name in boards:
@@ -201,7 +220,7 @@ def main():
         for profile in board['profiles']:
             leaf = f'{profile}_{board["family"]}'
             led = f'{rts.OUT}/board_led/{name}-{profile}'
-            led_sources(name, {**board['led'], 'turns': gen_leaves.by_profile(board['led']['turns'], profile)}, led)
+            led_sources(name, {**board['led'], 'turns': gen_leaves.by_profile(board['led']['turns'], profile)}, led, svds)
             settings = shared + [f'{k}={v}' for k, v in board.get(f'settings_{profile}', {}).items()]
             for t in tests:
                 spec = gen_leaves.load(f'tests/{t}/test.toml')

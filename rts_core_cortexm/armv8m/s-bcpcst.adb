@@ -39,7 +39,10 @@
 --  registers: a task that leaves its stack gets a fault at once and cannot
 --  change the memory below.
 
+with Interfaces;
+
 with System.BB.Board_Support;
+with System.BB.CPU_Primitives.Registers;
 with System.BB.Parameters;
 with System.BB.Threads;
 with System.Machine_Code; use System.Machine_Code;
@@ -47,6 +50,8 @@ with System.Multiprocessors;
 with System.Storage_Elements;
 
 package body System.BB.CPU_Primitives.Context_Switch_Trigger is
+   use System.BB.CPU_Primitives.Registers;
+   use type Interfaces.Unsigned_32;
    use System.Storage_Elements;
 
    NL : constant String := ASCII.LF & ASCII.HT;
@@ -54,11 +59,6 @@ package body System.BB.CPU_Primitives.Context_Switch_Trigger is
 
    No_Floating_Point : constant Boolean := not System.BB.Parameters.Has_FPU;
    --  Set True iff the FPU should not be used
-
-   ICSR : Word with Volatile, Import, Address => 16#E000_ED04#;
-   --  Int. Control/State
-
-   ICSR_Pend_SV_Set : constant Word := 2**28;
 
    Reserve : constant := (if No_Floating_Point then 0 else 72);
    --  The switch stores S16 .. S31 below the stack pointer of the task without
@@ -118,13 +118,13 @@ package body System.BB.CPU_Primitives.Context_Switch_Trigger is
       --  interrupts are enabled. The call is followed by a data barrier to
       --  ensure the call is set before interrupts are re-enabled.
 
-      ICSR := ICSR_Pend_SV_Set;
+      SCB_ICSR := SCB_ICSR_PENDSVSET;
       Asm ("dsb", Volatile => True);
 
       --  The context switch better be pending, as otherwise it means
       --  interrupts were not disabled.
 
-      pragma Assert ((ICSR and ICSR_Pend_SV_Set) /= 0);
+      pragma Assert ((SCB_ICSR and SCB_ICSR_PENDSVSET) /= 0);
    end Trigger_Context_Switch;
 
    ---------------------

@@ -15,10 +15,10 @@ Console_Size = 400
 
 #  Pin 13 is PB7
 [led]
-width = 8
-init = [[0x24, 0x80, 0x80]]
-on = [0x25, 0x80, 0x80]
-off = [0x25, 0x80, 0x00]
+svd = "atmega2560"
+init = [["PORTB.DDRB", 0x80, 0x80]]
+on = ["PORTB.PORTB", 0x80, 0x80]
+off = ["PORTB.PORTB", 0x80, 0x00]
 turns = 40000
 
 [image]

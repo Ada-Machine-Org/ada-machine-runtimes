@@ -28,26 +28,22 @@ package AVR_Device is
    Last_Vector  : constant := 16;
 
    package Vectors is
-      EXT_INT0    : constant String := "__vector_1";
-      INT0        : constant String := "__vector_1";
-      PCINT0      : constant String := "__vector_2";
-      PCINT1      : constant String := "__vector_3";
-      WATCHDOG    : constant String := "__vector_4";
-      WDT         : constant String := "__vector_4";
-      TIM1_CAPT   : constant String := "__vector_5";
-      TIMER1_CAPT : constant String := "__vector_5";
-      TIM1_COMPA  : constant String := "__vector_6";
-      TIM1_COMPB  : constant String := "__vector_7";
-      TIM1_OVF    : constant String := "__vector_8";
-      TIM0_COMPA  : constant String := "__vector_9";
-      TIM0_COMPB  : constant String := "__vector_10";
-      TIM0_OVF    : constant String := "__vector_11";
-      ANA_COMP    : constant String := "__vector_12";
-      ADC         : constant String := "__vector_13";
-      EE_RDY      : constant String := "__vector_14";
-      USI_START   : constant String := "__vector_15";
-      USI_STR     : constant String := "__vector_15";
-      USI_OVF     : constant String := "__vector_16";
+      EXT_INT0   : constant String := "__vector_1";
+      PCINT0     : constant String := "__vector_2";
+      PCINT1     : constant String := "__vector_3";
+      WDT        : constant String := "__vector_4";
+      TIM1_CAPT  : constant String := "__vector_5";
+      TIM1_COMPA : constant String := "__vector_6";
+      TIM1_COMPB : constant String := "__vector_7";
+      TIM1_OVF   : constant String := "__vector_8";
+      TIM0_COMPA : constant String := "__vector_9";
+      TIM0_COMPB : constant String := "__vector_10";
+      TIM0_OVF   : constant String := "__vector_11";
+      ANA_COMP   : constant String := "__vector_12";
+      ADC        : constant String := "__vector_13";
+      EE_RDY     : constant String := "__vector_14";
+      USI_STR    : constant String := "__vector_15";
+      USI_OVF    : constant String := "__vector_16";
    end Vectors;
 
 end AVR_Device;

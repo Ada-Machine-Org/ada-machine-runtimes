@@ -17,10 +17,10 @@ Main_Stack_Size = 200
 
 #  Pin 13 is PB5
 [led]
-width = 8
-init = [[0x24, 0x20, 0x20]]
-on = [0x25, 0x20, 0x20]
-off = [0x25, 0x20, 0x00]
+svd = "atmega328p"
+init = [["PORTB.DDRB", 0x20, 0x20]]
+on = ["PORTB.PORTB", 0x20, 0x20]
+off = ["PORTB.PORTB", 0x20, 0x00]
 turns = 40000
 
 [image]

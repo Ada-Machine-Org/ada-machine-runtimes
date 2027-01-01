@@ -64,6 +64,7 @@ project Runtime_Build is
 
    Includes :=
      ("-I" & Rts_Builtins.Dir & "compiler-rt",
+      "-I" & Rts_Support_Esp8266.Dir & "chip",
       "-I" & Rts_Sources.Dir & "gnat/embedded_only");
 
    --  The unwinder. Its unwind.h differs from that of clang.

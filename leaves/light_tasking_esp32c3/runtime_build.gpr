@@ -55,6 +55,7 @@ project Runtime_Build is
    Includes :=
      ("-I" & Rts_Builtins.Dir & "compiler-rt/riscv",
       "-I" & Rts_Builtins.Dir & "compiler-rt",
+      "-I" & Rts_Support_Esp32c3.Dir & "src",
       "-I" & Rts_Core_Riscv.Dir & "tasking");
 
    package Compiler extends Target_Options.Compiler is

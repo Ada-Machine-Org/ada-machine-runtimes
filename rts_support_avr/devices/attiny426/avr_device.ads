@@ -32,7 +32,7 @@ package AVR_Device is
       BOD_VLM      : constant String := "__vector_2";
       RTC_CNT      : constant String := "__vector_3";
       RTC_PIT      : constant String := "__vector_4";
-      CCL_CCL      : constant String := "__vector_5";
+      CCL          : constant String := "__vector_5";
       PORTA_PORT   : constant String := "__vector_6";
       PORTB_PORT   : constant String := "__vector_7";
       TCA0_LUNF    : constant String := "__vector_8";

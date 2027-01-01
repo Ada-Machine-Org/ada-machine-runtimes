@@ -1,8 +1,7 @@
 --  SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
 --
---  System.BB.Board_Parameters for the ESP32. Addresses and numbers:
---  components/soc/esp32/register/soc and include/soc of ESP-IDF, commit
---  30aaf64.
+--  System.BB.Board_Parameters for the ESP32. Numbers:
+--  components/soc/esp32/include/soc of ESP-IDF, commit 30aaf64.
 
 pragma Restrictions (No_Elaboration_Code);
 
@@ -25,17 +24,10 @@ package System.BB.Board_Parameters is
    Timer_Hz : constant := 2_000_000;
    --  LACT of timer group 0 counts the APB clock, divided
 
-   RTC_CNTL_OPTIONS0 : constant := 16#3FF4_8000#;
-
    Clock_Survives_Reset : constant Boolean := True;
-   RTC_CNTL_CLK_CONF    : constant := 16#3FF4_8070#;
-   --  Selects the source of the processor's clock, bits 27 and 28
+   --  Of the source of the processor's clock
 
    Interrupt_Sources : constant := 69;
-   Interrupt_Map     : constant := 16#3FF0_0104#;
-   --  DPORT_PRO_MAC_INTR_MAP_REG
-   Interrupt_Status  : constant := 16#3FF0_00EC#;
-   --  DPORT_PRO_INTR_STATUS_0_REG
 
    Timer_Source : constant := 17;
    --  ETS_TG0_LACT_LEVEL_INTR_SOURCE

@@ -19,10 +19,10 @@ Console_Size = 400
 
 #  Pin 13 is PC7
 [led]
-width = 8
-init = [[0x27, 0x80, 0x80]]
-on = [0x28, 0x80, 0x80]
-off = [0x28, 0x80, 0x00]
+svd = "atmega32u4"
+init = [["PORTC.DDRC", 0x80, 0x80]]
+on = ["PORTC.PORTC", 0x80, 0x80]
+off = ["PORTC.PORTC", 0x80, 0x00]
 turns = 40000
 
 [image]

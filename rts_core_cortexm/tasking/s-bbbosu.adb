@@ -34,15 +34,18 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+with Interfaces;
 with System.Machine_Code;
 
 with System.BB.Alarm;
+with System.BB.Board_Support.Registers;
 
 with System.BB.Parameters; use System.BB.Parameters;
 with System.BB.CPU_Primitives;
 
 package body System.BB.Board_Support is
-   use CPU_Primitives, BB.Interrupts, Machine_Code, Time;
+   use CPU_Primitives, BB.Interrupts, Machine_Code, Registers, Time;
+   use type Interfaces.Unsigned_32;
 
    Interrupt_Request_Vector : constant Vector_Id := 16;
    --  See the vector definitions of System.BB.CPU_Primitives
@@ -51,12 +54,8 @@ package body System.BB.Board_Support is
    -- Nested Vectored Interrupt Controller (NVIC) --
    -------------------------------------------------
 
-   NVIC_Base : constant := 16#E000_E000#;
-
-   NVIC_ISER : array (0 .. 15) of Word with
-     Volatile, Import,
-     Address => NVIC_Base + 16#100#;
-   --  Writing a bit mask to this register enables the corresponding interrupts
+   --  The registers are those of the largest Cortex-M. Armv6-M allows only
+   --  accesses to whole words of NVIC_IPR, so that is what every one gets.
 
    subtype Cortex_Priority_Shift_Width is Integer
       range 0 .. Cortex_Priority_Bits_Width'Last - 1;
@@ -88,15 +87,6 @@ package body System.BB.Board_Support is
    --  is the most urgent hardware priority but it is reserved for the kernel
    --  and has no corresponding Interrupt_Priority value.
    pragma Provide_Shift_Operators (NVIC_Priority);
-
-   type Priority_Words is
-     array (Natural range 0 .. Interrupt_ID'Last / 4) of Word;
-
-   IP : Priority_Words with
-     Volatile, Import,
-     Address => NVIC_Base + 16#400#;
-   --  Four priorities in each word. Armv6-M allows only accesses to whole
-   --  words here, so that is what every Cortex-M gets.
 
    function To_NVIC_Priority (P : Integer) return NVIC_Priority is
      (if P not in Interrupt_Priority then 0
@@ -280,12 +270,14 @@ package body System.BB.Board_Support is
          if Interrupt >= 0 then
             declare
                Shift : constant Natural := 8 * (Interrupt mod 4);
-               Mask  : constant Word := Shift_Left (16#FF#, Shift);
-               Value : constant Word :=
-                 Shift_Left (Word (To_NVIC_Priority (Prio)), Shift);
+               Mask  : constant Interfaces.Unsigned_32 :=
+                 Interfaces.Shift_Left (16#FF#, Shift);
+               Value : constant Interfaces.Unsigned_32 :=
+                 Interfaces.Shift_Left
+                   (Interfaces.Unsigned_32 (To_NVIC_Priority (Prio)), Shift);
             begin
-               IP (Interrupt / 4) :=
-                 (IP (Interrupt / 4) and not Mask) or Value;
+               NVIC_IPR (Interrupt / 4) :=
+                 (NVIC_IPR (Interrupt / 4) and not Mask) or Value;
             end;
          end if;
 
@@ -303,7 +295,8 @@ package body System.BB.Board_Support is
          (if Interrupt < 0 then Interrupt_Priority'Last
           else To_Ada_Priority
                  (NVIC_Priority
-                    (Shift_Right (IP (Interrupt / 4), 8 * (Interrupt mod 4))
+                    (Interfaces.Shift_Right
+                       (NVIC_IPR (Interrupt / 4), 8 * (Interrupt mod 4))
                        and 16#FF#)));
 
       ----------------

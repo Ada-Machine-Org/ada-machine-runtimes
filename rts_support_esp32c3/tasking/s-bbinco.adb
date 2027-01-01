@@ -7,47 +7,24 @@
 --  the register of a source also tells its priority.
 --
 --  Interrupt_ID is the number of the source + 1.
---  Registers: ESP-IDF, commit 30aaf64, soc/interrupt_core0_reg.h.
 
 pragma Restrictions (No_Elaboration_Code);
 
-with Interfaces;              use Interfaces;
+with Interfaces; use Interfaces;
 with System.BB.Board_Parameters;
-with System.Storage_Elements; use System.Storage_Elements;
+with System.BB.Interrupt_Controller.Registers;
 
 package body System.BB.Interrupt_Controller is
 
-   Base : constant := 16#600C_2000#;
+   use Registers;
 
    subtype Source is Natural range 0 .. Board_Parameters.Interrupt_Sources - 1;
    subtype Line is Natural range 1 .. 15;
 
-   All_Lines : constant := 16#FFFE#;
-
-   type Word_Table is array (Natural range <>) of Unsigned_32
-     with Volatile_Components;
-
-   Line_Of   : Word_Table (Source)
-     with Import, Address => To_Address (Base);
-   Pending   : Word_Table (0 .. 1)
-     with Import, Address => To_Address (Base + 16#F8#);
-   Enabled   : Unsigned_32
-     with Volatile, Import, Address => To_Address (Base + 16#104#);
-   By_Edge   : Unsigned_32
-     with Volatile, Import, Address => To_Address (Base + 16#108#);
-   Forget    : Unsigned_32
-     with Volatile, Import, Address => To_Address (Base + 16#10C#);
-   Level_Of  : Word_Table (Line)
-     with Import, Address => To_Address (Base + 16#114# + 4);
-   Threshold : Unsigned_32
-     with Volatile, Import, Address => To_Address (Base + 16#194#);
-
-   Software_0 : Unsigned_32
-     with Volatile, Import, Address => To_Address (16#600C_0028#);
-   --  SYSTEM_CPU_INTR_FROM_CPU_0: writing 1 raises source 50
+   All_Lines : constant := 2 ** (Line'Last + 1) - 2 ** Line'First;
 
    Status_Works : Boolean := False;
-   --  Whether Pending tells which sources ask. QEMU leaves it 0.
+   --  Whether INTR_STATUS tells which sources ask. QEMU leaves it 0.
 
    function To_Line (Prio : Interrupt_Priority) return Line is
      (Prio - Interrupt_Priority'First + 1);
@@ -57,29 +34,30 @@ package body System.BB.Interrupt_Controller is
    ----------------
 
    procedure Initialize is
-      Probe : constant := 50;
+      Probe : constant := 50;    --  CPU_INTR_FROM_CPU_0
    begin
-      Enabled := 0;
+      INTERRUPT_CORE0_CPU_INT_ENABLE := 0;
       for S in Source loop
-         Line_Of (S) := 0;
+         INTR_MAP (S) := 0;
       end loop;
       for L in Line loop
-         Level_Of (L) := Unsigned_32 (L);
+         CPU_INT_PRI (L) := Unsigned_32 (L);
       end loop;
 
-      Software_0 := 1;
+      SYSTEM_CPU_INTR_FROM_CPU_0 :=
+        SYSTEM_CPU_INTR_FROM_CPU_0_CPU_INTR_FROM_CPU_0;
       for J in 1 .. 100 loop
          Status_Works :=
-           (Pending (Probe / 32) and Shift_Left (1, Probe mod 32)) /= 0;
+           (INTR_STATUS (Probe / 32) and Shift_Left (1, Probe mod 32)) /= 0;
          exit when Status_Works;
       end loop;
-      Software_0 := 0;
+      SYSTEM_CPU_INTR_FROM_CPU_0 := 0;
 
-      By_Edge   := 0;
-      Forget    := All_Lines;
-      Forget    := 0;
-      Threshold := 1;
-      Enabled   := All_Lines;
+      INTERRUPT_CORE0_CPU_INT_TYPE   := 0;
+      INTERRUPT_CORE0_CPU_INT_CLEAR  := All_Lines;
+      INTERRUPT_CORE0_CPU_INT_CLEAR  := 0;
+      INTERRUPT_CORE0_CPU_INT_THRESH := 1;
+      INTERRUPT_CORE0_CPU_INT_ENABLE := All_Lines;
    end Initialize;
 
    ------------
@@ -91,7 +69,7 @@ package body System.BB.Interrupt_Controller is
       Prio      : Interrupt_Priority)
    is
    begin
-      Line_Of (Interrupt - 1) := Unsigned_32 (To_Line (Prio));
+      INTR_MAP (Interrupt - 1) := Unsigned_32 (To_Line (Prio));
    end Enable;
 
    ---------------------------
@@ -102,7 +80,7 @@ package body System.BB.Interrupt_Controller is
      (Interrupt : BBI.Interrupt_ID) return Any_Priority
    is
      (Interrupt_Priority'First - 1
-      + Integer (Line_Of (Interrupt - 1) and 16#F#));
+      + Integer (INTR_MAP (Interrupt - 1) and Unsigned_32 (Line'Last)));
 
    ----------------------------
    -- Set_Priority_Threshold --
@@ -114,13 +92,13 @@ package body System.BB.Interrupt_Controller is
    begin
       --  A line is taken if its level is not less than the threshold
 
-      Threshold :=
+      INTERRUPT_CORE0_CPU_INT_THRESH :=
         (if Priority < Interrupt_Priority'First then 1
          else Unsigned_32 (To_Line (Priority)) + 1);
 
       --  The write has to arrive before the caller opens the interrupts
 
-      Read_Back := Threshold;
+      Read_Back := INTERRUPT_CORE0_CPU_INT_THRESH;
    end Set_Priority_Threshold;
 
    ------------
@@ -137,7 +115,7 @@ package body System.BB.Interrupt_Controller is
          --  not
 
          for S in Source loop
-            if Line_Of (S) = Taken then
+            if INTR_MAP (S) = Taken then
                BBI.Interrupt_Wrapper (S + 1);
             end if;
          end loop;
@@ -148,13 +126,13 @@ package body System.BB.Interrupt_Controller is
       --  another one asks too, the line stays active and the next trap comes
       --  as soon as this one ends.
 
-      for W in Pending'Range loop
-         Bits := Pending (W);
+      for W in INTR_STATUS'Range loop
+         Bits := INTR_STATUS (W);
          for Bit in 0 .. 31 loop
             exit when Bits = 0;
             if (Bits and 1) = 1 and then 32 * W + Bit in Source then
                S := 32 * W + Bit;
-               if Line_Of (S) = Taken then
+               if INTR_MAP (S) = Taken then
                   BBI.Interrupt_Wrapper (S + 1);
                   return;
                end if;

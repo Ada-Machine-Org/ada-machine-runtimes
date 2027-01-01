@@ -2,44 +2,17 @@
 --
 --  System.BB.Alarm on SYSTIMER of the ESP32-C3: counter 0, which counts 16 MHz
 --  in 52 bits (8.9 years), and comparator 0.
---  Registers: ESP-IDF, commit 30aaf64, soc/systimer_reg.h.
 
 pragma Restrictions (No_Elaboration_Code);
 
-with Interfaces;              use Interfaces;
+with Interfaces; use Interfaces;
+with System.BB.Alarm.Registers;
 with System.Faults;
 with System.Interrupt_Lock;
-with System.Storage_Elements; use System.Storage_Elements;
 
 package body System.BB.Alarm is
 
-   Base : constant := 16#6002_3000#;
-
-   CONF         : Unsigned_32
-     with Volatile, Import, Address => To_Address (Base);
-   UNIT0_OP     : Unsigned_32
-     with Volatile, Import, Address => To_Address (Base + 16#04#);
-   TARGET0_HI   : Unsigned_32
-     with Volatile, Import, Address => To_Address (Base + 16#1C#);
-   TARGET0_LO   : Unsigned_32
-     with Volatile, Import, Address => To_Address (Base + 16#20#);
-   TARGET0_CONF : Unsigned_32
-     with Volatile, Import, Address => To_Address (Base + 16#34#);
-   UNIT0_HI     : Unsigned_32
-     with Volatile, Import, Address => To_Address (Base + 16#40#);
-   UNIT0_LO     : Unsigned_32
-     with Volatile, Import, Address => To_Address (Base + 16#44#);
-   COMP0_LOAD   : Unsigned_32
-     with Volatile, Import, Address => To_Address (Base + 16#50#);
-   INT_ENA      : Unsigned_32
-     with Volatile, Import, Address => To_Address (Base + 16#64#);
-   INT_CLR      : Unsigned_32
-     with Volatile, Import, Address => To_Address (Base + 16#6C#);
-
-   Update       : constant := 2 ** 30;    --  UNIT0_OP
-   Valid        : constant := 2 ** 29;
-   Unit0_Work   : constant := 2 ** 30;    --  CONF
-   Target0_Work : constant := 2 ** 24;
+   use Registers;
 
    Last : constant := 2 ** 52 - 1;
 
@@ -60,8 +33,10 @@ package body System.BB.Alarm is
       use type System.BB.Time.Time;
    begin
       Clear;
-      CONF := (CONF and not Target0_Work) or Unit0_Work;
-      TARGET0_CONF := 0;                  --  once, compared with counter 0
+      SYSTIMER_CONF :=
+        (SYSTIMER_CONF and not SYSTIMER_CONF_TARGET0_WORK_EN)
+        or SYSTIMER_CONF_TIMER_UNIT0_WORK_EN;
+      SYSTIMER_TARGET0_CONF := 0;         --  once, compared with counter 0
 
       Start := Read_Clock;
       for J in 1 .. 1_000 loop
@@ -79,7 +54,7 @@ package body System.BB.Alarm is
 
    procedure Enable is
    begin
-      INT_ENA := INT_ENA or 1;
+      SYSTIMER_INT_ENA := SYSTIMER_INT_ENA or SYSTIMER_INT_ENA_TARGET0_INT_ENA;
    end Enable;
 
    ----------------
@@ -94,16 +69,20 @@ package body System.BB.Alarm is
       --  handler that reads the clock would change the copy.
 
       System.Interrupt_Lock.Acquire (Before);
-      UNIT0_OP := Update;
+      SYSTIMER_UNIT0_OP := SYSTIMER_UNIT0_OP_TIMER_UNIT0_UPDATE;
       for J in 1 .. 1_000 loop
-         exit when (UNIT0_OP and Valid) /= 0;
+         exit when
+           (SYSTIMER_UNIT0_OP and SYSTIMER_UNIT0_OP_TIMER_UNIT0_VALUE_VALID)
+           /= 0;
       end loop;
-      High := UNIT0_HI;
-      Low  := UNIT0_LO;
+      High := SYSTIMER_UNIT0_VALUE_HI;
+      Low  := SYSTIMER_UNIT0_VALUE_LO;
       System.Interrupt_Lock.Release (Before);
 
       return System.BB.Time.Time
-        (Shift_Left (Unsigned_64 (High and 16#F_FFFF#), 32)
+        (Shift_Left
+           (Unsigned_64
+              (High and SYSTIMER_UNIT0_VALUE_HI_TIMER_UNIT0_VALUE_HI), 32)
          or Unsigned_64 (Low));
    end Read_Clock;
 
@@ -115,11 +94,11 @@ package body System.BB.Alarm is
       Value : constant Unsigned_64 :=
         Unsigned_64'Min (Unsigned_64 (Ticks), Last);
    begin
-      CONF := CONF and not Target0_Work;
-      TARGET0_HI := Unsigned_32 (Shift_Right (Value, 32));
-      TARGET0_LO := Unsigned_32 (Value and 16#FFFF_FFFF#);
-      COMP0_LOAD := 1;
-      CONF := CONF or Target0_Work;
+      SYSTIMER_CONF := SYSTIMER_CONF and not SYSTIMER_CONF_TARGET0_WORK_EN;
+      SYSTIMER_TARGET0_HI := Unsigned_32 (Shift_Right (Value, 32));
+      SYSTIMER_TARGET0_LO := Unsigned_32 (Value and 16#FFFF_FFFF#);
+      SYSTIMER_COMP0_LOAD := SYSTIMER_COMP0_LOAD_TIMER_COMP0_LOAD;
+      SYSTIMER_CONF := SYSTIMER_CONF or SYSTIMER_CONF_TARGET0_WORK_EN;
    end Set;
 
    -----------
@@ -128,8 +107,8 @@ package body System.BB.Alarm is
 
    procedure Clear is
    begin
-      CONF    := CONF and not Target0_Work;
-      INT_CLR := 1;
+      SYSTIMER_CONF    := SYSTIMER_CONF and not SYSTIMER_CONF_TARGET0_WORK_EN;
+      SYSTIMER_INT_CLR := SYSTIMER_INT_CLR_TARGET0_INT_CLR;
    end Clear;
 
 end System.BB.Alarm;

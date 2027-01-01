@@ -4,27 +4,15 @@
  * rts_core_xtensa) goes on: watchdogs off, the second core without a clock,
  * flash in the address space.
  *
- * Addresses: ESP-IDF, commit 30aaf64, components/soc/esp32s3/register/soc
- * and components/esp_rom/esp32s3/ld/esp32s3.rom.ld.
+ * Addresses in the ROM: ESP-IDF, commit 30aaf64,
+ * components/esp_rom/esp32s3/ld/esp32s3.rom.ld.
  */
+#include "chip_registers.h"
+
+/* Opens the write protection of a watchdog: the reset values of WDTWPROTECT
+ * and SWD_WPROTECT */
 #define WDT_KEY			0x50D83AA1
-#define TIMG0_WDTCONFIG0	0x6001F048
-#define TIMG0_WDTWPROTECT	0x6001F064
-#define TIMG1_WDTCONFIG0	0x60020048
-#define TIMG1_WDTWPROTECT	0x60020064
-#define RTC_CNTL_WDTCONFIG0	0x60008098
-#define RTC_CNTL_WDTWPROTECT	0x600080B0
-#define RTC_CNTL_SWD_CONF	0x600080B4
-#define RTC_CNTL_SWD_WPROTECT	0x600080B8
 #define SWD_KEY			0x8F1D312A
-#define SWD_AUTO_FEED_EN	0x80000000
-
-#define SYSTEM_CORE_1_CONTROL_0	0x600C0000	/* bit 1: clock, 2: reset */
-
-#define EXTMEM_DCACHE_CTRL1	0x600C4004	/* bits 0, 1: bus switched off */
-#define EXTMEM_ICACHE_CTRL1	0x600C4064	/* the same */
-#define EXTMEM_CACHE_STATE	0x600C4130	/* 0-11 ICache, 12-23 DCache */
-#define MMU_TABLE		0x600C5000	/* a word for each 64 KB */
 
 	/* The routines of the ROM have the windowed ABI */
 	.macro	rom function, p1=0, p2=0, p3=0
@@ -57,6 +45,17 @@
 	memw
 	.endm
 
+	/* A field of up to 16 bits; the processor wants to know how many */
+	.macro	field to, from, mask, first=0
+	.set	.Lwidth, 0
+	.rept	16
+	.if	(\mask >> \first) >> .Lwidth
+	.set	.Lwidth, .Lwidth + 1
+	.endif
+	.endr
+	extui	\to, \from, \first, .Lwidth
+	.endm
+
 	.section .iram1.__chip_early_init,"ax",@progbits
 	.literal_position
 	.balign	4
@@ -77,7 +76,7 @@ __chip_early_init:
 	memw
 	movi	a4, RTC_CNTL_SWD_CONF
 	l32i	a5, a4, 0
-	movi	a2, SWD_AUTO_FEED_EN
+	movi	a2, RTC_CNTL_SWD_CONF_SWD_AUTO_FEED_EN
 	or	a5, a5, a2
 	s32i	a5, a4, 0
 	memw
@@ -87,7 +86,7 @@ __chip_early_init:
 
 	/* Core 1 has no clock after a reset; a debugger may have changed it */
 	movi	a3, SYSTEM_CORE_1_CONTROL_0
-	movi	a2, 4
+	movi	a2, SYSTEM_CORE_1_CONTROL_0_CONTROL_CORE_1_RESETING
 	s32i	a2, a3, 0
 	memw
 
@@ -104,7 +103,7 @@ __chip_early_init:
 	rom	Cache_MMU_Init			/* all pages invalid */
 
 	/* Page n of both address ranges is page n of the flash, from page 1 */
-	movi	a2, MMU_TABLE + 4
+	movi	a2, MMU_PAGE_1
 	movi	a3, 1
 1:	s32i	a3, a2, 0
 	addi	a2, a2, 4
@@ -112,9 +111,14 @@ __chip_early_init:
 	bgeu	a4, a3, 1b
 	memw
 
-	/* Both cores off: bits 0 and 1. This one: clear bit 0 */
+	/* The buses of core 1 off, those of this one on. The bit is the same in
+	 * both registers. */
+#if EXTMEM_ICACHE_CTRL1_ICACHE_SHUT_CORE1_BUS \
+	!= EXTMEM_DCACHE_CTRL1_DCACHE_SHUT_CORE1_BUS
+#error "not the same bit"
+#endif
 	movi	a3, EXTMEM_ICACHE_CTRL1
-	movi	a2, 2
+	movi	a2, EXTMEM_ICACHE_CTRL1_ICACHE_SHUT_CORE1_BUS
 	s32i	a2, a3, 0
 	movi	a3, EXTMEM_DCACHE_CTRL1
 	s32i	a2, a3, 0
@@ -129,8 +133,9 @@ __chip_early_init:
 	movi	a4, 100000
 1:	memw
 	l32i	a2, a3, 0
-	extui	a6, a2, 0, 12
-	extui	a7, a2, 12, 12
+	field	a6, a2, EXTMEM_CACHE_STATE_ICACHE_STATE
+	field	a7, a2, EXTMEM_CACHE_STATE_DCACHE_STATE, \
+			EXTMEM_CACHE_STATE_DCACHE_STATE_Shift
 	bnei	a6, 1, 2f
 	beqi	a7, 1, 3f
 2:	addi	a4, a4, -1

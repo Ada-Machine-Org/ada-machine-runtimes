@@ -4,55 +4,40 @@
 --  commit 30aaf64 (Apache-2.0): esp_hw_support/port/esp32c3/rtc_clk.c,
 --  hal/esp32c3/include/hal/clk_tree_ll.h, soc/esp32c3/include/soc/regi2c_*.h.
 
-with Interfaces;              use Interfaces;
+with Interfaces; use Interfaces;
 with System.BB.Board_Parameters;
-with System.Storage_Elements; use System.Storage_Elements;
+with System.ESP32C3_Clocks.Registers;
 
 package body System.ESP32C3_Clocks
   with SPARK_Mode,
-       Refined_State => (Hardware => (RTC_OPTIONS0, CPU_PER_CONF, SYSCLK_CONF,
-                                      ANA_CONF0, ANA_CONFIG,
-                                      EFUSE_SYS_3, EFUSE_SYS_5))
+       Refined_State =>
+         (Hardware =>
+           (Registers.RTC_CNTL_OPTIONS0, Registers.SYSTEM_CPU_PER_CONF,
+            Registers.SYSTEM_SYSCLK_CONF, Registers.I2C_ANA_MST_ANA_CONF0,
+            Registers.I2C_ANA_MST_ANA_CONFIG,
+            Registers.EFUSE_RD_MAC_SPI_SYS_3,
+            Registers.EFUSE_RD_MAC_SPI_SYS_5))
 is
+   use Registers;
+
    CPU_MHz : constant := System.BB.Board_Parameters.CPU_MHz;
 
-   RTC_OPTIONS0 : Unsigned_32
-     with Volatile, Import, Address => To_Address (16#6000_8000#);
-   CPU_PER_CONF : Unsigned_32
-     with Volatile, Import, Address => To_Address (16#600C_0008#);
-   SYSCLK_CONF  : Unsigned_32
-     with Volatile, Import, Address => To_Address (16#600C_0058#);
-   ANA_CONF0    : Unsigned_32
-     with Volatile, Import, Address => To_Address (16#6000_E040#);
-   ANA_CONFIG   : Unsigned_32
-     with Volatile, Import, Address => To_Address (16#6000_E044#);
-   EFUSE_SYS_3  : Unsigned_32
-     with Volatile, Import, Address => To_Address (16#6000_8850#);
-   EFUSE_SYS_5  : Unsigned_32
-     with Volatile, Import, Address => To_Address (16#6000_8858#);
+   PLL_Power_Down : constant Unsigned_32 :=
+     RTC_CNTL_OPTIONS0_BB_I2C_FORCE_PD or RTC_CNTL_OPTIONS0_BBPLL_I2C_FORCE_PD
+     or RTC_CNTL_OPTIONS0_BBPLL_FORCE_PD;
 
-   --  Fields
+   --  The SVD has no names for the values of these two fields
 
-   PLL_Power_Down : constant Unsigned_32 := 2 ** 6 or 2 ** 8 or 2 ** 10;
-   --  RTC_OPTIONS0: PLL, its bus, its supply
+   Period   : constant Unsigned_32 := (if CPU_MHz = 160 then 1 else 0);
+   --  CPUPERIOD_SEL: 160 or 80 MHz
 
-   Period_Mask : constant Unsigned_32 := 2#11#;     --  CPU_PER_CONF
-   Period      : constant Unsigned_32 := (if CPU_MHz = 160 then 1 else 0);
-   PLL_Is_480  : constant Unsigned_32 := 2 ** 2;
-
-   Source_Mask : constant Unsigned_32 := 2#11# * 2 ** 10;     --  SYSCLK_CONF
-   From_PLL    : constant Unsigned_32 := 1 * 2 ** 10;
-   Divider     : constant Unsigned_32 := 16#3FF#;
-
-   Stop_High   : constant Unsigned_32 := 2 ** 2;    --  ANA_CONF0
-   Stop_Low    : constant Unsigned_32 := 2 ** 3;
-
-   PLL_Bus_Off : constant Unsigned_32 := 2 ** 17;   --  ANA_CONFIG
+   From_PLL : constant Unsigned_32 :=
+     1 * 2 ** SYSTEM_SYSCLK_CONF_SOC_CLK_SEL_Shift;
 
    --  The registers of the analogue blocks are on a serial bus inside of the
    --  chip. The boot ROM has the routines for it; the linker script knows
-   --  their addresses. In the contracts ANA_CONF0 stands for the controller of
-   --  the bus and for what is behind it.
+   --  their addresses. In the contracts I2C_ANA_MST_ANA_CONF0 stands for the
+   --  controller of the bus and for what is behind it.
 
    subtype Byte is Unsigned_8;
    subtype Bit_Number is Unsigned_8 range 0 .. 7;
@@ -63,30 +48,32 @@ is
 
    procedure Write (Block, Host, Register, Data : Byte)
      with Import, Convention => C, External_Name => "rom_i2c_writeReg",
-          Global => (In_Out => ANA_CONF0), Always_Terminates;
+          Global => (In_Out => I2C_ANA_MST_ANA_CONF0), Always_Terminates;
 
    procedure Write_Field
      (Block, Host, Register : Byte;
       High, Low             : Bit_Number;
       Data                  : Byte)
      with Import, Convention => C, External_Name => "rom_i2c_writeReg_Mask",
-          Global => (In_Out => ANA_CONF0), Always_Terminates,
+          Global => (In_Out => I2C_ANA_MST_ANA_CONF0), Always_Terminates,
           Pre    => Low <= High;
 
    procedure Tell_ROM (MHz : Unsigned_32)
      with Import, Convention => C, External_Name => "ets_update_cpu_frequency",
-          Global => (In_Out => ANA_CONF0), Always_Terminates;
+          Global => (In_Out => I2C_ANA_MST_ANA_CONF0), Always_Terminates;
    --  The delay loops of the ROM count with this number
 
    procedure Correct_Old_Revisions
-     with Global => (Input  => (EFUSE_SYS_3, EFUSE_SYS_5),
-                     In_Out => ANA_CONF0),
+     with Global => (Input  => (EFUSE_RD_MAC_SPI_SYS_3,
+                                EFUSE_RD_MAC_SPI_SYS_5),
+                     In_Out => I2C_ANA_MST_ANA_CONF0),
           Always_Terminates;
    --  Supply voltages of chips before revision 0.3
 
    procedure Start_PLL
-     with Global => (In_Out => (RTC_OPTIONS0, CPU_PER_CONF, ANA_CONF0,
-                                ANA_CONFIG)),
+     with Global => (In_Out => (RTC_CNTL_OPTIONS0, SYSTEM_CPU_PER_CONF,
+                                I2C_ANA_MST_ANA_CONF0,
+                                I2C_ANA_MST_ANA_CONFIG)),
           Always_Terminates;
    --  480 MHz from the crystal of 40 MHz
 
@@ -95,12 +82,16 @@ is
    ---------------------------
 
    procedure Correct_Old_Revisions is
-      Word_3 : constant Unsigned_32 := EFUSE_SYS_3;
-      Word_5 : constant Unsigned_32 := EFUSE_SYS_5;
+      Word_3 : constant Unsigned_32 := EFUSE_RD_MAC_SPI_SYS_3;
+      Word_5 : constant Unsigned_32 := EFUSE_RD_MAC_SPI_SYS_5;
       Minor  : constant Unsigned_32 :=
-        (Shift_Right (Word_3, 18) and 7)
-        or Shift_Left (Shift_Right (Word_5, 23) and 1, 3);
-      Major  : constant Unsigned_32 := Shift_Right (Word_5, 24) and 3;
+        Shift_Right (Word_3 and EFUSE_RD_MAC_SPI_SYS_3_WAFER_VERSION_MINOR_LO,
+                     EFUSE_RD_MAC_SPI_SYS_3_WAFER_VERSION_MINOR_LO_Shift)
+        or (if (Word_5 and EFUSE_RD_MAC_SPI_SYS_5_WAFER_VERSION_MINOR_HI) = 0
+            then 0 else 8);
+      Major  : constant Unsigned_32 :=
+        Shift_Right (Word_5 and EFUSE_RD_MAC_SPI_SYS_5_WAFER_VERSION_MAJOR,
+                     EFUSE_RD_MAC_SPI_SYS_5_WAFER_VERSION_MAJOR_Shift);
    begin
       if Major = 0 and then Minor < 3 then
          Write_Field (ULP,    0, Register => 0, High => 4, Low => 4,
@@ -117,19 +108,21 @@ is
    procedure Start_PLL is
       Value : Unsigned_32;
    begin
-      Value := ANA_CONFIG;
-      ANA_CONFIG := Value and not PLL_Bus_Off;
-      Value := RTC_OPTIONS0;
-      RTC_OPTIONS0 := Value and not PLL_Power_Down;
-      Value := CPU_PER_CONF;
-      CPU_PER_CONF := Value or PLL_Is_480;
+      Value := I2C_ANA_MST_ANA_CONFIG;
+      I2C_ANA_MST_ANA_CONFIG := Value and not I2C_ANA_MST_ANA_CONFIG_BBPLL_PD;
+      Value := RTC_CNTL_OPTIONS0;
+      RTC_CNTL_OPTIONS0 := Value and not PLL_Power_Down;
+      Value := SYSTEM_CPU_PER_CONF;
+      SYSTEM_CPU_PER_CONF := Value or SYSTEM_CPU_PER_CONF_PLL_FREQ_SEL;
 
       --  Start of the calibration
 
-      Value := ANA_CONF0;
-      ANA_CONF0 := Value and not Stop_High;
-      Value := ANA_CONF0;
-      ANA_CONF0 := Value or Stop_Low;
+      Value := I2C_ANA_MST_ANA_CONF0;
+      I2C_ANA_MST_ANA_CONF0 :=
+        Value and not I2C_ANA_MST_ANA_CONF0_BBPLL_STOP_FORCE_HIGH;
+      Value := I2C_ANA_MST_ANA_CONF0;
+      I2C_ANA_MST_ANA_CONF0 :=
+        Value or I2C_ANA_MST_ANA_CONF0_BBPLL_STOP_FORCE_LOW;
 
       Write (PLL, 0, Register => 4, Data => 16#6B#);
       Write (PLL, 0, Register => 2, Data => 16#50#);
@@ -145,7 +138,7 @@ is
       --  ESP-IDF does not wait. This loop takes at least 100 us.
 
       for J in 1 .. 4_000 loop
-         Value := ANA_CONF0;
+         Value := I2C_ANA_MST_ANA_CONF0;
       end loop;
       pragma Unreferenced (Value);
    end Start_PLL;
@@ -162,30 +155,34 @@ is
    begin
       Correct_Old_Revisions;
 
-      Clock := SYSCLK_CONF;
+      Clock := SYSTEM_SYSCLK_CONF;
 
       if CPU_MHz /= 40 then
          --  If the processor runs from the PLL already, it is set up
 
-         if (Clock and Source_Mask) /= From_PLL then
+         if (Clock and SYSTEM_SYSCLK_CONF_SOC_CLK_SEL) /= From_PLL then
             Start_PLL;
          end if;
 
-         Speed := CPU_PER_CONF;
-         CPU_PER_CONF := (Speed and not Period_Mask) or Period;
+         Speed := SYSTEM_CPU_PER_CONF;
+         SYSTEM_CPU_PER_CONF :=
+           (Speed and not SYSTEM_CPU_PER_CONF_CPUPERIOD_SEL) or Period;
       end if;
 
-      Clock := Clock and not Divider;
-      SYSCLK_CONF := Clock;
-      Clock := (Clock and not Source_Mask) or Wanted_Source;
-      SYSCLK_CONF := Clock;
+      Clock := Clock and not SYSTEM_SYSCLK_CONF_PRE_DIV_CNT;
+      SYSTEM_SYSCLK_CONF := Clock;
+      Clock := (Clock and not SYSTEM_SYSCLK_CONF_SOC_CLK_SEL) or Wanted_Source;
+      SYSTEM_SYSCLK_CONF := Clock;
 
       Tell_ROM (CPU_MHz);
 
-      Clock := SYSCLK_CONF;
-      Speed := CPU_PER_CONF;
-      if (Clock and (Source_Mask or Divider)) = Wanted_Source
-        and then (CPU_MHz = 40 or else (Speed and Period_Mask) = Period)
+      Clock := SYSTEM_SYSCLK_CONF;
+      Speed := SYSTEM_CPU_PER_CONF;
+      if (Clock and (SYSTEM_SYSCLK_CONF_SOC_CLK_SEL
+                     or SYSTEM_SYSCLK_CONF_PRE_DIV_CNT)) = Wanted_Source
+        and then (CPU_MHz = 40
+                  or else (Speed and SYSTEM_CPU_PER_CONF_CPUPERIOD_SEL)
+                          = Period)
       then
          System.Clock_Status.Current := System.Clock_Status.As_Configured;
       else

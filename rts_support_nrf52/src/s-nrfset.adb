@@ -3,125 +3,57 @@
 with Interfaces;              use Interfaces;
 with Rts_Config;
 with System.BB.MCU_Parameters;
-with System.Storage_Elements; use System.Storage_Elements;
+with System.NRF52_Setup.Core_Registers;
+with System.NRF52_Setup.Registers;
 
 package body System.NRF52_Setup
   with SPARK_Mode,
        Refined_State =>
-         (Hardware => (INFO_PART, INFO_VARIANT, ROM_PART, ROM_VARIANT,
-                       FICR_CTAT, FICR_RAM, FICR_COMP,
-                       FICR_TEMP_A, FICR_TEMP_B, FICR_TEMP_T,
-                       TEMP_A, TEMP_B, TEMP_T,
-                       POWER_RAM, CLOCK_CTAT, RADIO_FIX, NFCT_FIX,
-                       CCM_MAXPACKETSIZE, COMP_REFTRIM, QSPI_FIX,
-                       TASKS_HFCLKSTART, CLOCK_EVENTS_DONE, CLOCK_EVENTS_CTTO,
-                       CLOCK_CTIV, POWER_RESETREAS, APPROTECT_DISABLE,
-                       UICR_PSELRESET_0, UICR_PSELRESET_1, UICR_APPROTECT,
-                       UICR_NFCPINS, NVMC_READY, NVMC_CONFIG, SCB_AIRCR))
+         (Hardware =>
+           (Registers.FICR_ERRATA_PART, Registers.FICR_ERRATA_VARIANT,
+            Registers.ROM_PART, Registers.ROM_VARIANT,
+            Registers.FICR_ERRATA_CTAT, Registers.FICR_ERRATA_RAM,
+            Registers.FICR_ERRATA_COMP, Registers.FICR_TEMP_A,
+            Registers.FICR_TEMP_B, Registers.FICR_TEMP_T,
+            Registers.POWER_ERRATA_RAM, Registers.CLOCK_ERRATA_CTAT,
+            Registers.RADIO_ERRATA_182, Registers.NFCT_ERRATA_98,
+            Registers.CCM_MAXPACKETSIZE, Registers.COMP_ERRATA_REFTRIM,
+            Registers.QSPI_IFTIMING, Registers.CLOCK_EVENTS_DONE,
+            Registers.CLOCK_EVENTS_CTTO, Registers.CLOCK_CTIV,
+            Registers.TEMP_A, Registers.TEMP_B, Registers.TEMP_T,
+            Registers.POWER_RESETREAS, Registers.CLOCK_TASKS_HFCLKSTART,
+            Registers.APPROTECT_DISABLE, Registers.UICR_PSELRESET,
+            Registers.UICR_APPROTECT, Registers.UICR_NFCPINS,
+            Registers.NVMC_READY, Registers.NVMC_CONFIG,
+            Core_Registers.SCB_AIRCR))
 is
+   use Core_Registers;
+   use Registers;
+
    package MCU renames System.BB.MCU_Parameters;
 
    subtype Reg is Unsigned_32;
-
-   type Words is array (Natural range <>) of Reg;
-
-   --  What the factory has written
-
-   INFO_PART    : Reg with Volatile, Import,
-       Address => To_Address (16#1000_0130#);
-   INFO_VARIANT : Reg with Volatile, Import,
-       Address => To_Address (16#1000_0134#);
-   ROM_PART     : Reg with Volatile, Import,
-       Address => To_Address (16#F000_0FE0#);
-   ROM_VARIANT  : Reg with Volatile, Import,
-       Address => To_Address (16#F000_0FE8#);
-   FICR_CTAT    : Reg with Volatile, Import,
-       Address => To_Address (16#1000_0244#);
-   FICR_RAM     : Reg with Volatile, Import,
-       Address => To_Address (16#1000_0258#);
-   FICR_COMP    : Reg with Volatile, Import,
-       Address => To_Address (16#1000_0324#);
-   FICR_TEMP_A  : Words (0 .. 5) with Volatile, Import,
-       Address => To_Address (16#1000_0404#);
-   FICR_TEMP_B  : Words (0 .. 5) with Volatile, Import,
-       Address => To_Address (16#1000_041C#);
-   FICR_TEMP_T  : Words (0 .. 4) with Volatile, Import,
-       Address => To_Address (16#1000_0434#);
-
-   --  Registers for the errata, most of them without a name in the manual
-
-   POWER_RAM         : Reg with Volatile, Import,
-       Address => To_Address (16#4000_0EE4#);
-   CLOCK_CTAT        : Reg with Volatile, Import,
-       Address => To_Address (16#4000_053C#);
-   RADIO_FIX         : Reg with Volatile, Import,
-       Address => To_Address (16#4000_173C#);
-   NFCT_FIX          : Reg with Volatile, Import,
-       Address => To_Address (16#4000_568C#);
-   CCM_MAXPACKETSIZE : Reg with Volatile, Import,
-       Address => To_Address (16#4000_F518#);
-   COMP_REFTRIM      : Reg with Volatile, Import,
-       Address => To_Address (16#4001_3540#);
-   QSPI_FIX          : Reg with Volatile, Import,
-       Address => To_Address (16#4002_9640#);
-
-   --  Registers of the manual
-
-   TASKS_HFCLKSTART  : Reg with Volatile, Import,
-       Address => To_Address (16#4000_0000#);
-   CLOCK_EVENTS_DONE : Reg with Volatile, Import,
-       Address => To_Address (16#4000_010C#);
-   CLOCK_EVENTS_CTTO : Reg with Volatile, Import,
-       Address => To_Address (16#4000_0110#);
-   CLOCK_CTIV        : Reg with Volatile, Import,
-       Address => To_Address (16#4000_0538#);
-   POWER_RESETREAS   : Reg with Volatile, Import,
-       Address => To_Address (16#4000_0400#);
-   APPROTECT_DISABLE : Reg with Volatile, Import,
-       Address => To_Address (16#4000_0558#);
-   TEMP_A            : Words (0 .. 5) with Volatile, Import,
-       Address => To_Address (16#4000_C520#);
-   TEMP_B            : Words (0 .. 5) with Volatile, Import,
-       Address => To_Address (16#4000_C540#);
-   TEMP_T            : Words (0 .. 4) with Volatile, Import,
-       Address => To_Address (16#4000_C560#);
-   UICR_PSELRESET_0  : Reg with Volatile, Import,
-       Address => To_Address (16#1000_1200#);
-   UICR_PSELRESET_1  : Reg with Volatile, Import,
-       Address => To_Address (16#1000_1204#);
-   UICR_APPROTECT    : Reg with Volatile, Import,
-       Address => To_Address (16#1000_1208#);
-   UICR_NFCPINS      : Reg with Volatile, Import,
-       Address => To_Address (16#1000_120C#);
-   NVMC_READY        : Reg with Volatile, Import,
-       Address => To_Address (16#4001_E400#);
-   NVMC_CONFIG       : Reg with Volatile, Import,
-       Address => To_Address (16#4001_E504#);
-   SCB_AIRCR         : Reg with Volatile, Import,
-       Address => To_Address (16#E000_ED0C#);
-
-   Disconnected : constant := 2 ** 31;   --  PSELRESET
-   NFC_Function : constant := 2 ** 0;    --  NFCPINS
-   Reset_By_Pin : constant := 2 ** 0;    --  RESETREAS
 
    Unknown_Part : constant := 16#FFFF_FFFF#;
 
    procedure Identify (Part, Variant : out Reg)
      with Always_Terminates,
-          Global => (In_Out => (INFO_PART, INFO_VARIANT,
+          Global => (In_Out => (FICR_ERRATA_PART, FICR_ERRATA_VARIANT,
                                 ROM_PART, ROM_VARIANT));
    --  6 is an nRF52832, 8 an nRF52840, 13 an nRF52833. The variant is a
    --  number that grows with the revision.
 
    procedure Apply_Errata (Part, Variant : Reg)
      with Always_Terminates,
-          Global => (In_Out => (FICR_CTAT, FICR_RAM, FICR_COMP,
-                                FICR_TEMP_A, FICR_TEMP_B, FICR_TEMP_T,
-                                TEMP_A, TEMP_B, TEMP_T,
-                                POWER_RAM, CLOCK_CTAT, RADIO_FIX, NFCT_FIX,
-                                CCM_MAXPACKETSIZE, COMP_REFTRIM, QSPI_FIX,
-                                CLOCK_EVENTS_DONE, CLOCK_EVENTS_CTTO,
-                                CLOCK_CTIV, POWER_RESETREAS));
+          Global => (In_Out => (FICR_ERRATA_CTAT, FICR_ERRATA_RAM,
+                                FICR_ERRATA_COMP, FICR_TEMP_A, FICR_TEMP_B,
+                                FICR_TEMP_T, TEMP_A, TEMP_B, TEMP_T,
+                                POWER_ERRATA_RAM, CLOCK_ERRATA_CTAT,
+                                RADIO_ERRATA_182, NFCT_ERRATA_98,
+                                CCM_MAXPACKETSIZE, COMP_ERRATA_REFTRIM,
+                                QSPI_IFTIMING, CLOCK_EVENTS_DONE,
+                                CLOCK_EVENTS_CTTO, CLOCK_CTIV,
+                                POWER_RESETREAS));
 
    procedure Await_Flash
      with Always_Terminates, Global => (In_Out => NVMC_READY);
@@ -129,8 +61,8 @@ is
 
    procedure Select_Pins (Changed : out Boolean)
      with Always_Terminates,
-          Global => (In_Out => (UICR_PSELRESET_0, UICR_PSELRESET_1,
-                                UICR_NFCPINS, NVMC_READY, NVMC_CONFIG));
+          Global => (In_Out => (UICR_PSELRESET, UICR_NFCPINS,
+                                NVMC_READY, NVMC_CONFIG));
    --  Writes the function of the reset and NFC pins to the UICR, a page of
    --  flash that keeps them until it is erased, alone or with the whole chip.
 
@@ -143,16 +75,17 @@ is
 
    procedure Identify (Part, Variant : out Reg) is
    begin
-      Part    := INFO_PART;
-      Variant := INFO_VARIANT;
+      Part    := FICR_ERRATA_PART;
+      Variant := FICR_ERRATA_VARIANT;
 
       --  The first nRF52832 do not have these words
 
       if MCU.Is_832 and then Part = Unknown_Part then
          Part    := ROM_PART;
-         Part    := Part and 16#FF#;
+         Part    := Part and ROM_PART_PART;
          Variant := ROM_VARIANT;
-         Variant := Shift_Right (Variant, 4) and 16#F#;
+         Variant := Shift_Right (Variant and ROM_VARIANT_VARIANT,
+                                 ROM_VARIANT_VARIANT_Shift);
       end if;
    end Identify;
 
@@ -163,36 +96,41 @@ is
    procedure Apply_Errata (Part, Variant : Reg) is
       Value : Reg;
    begin
-      if MCU.Is_832 and then Part = 6 then
+      if MCU.Is_832 and then Part = FICR_ERRATA_PART_PART_NRF52832 then
 
          --  12: COMP: reference ladder is not calibrated
 
-         Value := FICR_COMP;
-         COMP_REFTRIM := Shift_Right (Value and 16#1F00#, 8);
+         Value := FICR_ERRATA_COMP;
+         COMP_ERRATA_REFTRIM := Shift_Right
+           (Value and FICR_ERRATA_COMP_VALUE, FICR_ERRATA_COMP_VALUE_Shift);
 
          --  31: CLOCK: calibration values are not loaded at a reset
 
-         Value := FICR_CTAT;
-         CLOCK_CTAT := Shift_Right (Value and 16#E000#, 13);
+         Value := FICR_ERRATA_CTAT;
+         CLOCK_ERRATA_CTAT := Shift_Right
+           (Value and FICR_ERRATA_CTAT_VALUE, FICR_ERRATA_CTAT_VALUE_Shift);
 
          --  108: RAM: content may be lost in sleep
 
-         Value := FICR_RAM;
-         POWER_RAM := Value and 16#4F#;
+         Value := FICR_ERRATA_RAM;
+         POWER_ERRATA_RAM :=
+           Value and (FICR_ERRATA_RAM_LOW or FICR_ERRATA_RAM_BIT6);
 
          --  182: RADIO: fixes for 102, 106 and 107 do not take effect
 
          if Variant >= 6 then
-            Value := RADIO_FIX;
-            RADIO_FIX := Value or 2 ** 10;
+            Value := RADIO_ERRATA_182;
+            RADIO_ERRATA_182 := Value or RADIO_ERRATA_182_FIX;
          end if;
       end if;
 
-      if MCU.Is_840 and then Part = 8 and then Variant = 0 then
+      if MCU.Is_840 and then Part = FICR_ERRATA_PART_PART_NRF52840
+        and then Variant = 0
+      then
 
          --  98: NFCT: no communication with the peer
 
-         NFCT_FIX := 16#0003_8148#;
+         NFCT_ERRATA_98 := 16#0003_8148#;
 
          --  103: CCM: wrong reset value of MAXPACKETSIZE
 
@@ -203,14 +141,15 @@ is
          declare
             Factory : Reg;
          begin
-            Factory := FICR_RAM;
-            Value := POWER_RAM;
-            POWER_RAM := (Value and not 16#F#) or (Factory and 16#F#);
+            Factory := FICR_ERRATA_RAM;
+            Value := POWER_ERRATA_RAM;
+            POWER_ERRATA_RAM := (Value and not POWER_ERRATA_RAM_LOW)
+              or (Factory and FICR_ERRATA_RAM_LOW);
          end;
 
          --  120: QSPI: data read or written is corrupted
 
-         QSPI_FIX := 16#200#;
+         QSPI_IFTIMING := 2 * 2 ** QSPI_IFTIMING_RXDELAY_Shift;
       end if;
 
       --  36: CLOCK: some registers are not reset when expected
@@ -237,8 +176,8 @@ is
       --  136: RESETREAS has bits set that should not be. Writing 1 clears.
 
       Value := POWER_RESETREAS;
-      if (Value and Reset_By_Pin) /= 0 then
-         POWER_RESETREAS := not Reset_By_Pin;
+      if (Value and POWER_RESETREAS_RESETPIN) /= 0 then
+         POWER_RESETREAS := not POWER_RESETREAS_RESETPIN;
       end if;
    end Apply_Errata;
 
@@ -251,7 +190,7 @@ is
    begin
       for Turn in 1 .. 100_000 loop
          Value := NVMC_READY;
-         exit when (Value and 1) /= 0;
+         exit when (Value and NVMC_READY_READY) /= 0;
       end loop;
    end Await_Flash;
 
@@ -265,44 +204,46 @@ is
    begin
       Changed := False;
 
-      Pin_0 := UICR_PSELRESET_0;
-      Pin_1 := UICR_PSELRESET_1;
+      Pin_0 := UICR_PSELRESET (0);
+      Pin_1 := UICR_PSELRESET (1);
       NFC   := UICR_NFCPINS;
 
       Reset_Pin := Rts_Config.Reset_Pin
-        and then ((Pin_0 or Pin_1) and Disconnected) /= 0;
+        and then ((Pin_0 or Pin_1) and UICR_PSELRESET_CONNECT) /= 0;
       GPIO := Rts_Config.NFC_Pins_As_GPIO
-        and then (NFC and NFC_Function) /= 0;
+        and then (NFC and UICR_NFCPINS_PROTECT) /= 0;
 
       if not (Reset_Pin or GPIO) then
          return;
       end if;
 
-      NVMC_CONFIG := 1;
+      NVMC_CONFIG := NVMC_CONFIG_WEN_Wen;
       Await_Flash;
 
       if Reset_Pin then
-         UICR_PSELRESET_0 := MCU.Reset_Pin;
+         UICR_PSELRESET (0) := MCU.Reset_Pin;
          Await_Flash;
-         UICR_PSELRESET_1 := MCU.Reset_Pin;
+         UICR_PSELRESET (1) := MCU.Reset_Pin;
          Await_Flash;
       end if;
 
       if GPIO then
-         UICR_NFCPINS := NFC and not NFC_Function;
+         UICR_NFCPINS := NFC and not UICR_NFCPINS_PROTECT;
          Await_Flash;
       end if;
 
-      NVMC_CONFIG := 0;
+      NVMC_CONFIG := NVMC_CONFIG_WEN_Ren;
       Await_Flash;
 
       --  If the flash refused, a restart would only lead here again
 
-      Pin_0 := UICR_PSELRESET_0;
-      Pin_1 := UICR_PSELRESET_1;
+      Pin_0 := UICR_PSELRESET (0);
+      Pin_1 := UICR_PSELRESET (1);
       NFC   := UICR_NFCPINS;
-      Changed := (Reset_Pin and then ((Pin_0 or Pin_1) and Disconnected) = 0)
-        or else (GPIO and then (NFC and NFC_Function) = 0);
+      Changed :=
+        (Reset_Pin
+           and then ((Pin_0 or Pin_1) and UICR_PSELRESET_CONNECT) = 0)
+        or else (GPIO and then (NFC and UICR_NFCPINS_PROTECT) = 0);
    end Select_Pins;
 
    -------------
@@ -311,7 +252,7 @@ is
 
    procedure Restart is
    begin
-      SCB_AIRCR := 16#05FA_0004#;
+      SCB_AIRCR := SCB_AIRCR_VECTKEY_KEY or SCB_AIRCR_SYSRESETREQ;
       loop
          null;
       end loop;
@@ -342,7 +283,7 @@ is
       end if;
 
       if Rts_Config.HFXO then
-         TASKS_HFCLKSTART := 1;
+         CLOCK_TASKS_HFCLKSTART := CLOCK_TASKS_HFCLKSTART_Trigger;
       end if;
    end Initialize;
 

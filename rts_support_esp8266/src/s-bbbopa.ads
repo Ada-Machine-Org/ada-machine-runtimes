@@ -1,8 +1,8 @@
 --  SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
 --
---  System.BB.Board_Parameters for the ESP8266. Addresses and numbers:
---  components/esp8266/include/esp8266/eagle_soc.h and rom/ets_sys.h of
---  ESP8266_RTOS_SDK, commit 858c7c2.
+--  System.BB.Board_Parameters for the ESP8266. Numbers:
+--  components/esp8266/include/rom/ets_sys.h of ESP8266_RTOS_SDK, commit
+--  858c7c2.
 
 pragma Restrictions (No_Elaboration_Code);
 
@@ -16,8 +16,6 @@ package System.BB.Board_Parameters is
    CPU_MHz : constant := (if Cfg.CPU_MHz = 0 then 160 else Cfg.CPU_MHz);
 
    Main_Clock_Frequency : constant := CPU_MHz * 1_000_000;
-
-   Watchdog_Base : constant := 16#6000_0900#;
 
    Interrupt_Lines : constant := 14;
    Timer_Line      : constant := 6;   --  CCOMPARE0

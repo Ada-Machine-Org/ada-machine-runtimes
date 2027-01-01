@@ -1,8 +1,8 @@
 --  SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
 --
 --  System.NRF52_Setup: what an nRF52 needs before the main program. These are
---  the steps of SystemInit in Nordic's MDK 8 (BSD-3-Clause, only the addresses
---  and values are from there), and the settings of the crate.
+--  the steps of SystemInit in Nordic's MDK 8 (BSD-3-Clause, only the values
+--  are from there), and the settings of the crate.
 
 pragma Restrictions (No_Elaboration_Code);
 

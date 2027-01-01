@@ -29,6 +29,11 @@ package body System.BB.Alarm is
    --  The compiler writes and reads the two bytes of a 16-bit register in the
    --  order that the processor asks for
 
+   Start : constant Unsigned_8 :=
+     (case Prescaler is when 8      => Start_8,
+                        when 64     => Start_64,
+                        when others => Start_256);
+
    Margin : constant := 256 / Prescaler + 2;
    --  Steps in which Set surely gets from reading the counter to its last
    --  look at it
@@ -60,39 +65,25 @@ package body System.BB.Alarm is
    ----------------------------
 
    procedure Set_Clock_Of_Processor is
-      OSCCFG : Unsigned_8
-        with Volatile, Import, Address => To_Address (16#1282#);
-      --  FUSE; bits 1 .. 0 are 1 for 16 MHz, 2 for 20 MHz
+      Fuse : Unsigned_8
+        with Volatile, Import, Address => To_Address (Fuse_Address);
 
-      Is_16 : constant Boolean := (OSCCFG and 3) = 1;
+      Is_16 : constant Boolean := (Fuse and Fuse_Mask) = Fuse_16_MHz;
 
       Division : constant Natural := (if Is_16 then Divider_16 else Divider_20);
-
-      MCLKCTRLB : constant Unsigned_8 :=
-        (case Division is
-            when 1      => 0,
-            when 2      => 16#0# * 2 + 1,
-            when 4      => 16#1# * 2 + 1,
-            when 8      => 16#2# * 2 + 1,
-            when 16     => 16#3# * 2 + 1,
-            when 32     => 16#4# * 2 + 1,
-            when 64     => 16#5# * 2 + 1,
-            when 6      => 16#8# * 2 + 1,
-            when 10     => 16#9# * 2 + 1,
-            when 12     => 16#A# * 2 + 1,
-            when 24     => 16#B# * 2 + 1,
-            when others => 16#C# * 2 + 1);
-      --  PDIV and PEN
    begin
       if not (if Is_16 then Has_16 else Has_20) then
          raise Program_Error with "CPU_Hz does not agree with the fuse OSCCFG";
       end if;
 
-      --  CLKCTRL.MCLKCTRLB can be written for 4 instructions after CCP
+      --  The clock can be written for 4 instructions after the protection is
+      --  off
 
-      Asm ("out 0x34, %0" & ASCII.LF & ASCII.HT & "sts 0x0061, %1",
-           Inputs   => [Unsigned_8'Asm_Input ("r", 16#D8#),
-                        Unsigned_8'Asm_Input ("r", MCLKCTRLB)],
+      Asm ("out %0, %2" & ASCII.LF & ASCII.HT & "sts %1, %3",
+           Inputs   => [Integer'Asm_Input ("i", Protection_Address),
+                        Integer'Asm_Input ("i", Clock_Address),
+                        Unsigned_8'Asm_Input ("r", Protection_Key),
+                        Unsigned_8'Asm_Input ("r", Clock_Control (Division))],
            Volatile => True);
    end Set_Clock_Of_Processor;
 
@@ -111,21 +102,13 @@ package body System.BB.Alarm is
       if Is_TCA then
          Set_Clock_Of_Processor;
 
-         --  CLKSEL and ENABLE
-
          Control_B := 0;
-         Control_A :=
-           (case Prescaler is when 8      => 3 * 2 + 1,
-                              when 64     => 5 * 2 + 1,
-                              when others => 6 * 2 + 1);
+         Control_A := Start;
       else
-         --  Normal mode, no pins; CS
+         --  Normal mode, no pins
 
          Control_A := 0;
-         Control_B :=
-           (case Prescaler is when 8      => 2,
-                              when 64     => 3,
-                              when others => 4);
+         Control_B := Start;
       end if;
    end Initialize;
 

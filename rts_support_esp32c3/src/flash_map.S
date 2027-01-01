@@ -8,8 +8,10 @@
  * flash, 64 KB each. The linker script gives the pages in use:
  *   __flash_first_page, __flash_pages    0 pages: all of the program is in RAM
  *
- * Both windows share one table of 128 entries (EXTMEM, 0x600C5000).
+ * Both windows share one table, MMU_TABLE.
  */
+#include "chip_registers.h"
+
 	.section .vectors.clock,"ax",@progbits
 	.globl	__gnat_clock_init
 	.type	__gnat_clock_init, @function
@@ -31,7 +33,7 @@ __gnat_clock_init:
 	addi	t2, t2, %lo(__flash_first_page)
 	lui	t3, %hi(__flash_pages)
 	addi	t3, t3, %lo(__flash_pages)
-	li	t0, 0x600C5000
+	li	t0, MMU_TABLE_ENTRY0
 	slli	t1, t2, 2
 	add	t0, t0, t1
 1:	sw	t2, 0(t0)
@@ -40,10 +42,11 @@ __gnat_clock_init:
 	addi	t3, t3, -1
 	bnez	t3, 1b
 
-	li	t0, 0x600C4000			/* EXTMEM_ICACHE_CTRL1: */
-	lw	t1, 4(t0)
-	andi	t1, t1, -4			/* both windows open */
-	sw	t1, 4(t0)
+	lui	t0, %hi(EXTMEM_ICACHE_CTRL1)	/* both windows open */
+	lw	t1, %lo(EXTMEM_ICACHE_CTRL1)(t0)
+	andi	t1, t1, ~(EXTMEM_ICACHE_CTRL1_ICACHE_SHUT_IBUS \
+			  | EXTMEM_ICACHE_CTRL1_ICACHE_SHUT_DBUS)
+	sw	t1, %lo(EXTMEM_ICACHE_CTRL1)(t0)
 	call	Cache_Invalidate_ICache_All
 	mv	a0, s0
 	call	Cache_Enable_ICache

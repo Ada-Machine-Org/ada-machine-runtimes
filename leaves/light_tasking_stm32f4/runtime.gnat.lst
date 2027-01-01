@@ -214,6 +214,7 @@ s-fauhan.adb
 s-fauhan.ads
 s-faults.adb
 s-faults.ads
+s-faureg.ads
 s-faurep.ads
 s-flocon.adb
 s-flocon.ads
@@ -273,6 +274,7 @@ s-lisisq.ads
 s-maccod.ads
 s-macres.adb
 s-macres.ads
+s-marere.ads
 s-memcom.adb
 s-memcom.ads
 s-memcop.adb
@@ -401,10 +403,12 @@ s-restri.adb
 s-restri.ads
 s-retsta.ads
 s-rident.ads
+s-sccore.ads
 s-secsta.adb
 s-secsta.ads
 s-stache.adb
 s-stache.ads
+s-stclre.ads
 s-stmclo.adb
 s-stmclo.ads
 s-stoele.adb

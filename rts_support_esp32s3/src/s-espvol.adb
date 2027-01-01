@@ -1,8 +1,11 @@
 --  SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
 
+with System.Esp_Voltage.Registers;
+
 package body System.Esp_Voltage with SPARK_Mode is
 
    use Interfaces;
+   use Registers;
 
    --  All voltages in units of 0.1 mV
 
@@ -17,6 +20,7 @@ package body System.Esp_Voltage with SPARK_Mode is
    is (Natural (Shift_Right (Word, First) and Mask))
      with Pre  => First <= 31,
           Post => Field'Result <= Natural (Mask);
+   --  Mask is for the field at bit 0
 
    function Signed (Value, Sign : Natural) return Offset is
      (if Value >= Sign then -(Value - Sign) else Value)
@@ -55,26 +59,52 @@ package body System.Esp_Voltage with SPARK_Mode is
    ---------------
 
    function For_Clock (Values : Fuses; MHz : Positive) return Settings is
-      Minor : constant Natural := Field (Values.SPI_SYS_3, 24, 16#7#);
-      Major : constant Natural := Field (Values.SYS_1_4, 0, 16#3#);
+      Minor : constant Natural := Field
+        (Values.SPI_SYS_3, SPI_SYS_3_BLK_VERSION_MINOR_Shift,
+         SPI_SYS_3_BLK_VERSION_MINOR
+           / 2 ** SPI_SYS_3_BLK_VERSION_MINOR_Shift);
+      Major : constant Natural := Field
+        (Values.SYS_1_4, 0, SYS_1_4_BLK_VERSION_MAJOR);
 
       Measured : constant Boolean :=
         Minor = 1 or else Major > 1 or else (Major = 1 and then Minor >= 2);
       --  PVT: from version 1.2 of the eFuse block, and in 0.1
 
       RTC_Step : constant Slope :=
-        198 + Signed (Field (Values.SPI_SYS_4, 13, 16#7F#), 2 ** 6);
+        198 + Signed
+          (Field
+             (Values.SPI_SYS_4, SPI_SYS_4_K_RTC_LDO_Shift,
+              SPI_SYS_4_K_RTC_LDO / 2 ** SPI_SYS_4_K_RTC_LDO_Shift),
+           2 ** 6);
       Digital_Step : constant Slope :=
-        211 + Signed (Field (Values.SPI_SYS_4, 20, 16#7F#), 2 ** 6);
+        211 + Signed
+          (Field
+             (Values.SPI_SYS_4, SPI_SYS_4_K_DIG_LDO_Shift,
+              SPI_SYS_4_K_DIG_LDO / 2 ** SPI_SYS_4_K_DIG_LDO_Shift),
+           2 ** 6);
       RTC_At_20 : constant Voltage :=
         10_181
           + 20 * Signed
-              (Field (Values.SPI_SYS_5, 0, 16#7#) * 2 ** 5
-                 + Field (Values.SPI_SYS_4, 27, 16#1F#), 2 ** 7);
+              (Field (Values.SPI_SYS_5, 0, SPI_SYS_5_V_RTC_DBIAS20_1)
+                   * (SPI_SYS_4_V_RTC_DBIAS20
+                        / 2 ** SPI_SYS_4_V_RTC_DBIAS20_Shift + 1)
+                 + Field
+                     (Values.SPI_SYS_4, SPI_SYS_4_V_RTC_DBIAS20_Shift,
+                      SPI_SYS_4_V_RTC_DBIAS20
+                        / 2 ** SPI_SYS_4_V_RTC_DBIAS20_Shift),
+               2 ** 7);
       Digital_At_20 : constant Voltage :=
-        10_841 + 20 * Signed (Field (Values.SPI_SYS_5, 3, 16#FF#), 2 ** 7);
+        10_841
+          + 20 * Signed
+              (Field
+                 (Values.SPI_SYS_5, SPI_SYS_5_V_DIG_DBIAS20_Shift,
+                  SPI_SYS_5_V_DIG_DBIAS20
+                    / 2 ** SPI_SYS_5_V_DIG_DBIAS20_Shift),
+               2 ** 7);
 
-      Least : constant Natural := Field (Values.SPI_SYS_5, 11, 16#1F#);
+      Least : constant Natural := Field
+        (Values.SPI_SYS_5, SPI_SYS_5_DIG_DBIAS_HVT_Shift,
+         SPI_SYS_5_DIG_DBIAS_HVT / 2 ** SPI_SYS_5_DIG_DBIAS_HVT_Shift);
       --  With this setting the digital part ran at 240 MHz
 
       Digital : Setting;

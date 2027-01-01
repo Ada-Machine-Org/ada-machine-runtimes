@@ -32,6 +32,7 @@
 --  which only use Thumb2 instructions.
 
 with Ada.Unchecked_Conversion; use Ada;
+with Interfaces;
 
 with System.Multiprocessors;
 with System.BB.Board_Support;
@@ -40,11 +41,14 @@ with System.BB.Threads;
 with System.BB.Threads.Queues;
 with System.Machine_Code; use System.Machine_Code;
 with System.BB.CPU_Primitives.Context_Switch_Trigger;
+with System.BB.CPU_Primitives.Registers;
 
 package body System.BB.CPU_Primitives is
    use System.BB.CPU_Primitives.Context_Switch_Trigger;
    use Parameters;
+   use Registers;
    use Threads.Queues;
+   use type Interfaces.Unsigned_32;
 
    NL : constant String := ASCII.LF & ASCII.HT;
    --  New line separator in Asm templates
@@ -168,27 +172,6 @@ package body System.BB.CPU_Primitives is
    --  NVIC_Priority_Bits) to the preemption bits. The priority group is
    --  calculated based on the table above.
 
-   --   App Interrupt and (system) Reset Control
-
-   AIRCR : Word with Volatile, Import, Address => 16#E000_ED0C#;
-   --  The whole register at a time: a write without the key, also one of a
-   --  part of the register, is ignored.
-
-   AIRCR_Write_Key      : constant := 16#05FA_0000#;
-   AIRCR_Key_Mask       : constant := 16#FFFF_0000#;
-   AIRCR_PRIGROUP_Unit  : constant := 2 ** 8;
-   AIRCR_PRIGROUP_Mask  : constant := 7 * AIRCR_PRIGROUP_Unit;
-
-   --  Additional control registers
-
-   VTOR : Address with Volatile, Address => 16#E000_ED08#; -- Vec. Table Offset
-
-   CCR   : Word with Volatile, Address => 16#E000_ED14#; -- Config. Control
-   SHPR1 : Word with Volatile, Address => 16#E000_ED18#; -- Sys Hand  4- 7 Prio
-   SHPR2 : Word with Volatile, Address => 16#E000_ED1C#; -- Sys Hand  8-11 Prio
-   SHPR3 : Word with Volatile, Address => 16#E000_ED20#; -- Sys Hand 12-15 Prio
-   SHCSR : Word with Volatile, Address => 16#E000_ED24#; -- Sys Hand Ctrl/State
-
    function PRIMASK return Word with Inline, Export, Convention => C;
    --  Function returning the contents of the PRIMASK register
 
@@ -258,13 +241,15 @@ package body System.BB.CPU_Primitives is
 
       if Has_VTOR then
          --  Initialize vector table
-         VTOR := System_Vectors'Address;
+         SCB_VTOR := Interfaces.Unsigned_32 (System_Vectors'Address);
       end if;
 
       --  Set configuration: stack is 8 byte aligned, trap on divide by 0,
-      --  no trap on unaligned access, can enter thread mode from any level.
+      --  no trap on unaligned access, can enter thread mode from any level. A
+      --  processor without one of the bits ignores it, or always behaves so.
 
-      CCR := CCR or 16#211#;
+      SCB_CCR := SCB_CCR
+        or SCB_CCR_STKALIGN or SCB_CCR_DIV_0_TRP or SCB_CCR_NONBASETHRDENA;
 
       --  Set priorities of system handlers. The Pend_SV handler runs at the
       --  lowest priority, so context switching does not block higher priority
@@ -273,9 +258,9 @@ package body System.BB.CPU_Primitives is
       --  the SysTick interrupt, as this interrupt must be serviced promptly in
       --  order to avoid losing track of time.
 
-      SHPR1 := 0;
-      SHPR2 := 0;
-      SHPR3 := 16#00_FF_00_00#;
+      SCB_SHPR1 := 0;
+      SCB_SHPR2 := 0;
+      SCB_SHPR3 := SCB_SHPR3_PRI_14;
 
       if not Is_ARMv6m then
          Set_Selected_Priority_Group;
@@ -284,7 +269,8 @@ package body System.BB.CPU_Primitives is
       --  Enable usage and memory management fault, as startup.S does. A bus
       --  fault stays with HardFault: see there.
 
-      SHCSR := SHCSR or 16#5_0000#;
+      SCB_SHCSR :=
+        SCB_SHCSR or SCB_SHCSR_USGFAULTENA or SCB_SHCSR_MEMFAULTENA;
 
       --  Call context switch hardware initialization
       Initialize_Context_Switch;
@@ -553,17 +539,23 @@ package body System.BB.CPU_Primitives is
    ---------------------------------
 
    procedure Set_Selected_Priority_Group is
-      Group : constant Word := Word (Priority_Group) * AIRCR_PRIGROUP_Unit;
-      Value : Word := AIRCR;
+      use Interfaces;
+
+      Group : constant Unsigned_32 :=
+        Unsigned_32 (Priority_Group) * 2 ** SCB_AIRCR_PRIGROUP_Shift;
+      Value : Unsigned_32 := SCB_AIRCR;
    begin
-      AIRCR := (Value and not (AIRCR_Key_Mask or AIRCR_PRIGROUP_Mask))
-        or Group or AIRCR_Write_Key;
+      --  The whole register at a time: a write without the key, also one of a
+      --  part of the register, is ignored.
+
+      SCB_AIRCR := (Value and not (SCB_AIRCR_VECTKEY or SCB_AIRCR_PRIGROUP))
+        or Group or SCB_AIRCR_VECTKEY_KEY;
 
       --  read it to give time for the assignment to take effect
 
-      Value := AIRCR;
+      Value := SCB_AIRCR;
 
-      pragma Assert ((Value and AIRCR_PRIGROUP_Mask) = Group);
+      pragma Assert ((Value and SCB_AIRCR_PRIGROUP) = Group);
    end Set_Selected_Priority_Group;
 
 end System.BB.CPU_Primitives;

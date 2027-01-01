@@ -10,6 +10,8 @@
  * name to handle the interrupt. With a kernel, handlers are attached with
  * Ada.Interrupts, and every interrupt goes through __gnat_irq_trap.
  */
+#include "cortex_m.h"
+
 	.syntax unified
 	.thumb
 	.altmacro
@@ -118,9 +120,9 @@ __gnat_fault_entry:
 	/* The registers of the floating-point unit are not to be stored any more
 	 * in the frame that was reserved for them: it may be outside of the
 	 * stack */
-	ldr	r3, =0xE000EF34		/* FPCCR, LSPACT */
+	ldr	r3, =FPU_FPCCR
 	ldr	r4, [r3]
-	bic	r4, r4, #1
+	bic	r4, r4, #FPU_FPCCR_LSPACT
 	str	r4, [r3]
 #endif
 	/* A fault in the handler of a HardFault would lock the processor up, and
@@ -128,9 +130,9 @@ __gnat_fault_entry:
 	 * leads to __gnat_fault. PRIMASK stays set. If the fault came from an
 	 * interrupt handler, Armv6-M cannot do that. */
 #if __ARM_ARCH > 6
-	ldr	r3, =0xE000ED14		/* CCR, NONBASETHRDENA: with other */
+	ldr	r3, =SCB_CCR		/* with other */
 	ldr	r6, [r3]		/* exceptions still active */
-	orr	r6, r6, #1
+	orr	r6, r6, #SCB_CCR_NONBASETHRDENA
 	str	r6, [r3]
 #else
 	mov	r4, lr
@@ -139,7 +141,7 @@ __gnat_fault_entry:
 	beq	4f
 #endif
 	movs	r5, #0
-	ldr	r3, =0xE000ED10		/* SCR: with SLEEPONEXIT the processor */
+	ldr	r3, =SCB_SCR		/* with SLEEPONEXIT the processor */
 	str	r5, [r3]		/* would sleep instead of going on */
 	msr	control, r5		/* privileged, whatever it was before */
 	dsb

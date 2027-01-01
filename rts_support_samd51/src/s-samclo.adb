@@ -3,76 +3,35 @@
 with Interfaces;                 use Interfaces;
 with Rts_Config;
 with System.BB.Board_Parameters; use System.BB.Board_Parameters;
-with System.Storage_Elements;    use System.Storage_Elements;
+with System.SAMD51_Clocks.Core_Registers;
+with System.SAMD51_Clocks.Registers;
 
 package body System.SAMD51_Clocks
   with SPARK_Mode,
-       Refined_State => (Hardware => (GCLK_CTRLA, GCLK_SYNCBUSY, GENCTRL_0,
-                           GENCTRL_11, PCHCTRL_DPLL0, OSC_STATUS, DFLLCTRLA,
-                           DFLLCTRLB, DFLLSYNC, DPLLCTRLA, DPLLRATIO,
-                           DPLLCTRLB, DPLLSYNCBUSY, DPLLSTATUS, OSC32K_STATUS,
-                           XOSC32K, MCLK_CPUDIV, NVM_CTRLA, CMCC_CTRL,
-                           CMCC_SR, CMCC_MAINT0, SYST_CSR, SYST_RVR,
-                           SYST_CVR))
+       Refined_State =>
+         (Hardware =>
+           (Registers.GCLK_CTRLA, Registers.GCLK_SYNCBUSY,
+            Registers.GCLK_GENCTRL_0, Registers.GCLK_GENCTRL_11,
+            Registers.GCLK_PCHCTRL_1, Registers.OSCCTRL_STATUS,
+            Registers.OSCCTRL_DFLLCTRLA, Registers.OSCCTRL_DFLLCTRLB,
+            Registers.OSCCTRL_DFLLSYNC, Registers.OSCCTRL_DPLL0_DPLLCTRLA,
+            Registers.OSCCTRL_DPLL0_DPLLRATIO,
+            Registers.OSCCTRL_DPLL0_DPLLCTRLB,
+            Registers.OSCCTRL_DPLL0_DPLLSYNCBUSY,
+            Registers.OSCCTRL_DPLL0_DPLLSTATUS, Registers.OSC32KCTRL_STATUS,
+            Registers.OSC32KCTRL_XOSC32K, Registers.MCLK_CPUDIV,
+            Registers.NVMCTRL_CTRLA, Registers.CMCC_CTRL, Registers.CMCC_SR,
+            Registers.CMCC_MAINT0, Core_Registers.SysTick_CSR,
+            Core_Registers.SysTick_RVR, Core_Registers.SysTick_CVR))
 is
+   use Core_Registers;
+   use Registers;
    use System.Clock_Status;
 
    subtype Reg is Unsigned_32;
 
-   GCLK_CTRLA    : Unsigned_8 with Volatile, Import,
-       Address => To_Address (16#4000_1C00#);
-   GCLK_SYNCBUSY : Reg with Volatile, Import,
-       Address => To_Address (16#4000_1C04#);
-   GENCTRL_0     : Reg with Volatile, Import,
-       Address => To_Address (16#4000_1C20#);
-   GENCTRL_11    : Reg with Volatile, Import,
-       Address => To_Address (16#4000_1C4C#);
-   PCHCTRL_DPLL0 : Reg with Volatile, Import,
-       Address => To_Address (16#4000_1C84#);
-   OSC_STATUS    : Reg with Volatile, Import,
-       Address => To_Address (16#4000_1010#);
-   DFLLCTRLA     : Unsigned_8 with Volatile, Import,
-       Address => To_Address (16#4000_101C#);
-   DFLLCTRLB     : Unsigned_8 with Volatile, Import,
-       Address => To_Address (16#4000_1020#);
-   DFLLSYNC      : Unsigned_8 with Volatile, Import,
-       Address => To_Address (16#4000_102C#);
-   DPLLCTRLA     : Unsigned_8 with Volatile, Import,
-       Address => To_Address (16#4000_1030#);
-   DPLLRATIO     : Reg with Volatile, Import,
-       Address => To_Address (16#4000_1034#);
-   DPLLCTRLB     : Reg with Volatile, Import,
-       Address => To_Address (16#4000_1038#);
-   DPLLSYNCBUSY  : Reg with Volatile, Import,
-       Address => To_Address (16#4000_103C#);
-   DPLLSTATUS    : Reg with Volatile, Import,
-       Address => To_Address (16#4000_1040#);
-   OSC32K_STATUS : Reg with Volatile, Import,
-       Address => To_Address (16#4000_140C#);
-   XOSC32K       : Unsigned_16 with Volatile, Import,
-       Address => To_Address (16#4000_1414#);
-   MCLK_CPUDIV   : Unsigned_8 with Volatile, Import,
-       Address => To_Address (16#4000_0805#);
-   NVM_CTRLA     : Unsigned_16 with Volatile, Import,
-       Address => To_Address (16#4100_4000#);
-   CMCC_CTRL     : Reg with Volatile, Import,
-       Address => To_Address (16#4100_6008#);
-   CMCC_SR       : Reg with Volatile, Import,
-       Address => To_Address (16#4100_600C#);
-   CMCC_MAINT0   : Reg with Volatile, Import,
-       Address => To_Address (16#4100_6020#);
-   SYST_CSR      : Reg with Volatile, Import,
-       Address => To_Address (16#E000_E010#);
-   SYST_RVR      : Reg with Volatile, Import,
-       Address => To_Address (16#E000_E014#);
-   SYST_CVR      : Reg with Volatile, Import,
-       Address => To_Address (16#E000_E018#);
-
-   --  Sources of a generator, GENCTRL [3:0]
-   From_DFLL  : constant := 6;
-   From_DPLL0 : constant := 7;
-   GENEN      : constant := 2 ** 8;
-   IDC        : constant := 2 ** 9;    --  even duty cycle for odd dividers
+   PLL_Ready : constant Reg :=
+     OSCCTRL_DPLL0_DPLLSTATUS_LOCK or OSCCTRL_DPLL0_DPLLSTATUS_CLKRDY;
 
    Ms : constant := 120_000;
    --  SysTick counts for a millisecond at the highest clock that a boot loader
@@ -84,16 +43,19 @@ is
 
    procedure Read (P : Polled; V : out Reg)
      with Inline_Always, Always_Terminates,
-          Global => (In_Out => (GCLK_SYNCBUSY, OSC_STATUS, DFLLSYNC,
-                                DPLLSYNCBUSY, DPLLSTATUS, OSC32K_STATUS,
-                                CMCC_SR));
+          Global => (Input => (GCLK_SYNCBUSY, OSCCTRL_STATUS,
+                               OSCCTRL_DFLLSYNC, OSCCTRL_DPLL0_DPLLSYNCBUSY,
+                               OSCCTRL_DPLL0_DPLLSTATUS, OSC32KCTRL_STATUS,
+                               CMCC_SR));
 
    procedure Await (P : Polled; Mask, Value, Limit : Reg; OK : in out Boolean)
      with Always_Terminates,
-          Global => (In_Out => (GCLK_SYNCBUSY, OSC_STATUS, DFLLSYNC,
-                                DPLLSYNCBUSY, DPLLSTATUS, OSC32K_STATUS,
-                                CMCC_SR, SYST_CSR),
-                     Output => (SYST_RVR, SYST_CVR)),
+          Global => (Input  => (GCLK_SYNCBUSY, OSCCTRL_STATUS,
+                                OSCCTRL_DFLLSYNC, OSCCTRL_DPLL0_DPLLSYNCBUSY,
+                                OSCCTRL_DPLL0_DPLLSTATUS, OSC32KCTRL_STATUS,
+                                CMCC_SR),
+                     In_Out => SysTick_CSR,
+                     Output => (SysTick_RVR, SysTick_CVR)),
           Pre => Limit in 1 .. 2**24 - 1;
    --  Waits until Read (P) and Mask = Value, at most Limit SysTick counts. OK
    --  gets False if that takes longer; if it is False already, nothing waits.
@@ -107,11 +69,11 @@ is
    begin
       case P is
          when GCLK_Sync   => V := GCLK_SYNCBUSY;
-         when DFLL_Status => V := OSC_STATUS;
-         when DFLL_Sync   => Byte := DFLLSYNC; V := Reg (Byte);
-         when DPLL_Sync   => V := DPLLSYNCBUSY;
-         when DPLL_Status => V := DPLLSTATUS;
-         when XOSC_Status => V := OSC32K_STATUS;
+         when DFLL_Status => V := OSCCTRL_STATUS;
+         when DFLL_Sync   => Byte := OSCCTRL_DFLLSYNC; V := Reg (Byte);
+         when DPLL_Sync   => V := OSCCTRL_DPLL0_DPLLSYNCBUSY;
+         when DPLL_Status => V := OSCCTRL_DPLL0_DPLLSTATUS;
+         when XOSC_Status => V := OSC32KCTRL_STATUS;
          when Cache_Status => V := CMCC_SR;
       end case;
    end Read;
@@ -124,10 +86,11 @@ is
    is
       Now, Control : Reg;
    begin
-      SYST_CSR := 0;
-      SYST_RVR := Limit;
-      SYST_CVR := 0;             --  also clears COUNTFLAG
-      SYST_CSR := 5;             --  processor clock, no interrupt
+      SysTick_CSR := 0;
+      SysTick_RVR := Limit;
+      SysTick_CVR := 0;          --  also clears COUNTFLAG
+      SysTick_CSR := SysTick_CSR_ENABLE or SysTick_CSR_CLKSOURCE;
+      --  The processor clock, no interrupt
 
       if OK then
          OK := False;
@@ -138,12 +101,12 @@ is
                OK := True;
                exit;
             end if;
-            Control := SYST_CSR;
-            exit when (Control and 2**16) /= 0;
+            Control := SysTick_CSR;
+            exit when (Control and SysTick_CSR_COUNTFLAG) /= 0;
          end loop;
       end if;
 
-      SYST_CSR := 0;
+      SysTick_CSR := 0;
    end Await;
 
    ----------------
@@ -171,7 +134,7 @@ is
    begin
       --  Generator 0 is on while the processor runs
 
-      T := GENCTRL_0;
+      T := GCLK_GENCTRL_0;
       if T = 0 then
          Result := No_Clock_Unit;
          return;
@@ -180,12 +143,14 @@ is
       --  1. The DFLL, free running with the values of the factory or with those
       --  that a boot loader has found by means of USB
 
-      Byte := DFLLCTRLA;
-      DFLLCTRLA := (Byte or 2#10#) and not 2#1000_0000#;   --  not on demand
-      Await (DFLL_Sync, 2#10#, 0, 10 * Ms, OK);
-      DFLLCTRLB := 0;
-      Await (DFLL_Sync, 2#100#, 0, 10 * Ms, OK);
-      Await (DFLL_Status, 2**8, 2**8, 10 * Ms, OK);
+      Byte := OSCCTRL_DFLLCTRLA;
+      OSCCTRL_DFLLCTRLA := (Byte or OSCCTRL_DFLLCTRLA_ENABLE)
+        and not OSCCTRL_DFLLCTRLA_ONDEMAND;
+      Await (DFLL_Sync, Reg (OSCCTRL_DFLLSYNC_ENABLE), 0, 10 * Ms, OK);
+      OSCCTRL_DFLLCTRLB := 0;
+      Await (DFLL_Sync, Reg (OSCCTRL_DFLLSYNC_DFLLCTRLB), 0, 10 * Ms, OK);
+      Await (DFLL_Status, OSCCTRL_STATUS_DFLLRDY, OSCCTRL_STATUS_DFLLRDY,
+             10 * Ms, OK);
       if not OK then
          Result := Failed;
          return;
@@ -193,16 +158,20 @@ is
 
       --  2. A reset of the clock controller puts the processor on the DFLL
 
-      GCLK_CTRLA := 1;
-      Await (GCLK_Sync, 1, 0, 10 * Ms, OK);
+      GCLK_CTRLA := GCLK_CTRLA_SWRST;
+      Await (GCLK_Sync, GCLK_SYNCBUSY_SWRST, 0, 10 * Ms, OK);
 
       --  3. The reference of the PLL
 
       if Crystal then
-         XOSC32K := 2**13 or 2**4 or 2**3 or 2**2 or 2**1;
+         OSC32KCTRL_XOSC32K :=
+           OSC32KCTRL_XOSC32K_CGM_XT or OSC32KCTRL_XOSC32K_EN1K
+           or OSC32KCTRL_XOSC32K_EN32K or OSC32KCTRL_XOSC32K_XTALEN
+           or OSC32KCTRL_XOSC32K_ENABLE;
          for Tenth in 1 .. 20 loop
             OK := True;
-            Await (XOSC_Status, 1, 1, 100 * Ms, OK);
+            Await (XOSC_Status, OSC32KCTRL_STATUS_XOSC32KRDY,
+                   OSC32KCTRL_STATUS_XOSC32KRDY, 100 * Ms, OK);
             exit when OK;
          end loop;
          Crystal := OK;
@@ -215,22 +184,26 @@ is
          Result := (if Rts_Config.Crystal_32K then No_Crystal
                     else As_Configured);
          Ratio := 32 * DPLL_MHz;
-         GENCTRL_11 := From_DFLL or GENEN or 48 * 2**16;
-         Await (GCLK_Sync, 2**13, 0, 10 * Ms, OK);
-         PCHCTRL_DPLL0 := 11 or 2**6;
+         GCLK_GENCTRL_11 := GCLK_GENCTRL_11_SRC_DFLL or GCLK_GENCTRL_11_GENEN
+           or 48 * 2**GCLK_GENCTRL_11_DIV_Shift;
+         Await (GCLK_Sync, GCLK_SYNCBUSY_GENCTRL11, 0, 10 * Ms, OK);
+         GCLK_PCHCTRL_1 := GCLK_PCHCTRL_1_GEN_GCLK11 or GCLK_PCHCTRL_1_CHEN;
       end if;
 
       --  4. The PLL. LBYPASS because of the erratum "FDPLL Low-Frequency
       --  Input Clock on DPLLn": the lock signal comes and goes.
 
-      DPLLCTRLA := 0;
-      Await (DPLL_Sync, 2#10#, 0, 10 * Ms, OK);
-      DPLLRATIO := (Ratio / 32 - 1) or (Ratio mod 32) * 2**16;
-      Await (DPLL_Sync, 2#100#, 0, 10 * Ms, OK);
-      DPLLCTRLB := 2**11 or (if Crystal then 2**5 else 0);
-      DPLLCTRLA := 2#10#;
-      Await (DPLL_Sync, 2#10#, 0, 10 * Ms, OK);
-      Await (DPLL_Status, 3, 3, 100 * Ms, OK);
+      OSCCTRL_DPLL0_DPLLCTRLA := 0;
+      Await (DPLL_Sync, OSCCTRL_DPLL0_DPLLSYNCBUSY_ENABLE, 0, 10 * Ms, OK);
+      OSCCTRL_DPLL0_DPLLRATIO := (Ratio / 32 - 1)
+        or (Ratio mod 32) * 2**OSCCTRL_DPLL0_DPLLRATIO_LDRFRAC_Shift;
+      Await (DPLL_Sync, OSCCTRL_DPLL0_DPLLSYNCBUSY_DPLLRATIO, 0, 10 * Ms, OK);
+      OSCCTRL_DPLL0_DPLLCTRLB := OSCCTRL_DPLL0_DPLLCTRLB_LBYPASS
+        or (if Crystal then OSCCTRL_DPLL0_DPLLCTRLB_REFCLK_XOSC32
+            else OSCCTRL_DPLL0_DPLLCTRLB_REFCLK_GCLK);
+      OSCCTRL_DPLL0_DPLLCTRLA := OSCCTRL_DPLL0_DPLLCTRLA_ENABLE;
+      Await (DPLL_Sync, OSCCTRL_DPLL0_DPLLSYNCBUSY_ENABLE, 0, 10 * Ms, OK);
+      Await (DPLL_Status, PLL_Ready, PLL_Ready, 100 * Ms, OK);
 
       if not OK then
          Result := Failed;
@@ -240,18 +213,20 @@ is
       --  5. The flash chooses its wait states itself. The cache starts empty.
       --  It has nothing but flash in it, so DMA needs no care.
 
-      Half := NVM_CTRLA;
-      NVM_CTRLA := Half or 2**2;
+      Half := NVMCTRL_CTRLA;
+      NVMCTRL_CTRLA := Half or NVMCTRL_CTRLA_AUTOWS;
       CMCC_CTRL := 0;
-      Await (Cache_Status, 1, 0, 10 * Ms, OK);
-      CMCC_MAINT0 := 1;
-      CMCC_CTRL := 1;
+      Await (Cache_Status, CMCC_SR_CSTS, 0, 10 * Ms, OK);
+      CMCC_MAINT0 := CMCC_MAINT0_INVALL;
+      CMCC_CTRL := CMCC_CTRL_CEN;
 
       --  6. The processor
 
-      MCLK_CPUDIV := 1;
-      GENCTRL_0 := From_DPLL0 or GENEN or IDC or CPU_Div * 2**16;
-      Await (GCLK_Sync, 2**2, 0, 10 * Ms, OK);
+      MCLK_CPUDIV := MCLK_CPUDIV_DIV_DIV1;
+      GCLK_GENCTRL_0 := GCLK_GENCTRL_0_SRC_DPLL0 or GCLK_GENCTRL_0_GENEN
+        or GCLK_GENCTRL_0_IDC          --  even duty cycle for odd dividers
+        or CPU_Div * 2**GCLK_GENCTRL_0_DIV_Shift;
+      Await (GCLK_Sync, GCLK_SYNCBUSY_GENCTRL0, 0, 10 * Ms, OK);
       if not OK then
          Result := Failed;
       end if;

@@ -3,6 +3,9 @@
  * The RP2350 before its memory is ready, and the block that makes its boot ROM
  * accept the image.
  */
+#include "chip_registers.h"
+#include "cortex_m.h"
+
 	.syntax unified
 	.thumb
 	.cpu	cortex-m33
@@ -29,38 +32,40 @@ __image_def_end:
 __chip_early_init:
 	/* Only core 0 goes on. The boot ROM holds core 1, but a debugger can
 	 * start both at the same address. */
-	ldr	r0, =0xD0000000		/* SIO CPUID */
+	ldr	r0, =SIO_CPUID
 	ldr	r1, [r0]
 	cbz	r1, 2f
 1:	wfe
 	b	1b
 
 2:	mvns	r1, r1			/* no interrupts from what ran before */
-	ldr	r0, =0xE000E180		/* NVIC ICER */
+	ldr	r0, =NVIC_ICER
 	str	r1, [r0]
 	str	r1, [r0, #4]
-	ldr	r0, =0xE000E280		/* NVIC ICPR */
+	ldr	r0, =NVIC_ICPR
 	str	r1, [r0]
 	str	r1, [r0, #4]
 
 	/* The reset of a debugger or of AIRCR stops only the processors. A DMA
 	 * channel of the program before would go on writing to the memory. All
 	 * but USB, SYSCFG, the PLLs, and pads and pins of the flash. */
-	ldr	r0, =0x40022000		/* RESETS, set bits */
-	ldr	r1, =(0x1FFFFFFF & ~((1 << 7) | (1 << 10) | (1 << 14) | (1 << 15) | (1 << 20) | (1 << 28)))
+	ldr	r0, =RESET_Set
+	ldr	r1, =(RESET_Set_All & ~(RESET_Set_IO_QSPI | RESET_Set_PADS_QSPI \
+			| RESET_Set_PLL_SYS | RESET_Set_PLL_USB \
+			| RESET_Set_SYSCFG | RESET_Set_USBCTRL))
 	str	r1, [r0]
 
 	/* Exclusive accesses of this core also through the global monitor: DMA
 	 * and the other core are then noticed */
-	ldr	r0, =0xE000E008		/* ACTLR */
+	ldr	r0, =SCnSCB_ACTLR
 	ldr	r1, [r0]
-	orr	r1, r1, #(1 << 29)	/* EXTEXCLALL */
+	orr	r1, r1, #SCnSCB_ACTLR_EXTEXCLALL
 	str	r1, [r0]
 
 	/* Coprocessors 0 (GPIO), 4 (double precision) and 7 (redundancy) */
-	ldr	r0, =0xE000ED88		/* CPACR */
+	ldr	r0, =SCB_CPACR
 	ldr	r1, [r0]
-	ldr	r2, =0x0000C303
+	ldr	r2, =(SCB_CPACR_CP0 | SCB_CPACR_CP4 | SCB_CPACR_CP7)
 	orrs	r1, r2
 	str	r1, [r0]
 	dsb

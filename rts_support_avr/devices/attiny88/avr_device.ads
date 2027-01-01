@@ -44,7 +44,7 @@ package AVR_Device is
       TIMER0_OVF   : constant String := "__vector_14";
       SPI_STC      : constant String := "__vector_15";
       ADC          : constant String := "__vector_16";
-      EE_READY     : constant String := "__vector_17";
+      EE_RDY       : constant String := "__vector_17";
       ANALOG_COMP  : constant String := "__vector_18";
       TWI          : constant String := "__vector_19";
    end Vectors;

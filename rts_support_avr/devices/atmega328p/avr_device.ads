@@ -52,7 +52,7 @@ package AVR_Device is
       EE_READY     : constant String := "__vector_22";
       ANALOG_COMP  : constant String := "__vector_23";
       TWI          : constant String := "__vector_24";
-      SPM_READY    : constant String := "__vector_25";
+      SPM_Ready    : constant String := "__vector_25";
    end Vectors;
 
 end AVR_Device;

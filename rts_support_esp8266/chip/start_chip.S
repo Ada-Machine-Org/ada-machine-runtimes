@@ -3,25 +3,16 @@
  * What the ESP8266 needs before the common start code (start.S of
  * rts_core_xtensa) goes on: watchdog off, flash in the address space.
  *
- * WDT_CTL: components/esp8266/include/esp8266/eagle_soc.h of
- * ESP8266_RTOS_SDK, commit 858c7c2. Espressif does not document the control of
- * the flash cache; the registers, bits and their order are those of
- * src/system/start.c in teatime-os (MIT), which its author runs on
- * the chip. Cache_Read_Enable (0, 0, 1) at 0x40004678 in the boot ROM of the
- * chip does the same. components/spi_flash/include/spi_register.h of the SDK
- * names the bits that select the part of the flash.
+ * Espressif does not document the control of the flash cache; what is written
+ * and in which order is that of src/system/start.c in teatime-os (MIT), which
+ * its author runs on the chip. Cache_Read_Enable (0, 0, 1) at 0x40004678 in
+ * the boot ROM of the chip does the same.
  */
-#define WDT_CTL		0x60000900
-#define CACHE_CTRL	0x3FF0000C
-#define CACHE_FLUSH	0x00000001
-#define CACHE_FLUSHED	0x00000002
-#define CACHE_ENABLE	0x00000100
-#define CACHE_SET_UP	0x07070000	/* which part of the flash, size of the cache */
-#define CACHE_32K	0x04000000	/* else 16 KB; the first MB of the flash */
-#define CACHE_CTRL2	0x3FF00024
-#define CACHE_IRAM	0x18		/* the memory for them; 8 for 16 KB */
-#define SPI0_CTRL	0x60000208
-#define SPI0_ARBITER	0x00020000	/* the cache may use the SPI bus */
+#include "chip_registers.h"
+
+/* Which part of the flash, size of the cache */
+#define CACHE_SET_UP	(DPORT_CACHE_CTRL_SEGMENT | DPORT_CACHE_CTRL_MAP_2M \
+			| DPORT_CACHE_CTRL_MAP_1M_HIGH | DPORT_CACHE_CTRL_CACHE_32K)
 
 #define TRIES		100000
 
@@ -61,26 +52,26 @@
 	.type	__chip_early_init, @function
 __chip_early_init:
 	movi	a2, WDT_CTL
-	clear	a2, 1
+	clear	a2, WDT_CTL_ENABLE
 
 	movi	a2, __mapped_flash_size
 	beqz	a2, 9f
-	movi	a2, CACHE_CTRL
-	movi	a3, CACHE_CTRL2
+	movi	a2, DPORT_CACHE_CTRL
+	movi	a3, DPORT_CACHE_CTRL2
 	movi	a4, SPI0_CTRL
-	clear	a2, CACHE_ENABLE
-	wait	a2, CACHE_ENABLE, beqz
-	clear	a4, SPI0_ARBITER
-	clear	a2, CACHE_FLUSH
-	set	a2, CACHE_FLUSH
-	wait	a2, CACHE_FLUSHED, bnez
-	clear	a2, CACHE_FLUSH
-	set	a4, SPI0_ARBITER
+	clear	a2, DPORT_CACHE_CTRL_CACHE_ENABLE
+	wait	a2, DPORT_CACHE_CTRL_CACHE_ENABLE, beqz
+	clear	a4, SPI0_CTRL_ENABLE_AHB
+	clear	a2, DPORT_CACHE_CTRL_FLUSH
+	set	a2, DPORT_CACHE_CTRL_FLUSH
+	wait	a2, DPORT_CACHE_CTRL_FLUSHED, bnez
+	clear	a2, DPORT_CACHE_CTRL_FLUSH
+	set	a4, SPI0_CTRL_ENABLE_AHB
 	clear	a2, CACHE_SET_UP
-	set	a2, CACHE_32K
-	set	a3, CACHE_IRAM
-	set	a2, CACHE_ENABLE
-	wait	a2, CACHE_ENABLE, bnez
+	set	a2, DPORT_CACHE_CTRL_CACHE_32K	/* the first MB of the flash */
+	set	a3, DPORT_CACHE_CTRL2_CACHE_IRAM
+	set	a2, DPORT_CACHE_CTRL_CACHE_ENABLE
+	wait	a2, DPORT_CACHE_CTRL_CACHE_ENABLE, bnez
 	isync
 9:	ret
 	.size	__chip_early_init, . - __chip_early_init

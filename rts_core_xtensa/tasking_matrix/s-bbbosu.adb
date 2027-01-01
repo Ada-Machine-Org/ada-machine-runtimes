@@ -10,13 +10,15 @@
 --  registers of the matrix tell them apart. The numbers of sources, not of
 --  lines, are the Interrupt_IDs.
 
+with Interfaces;
 with System.BB.Alarm;
 with System.BB.Board_Parameters;
+with System.BB.Board_Support.Registers;
 with System.BB.CPU_Primitives;
 with System.Machine_Code;        use System.Machine_Code;
-with System.Storage_Elements;    use System.Storage_Elements;
 
 package body System.BB.Board_Support is
+   use Registers;
    use System.BB.CPU_Primitives;
    use System.BB.Interrupts;
 
@@ -41,15 +43,8 @@ package body System.BB.Board_Support is
    subtype Source is Natural range 0 .. Chip.Interrupt_Sources - 1;
    subtype Status_Word is Natural range 0 .. (Chip.Interrupt_Sources - 1) / 32;
 
-   Map : array (Source) of Word
-     with Volatile_Components, Import,
-          Address => To_Address (Chip.Interrupt_Map);
-   --  The line of each source
-
-   Status : array (Status_Word) of Word
-     with Volatile_Components, Import,
-          Address => To_Address (Chip.Interrupt_Status);
-   --  One bit for each source that wants an interrupt
+   --  Interrupt_Map has the line of each source, Interrupt_Status a bit for
+   --  each source that wants an interrupt
 
    Free : Line_Sets := Lines;
    --  Lines without a source, and always the last one
@@ -83,7 +78,7 @@ package body System.BB.Board_Support is
       Disable_Interrupts;
 
       for S in Source loop
-         Map (S) := No_Line;
+         Interrupt_Map (S) := No_Line;
       end loop;
 
       Asm ("wsr %0, intenable" & ASCII.LF & ASCII.HT & "rsync",
@@ -182,7 +177,7 @@ package body System.BB.Board_Support is
 
          else
             for W in Status_Word loop
-               Pending := Status (W) and Sharing (L, W);
+               Pending := Word (Interrupt_Status (W)) and Sharing (L, W);
 
                if Pending /= 0 then
                   Interrupt_Wrapper (32 * W + Lowest_Bit (Pending) + 1);
@@ -225,8 +220,8 @@ package body System.BB.Board_Support is
             Sharing (L, S / 32) := Sharing (L, S / 32) or 2 ** (S mod 32);
          end if;
 
-         Level_Of (S) := L;
-         Map (S)      := Word (Line);
+         Level_Of (S)      := L;
+         Interrupt_Map (S) := Interfaces.Unsigned_32 (Line);
       end Install_Interrupt_Handler;
 
       ---------------------------

@@ -3,61 +3,56 @@
 with Interfaces;                 use Interfaces;
 with System.BB.Board_Parameters; use System.BB.Board_Parameters;
 with System.BB.MCU_Parameters;
-with System.Storage_Elements;    use System.Storage_Elements;
+with System.NRF52_Low_Clock.Core_Registers;
+with System.NRF52_Low_Clock.Registers;
 
 package body System.NRF52_Low_Clock
   with SPARK_Mode,
        Refined_State =>
-         (Hardware => (TASKS_HFCLKSTART, TASKS_LFCLKSTART, TASKS_LFCLKSTOP,
-                       EVENTS_HFCLKSTARTED, EVENTS_LFCLKSTARTED, LFCLKSTAT,
-                       LFCLKSRC, SYST_CSR, SYST_RVR, SYST_CVR))
+         (Hardware =>
+           (Registers.CLOCK_TASKS_HFCLKSTART,
+            Registers.CLOCK_TASKS_LFCLKSTART,
+            Registers.CLOCK_TASKS_LFCLKSTOP,
+            Registers.CLOCK_EVENTS_HFCLKSTARTED,
+            Registers.CLOCK_EVENTS_LFCLKSTARTED,
+            Registers.CLOCK_LFCLKSTAT, Registers.CLOCK_LFCLKSRC,
+            Core_Registers.SysTick_CSR, Core_Registers.SysTick_RVR,
+            Core_Registers.SysTick_CVR))
 is
+   use Core_Registers;
+   use Registers;
+
    package MCU renames System.BB.MCU_Parameters;
 
    subtype Reg is Unsigned_32;
 
-   TASKS_HFCLKSTART    : Reg with Volatile, Import,
-       Address => To_Address (16#4000_0000#);
-   TASKS_LFCLKSTART    : Reg with Volatile, Import,
-       Address => To_Address (16#4000_0008#);
-   TASKS_LFCLKSTOP     : Reg with Volatile, Import,
-       Address => To_Address (16#4000_000C#);
-   EVENTS_HFCLKSTARTED : Reg with Volatile, Import,
-       Address => To_Address (16#4000_0100#);
-   EVENTS_LFCLKSTARTED : Reg with Volatile, Import,
-       Address => To_Address (16#4000_0104#);
-   LFCLKSTAT           : Reg with Volatile, Import,
-       Address => To_Address (16#4000_0418#);
-   LFCLKSRC            : Reg with Volatile, Import,
-       Address => To_Address (16#4000_0518#);
-   SYST_CSR            : Reg with Volatile, Import,
-       Address => To_Address (16#E000_E010#);
-   SYST_RVR            : Reg with Volatile, Import,
-       Address => To_Address (16#E000_E014#);
-   SYST_CVR            : Reg with Volatile, Import,
-       Address => To_Address (16#E000_E018#);
-
-   Running : constant := 2 ** 16;   --  LFCLKSTAT
+   SysTick_Start : constant Reg := SysTick_CSR_ENABLE or SysTick_CSR_CLKSOURCE;
+   --  The clock of the processor, no interrupt
 
    type Awaited is (HF_Started, LF_Started, LF_Stopped);
 
    procedure Await (What : Awaited; Tenths : Positive; OK : out Boolean)
      with Pre => Tenths <= 100, Always_Terminates,
-          Global => (In_Out => (EVENTS_HFCLKSTARTED, EVENTS_LFCLKSTARTED,
-                                LFCLKSTAT, SYST_CSR),
-                     Output => (SYST_RVR, SYST_CVR));
+          Global => (In_Out => (CLOCK_EVENTS_HFCLKSTARTED,
+                                CLOCK_EVENTS_LFCLKSTARTED,
+                                CLOCK_LFCLKSTAT, SysTick_CSR),
+                     Output => (SysTick_RVR, SysTick_CVR));
    --  Waits at most this many tenths of a second
 
    procedure Try (Wanted : Source; OK : out Boolean)
      with Pre => Wanted /= Stopped, Always_Terminates,
-          Global => (In_Out => (EVENTS_HFCLKSTARTED, EVENTS_LFCLKSTARTED,
-                                LFCLKSTAT, SYST_CSR, LFCLKSRC,
-                                TASKS_HFCLKSTART, TASKS_LFCLKSTART),
-                     Output => (TASKS_LFCLKSTOP, SYST_RVR, SYST_CVR));
+          Global => (In_Out => (CLOCK_EVENTS_HFCLKSTARTED,
+                                CLOCK_EVENTS_LFCLKSTARTED,
+                                CLOCK_LFCLKSTAT, SysTick_CSR, CLOCK_LFCLKSRC,
+                                CLOCK_TASKS_HFCLKSTART,
+                                CLOCK_TASKS_LFCLKSTART),
+                     Output => (CLOCK_TASKS_LFCLKSTOP,
+                                SysTick_RVR, SysTick_CVR));
 
    procedure Pause
      with Always_Terminates,
-          Global => (In_Out => SYST_CSR, Output => (SYST_RVR, SYST_CVR));
+          Global => (In_Out => SysTick_CSR,
+                     Output => (SysTick_RVR, SysTick_CVR));
    --  1/3 ms
 
    -----------
@@ -67,15 +62,15 @@ is
    procedure Pause is
       Value : Reg;
    begin
-      SYST_CSR := 0;
-      SYST_RVR := Main_Clock_Frequency / 3_000 - 1;
-      SYST_CVR := 0;
-      SYST_CSR := 5;
+      SysTick_CSR := 0;
+      SysTick_RVR := Main_Clock_Frequency / 3_000 - 1;
+      SysTick_CVR := 0;
+      SysTick_CSR := SysTick_Start;
       for Turn in 1 .. Main_Clock_Frequency / 3_000 loop
-         Value := SYST_CSR;
-         exit when (Value and 2 ** 16) /= 0;
+         Value := SysTick_CSR;
+         exit when (Value and SysTick_CSR_COUNTFLAG) /= 0;
       end loop;
-      SYST_CSR := 0;
+      SysTick_CSR := 0;
    end Pause;
 
    -----------
@@ -85,10 +80,10 @@ is
    procedure Await (What : Awaited; Tenths : Positive; OK : out Boolean) is
       Value : Reg;
    begin
-      SYST_CSR := 0;
-      SYST_RVR := Main_Clock_Frequency / 10 - 1;
-      SYST_CVR := 0;             --  also clears COUNTFLAG
-      SYST_CSR := 5;             --  processor clock, no interrupt
+      SysTick_CSR := 0;
+      SysTick_RVR := Main_Clock_Frequency / 10 - 1;
+      SysTick_CVR := 0;             --  also clears COUNTFLAG
+      SysTick_CSR := SysTick_Start;
       OK := False;
 
       for Tenth in 1 .. Tenths loop
@@ -98,23 +93,23 @@ is
          for Turn in 1 .. Main_Clock_Frequency / 10 loop
             case What is
                when HF_Started =>
-                  Value := EVENTS_HFCLKSTARTED;
+                  Value := CLOCK_EVENTS_HFCLKSTARTED;
                   OK := Value /= 0;
                when LF_Started =>
-                  Value := EVENTS_LFCLKSTARTED;
+                  Value := CLOCK_EVENTS_LFCLKSTARTED;
                   OK := Value /= 0;
                when LF_Stopped =>
-                  Value := LFCLKSTAT;
-                  OK := (Value and Running) = 0;
+                  Value := CLOCK_LFCLKSTAT;
+                  OK := (Value and CLOCK_LFCLKSTAT_STATE) = 0;
             end case;
             exit when OK;
-            Value := SYST_CSR;
-            exit when (Value and 2 ** 16) /= 0;
+            Value := SysTick_CSR;
+            exit when (Value and SysTick_CSR_COUNTFLAG) /= 0;
          end loop;
          exit when OK;
       end loop;
 
-      SYST_CSR := 0;
+      SysTick_CSR := 0;
    end Await;
 
    ---------
@@ -126,7 +121,7 @@ is
       --  The source can only be changed while the clock is stopped, and a boot
       --  loader may have left it running
 
-      TASKS_LFCLKSTOP := 1;
+      CLOCK_TASKS_LFCLKSTOP := CLOCK_TASKS_LFCLKSTOP_Trigger;
       Await (LF_Stopped, 1, OK);
 
       --  Anomaly 132 of the nRF52832: the clock may not start again within
@@ -137,22 +132,22 @@ is
       end if;
 
       if Wanted = Synthesized then
-         EVENTS_HFCLKSTARTED := 0;
-         TASKS_HFCLKSTART := 1;
+         CLOCK_EVENTS_HFCLKSTARTED := 0;
+         CLOCK_TASKS_HFCLKSTART := CLOCK_TASKS_HFCLKSTART_Trigger;
          Await (HF_Started, 1, OK);
          if not OK then
             return;
          end if;
       end if;
 
-      LFCLKSRC := (case Wanted is
-                      when Stopped | RC => 0,
-                      when Crystal      => 1,
-                      when Synthesized  => 2);
-      EVENTS_LFCLKSTARTED := 0;
-      TASKS_LFCLKSTART := 1;
+      CLOCK_LFCLKSRC := (case Wanted is
+                            when Stopped | RC => CLOCK_LFCLKSRC_SRC_RC,
+                            when Crystal      => CLOCK_LFCLKSRC_SRC_Xtal,
+                            when Synthesized  => CLOCK_LFCLKSRC_SRC_Synth);
+      CLOCK_EVENTS_LFCLKSTARTED := 0;
+      CLOCK_TASKS_LFCLKSTART := CLOCK_TASKS_LFCLKSTART_Trigger;
       Await (LF_Started, (if Wanted = Crystal then 15 else 1), OK);
-      EVENTS_LFCLKSTARTED := 0;
+      CLOCK_EVENTS_LFCLKSTARTED := 0;
    end Try;
 
    -----------

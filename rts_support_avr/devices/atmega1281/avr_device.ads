@@ -38,6 +38,7 @@ package AVR_Device is
       INT7         : constant String := "__vector_8";
       PCINT0       : constant String := "__vector_9";
       PCINT1       : constant String := "__vector_10";
+      PCINT2       : constant String := "__vector_11";
       WDT          : constant String := "__vector_12";
       TIMER2_COMPA : constant String := "__vector_13";
       TIMER2_COMPB : constant String := "__vector_14";
@@ -67,10 +68,12 @@ package AVR_Device is
       USART1_TX    : constant String := "__vector_38";
       TWI          : constant String := "__vector_39";
       SPM_READY    : constant String := "__vector_40";
+      TIMER4_CAPT  : constant String := "__vector_41";
       TIMER4_COMPA : constant String := "__vector_42";
       TIMER4_COMPB : constant String := "__vector_43";
       TIMER4_COMPC : constant String := "__vector_44";
       TIMER4_OVF   : constant String := "__vector_45";
+      TIMER5_CAPT  : constant String := "__vector_46";
       TIMER5_COMPA : constant String := "__vector_47";
       TIMER5_COMPB : constant String := "__vector_48";
       TIMER5_COMPC : constant String := "__vector_49";

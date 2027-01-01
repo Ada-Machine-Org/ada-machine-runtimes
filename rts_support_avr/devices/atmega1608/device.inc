@@ -10,9 +10,13 @@
 #define AVR_RAM_SIZE        2048
 #define AVR_VECTORS         36
 #define AVR_VECTOR_SIZE     4
-#define AVR_HAS_SPH         1
+#define AVR_SREG            0x3f
+#define AVR_SPL             0x3d
 #define AVR_RESET_FLAGS     0x40
 #define AVR_SLEEP           0x50
 #define AVR_SLEEP_ENABLE    0x1
+#define AVR_SPH             0x3e
 #define AVR_CCP             0x34
+#define AVR_CCP_KEY         0xd8
 #define AVR_SOFTWARE_RESET  0x41
+#define AVR_SOFTWARE_RESET_ENABLE 0x1

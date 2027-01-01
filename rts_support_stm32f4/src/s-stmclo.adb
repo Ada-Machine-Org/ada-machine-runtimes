@@ -4,57 +4,31 @@
 --  Every wait is bounded.  A dead crystal falls back to HSI at the same
 --  SYSCLK; a PLL that does not lock leaves the core on HSI: Failed.
 with Interfaces;                 use Interfaces;
-with System.Storage_Elements;    use System.Storage_Elements;
-with System.BB.Board_Parameters; use System.BB.Board_Parameters;
 with Rts_Config;
+with System.BB.Board_Parameters; use System.BB.Board_Parameters;
 with System.BB.MCU_Parameters;   use System.BB.MCU_Parameters;
+with System.STM32_Clocks.Core_Registers;
+with System.STM32_Clocks.Registers;
 
 package body System.STM32_Clocks
   with SPARK_Mode,
-       Refined_State => (Hardware => (RCC_CR, RCC_PLLCFGR, RCC_CFGR, RCC_CIR,
-                           RCC_APB1ENR, PWR_CR, PWR_CSR, FLASH_ACR,
-                           DBGMCU_ID, SYST_CSR, SYST_RVR, SYST_CVR))
+       Refined_State =>
+         (Hardware =>
+           (Registers.RCC_CR, Registers.RCC_PLLCFGR, Registers.RCC_CFGR,
+            Registers.RCC_CIR, Registers.RCC_APB1ENR, Registers.PWR_CR,
+            Registers.PWR_CSR, Registers.FLASH_ACR, Registers.DBGMCU_IDCODE,
+            Core_Registers.SysTick_CSR, Core_Registers.SysTick_RVR,
+            Core_Registers.SysTick_CVR))
 is
+   use Core_Registers;
+   use Registers;
    use System.Clock_Status;
 
    subtype Reg is Unsigned_32;
 
-   RCC_CR      : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (16#4002_3800#);
-   RCC_PLLCFGR : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (16#4002_3804#);
-   RCC_CFGR    : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (16#4002_3808#);
-   RCC_CIR     : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (16#4002_380C#);
-   RCC_APB1ENR : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (16#4002_3840#);
-   PWR_CR      : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (16#4000_7000#);
-   PWR_CSR     : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (16#4000_7004#);
-   FLASH_ACR   : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (16#4002_3C00#);
-   DBGMCU_ID   : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (16#E004_2000#);
-   SYST_CSR    : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (16#E000_E010#);
-   SYST_RVR    : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (16#E000_E014#);
-   SYST_CVR    : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (16#E000_E018#);
-
-   --  RCC_CR
-   HSION  : constant := 2**0;   HSIRDY : constant := 2**1;
-   HSEON  : constant := 2**16;  HSERDY : constant := 2**17;
-   HSEBYP : constant := 2**18;  CSSON  : constant := 2**19;
-   PLLON  : constant := 2**24;  PLLRDY : constant := 2**25;
-   --  PWR
-   ODEN   : constant := 2**16;  ODSWEN : constant := 2**17;
-   VOSRDY : constant := 2**14;
-
    pragma Warnings (Off, "condition is always*");
-   PPRE2 : constant Unsigned_32 := (if APB2_Div = 1 then 0 else 2**15);
+   PPRE2 : constant Unsigned_32 := 
+     (if APB2_Div = 1 then 0 else RCC_CFGR_PPRE2_Div2);
 
    Ms : constant := HSI_Hz / 1000;  --  SysTick counts HSI here
 
@@ -62,7 +36,7 @@ is
 
    procedure Read (P : Polled; V : out Reg)
      with Inline_Always, Always_Terminates,
-          Global => (In_Out => (RCC_CR, RCC_CFGR, PWR_CSR, FLASH_ACR));
+          Global => (Input => (RCC_CR, RCC_CFGR, PWR_CSR, FLASH_ACR));
 
    procedure Read (P : Polled; V : out Reg) is
    begin
@@ -75,17 +49,21 @@ is
    end Read;
 
    procedure Await (P : Polled; Mask, Value, Limit : Reg; OK : out Boolean)
-     with Always_Terminates, Global => (In_Out => (RCC_CR, RCC_CFGR, PWR_CSR, FLASH_ACR, SYST_CSR), Output => (SYST_RVR, SYST_CVR)),
+     with Always_Terminates,
+          Global => (Input  => (RCC_CR, RCC_CFGR, PWR_CSR, FLASH_ACR),
+                     In_Out => SysTick_CSR,
+                     Output => (SysTick_RVR, SysTick_CVR)),
           Pre => Limit in 1 .. 2**23;
    --  Wait until Read (P) and Mask = Value, at most Limit SysTick counts
 
    procedure Await (P : Polled; Mask, Value, Limit : Reg; OK : out Boolean) is
       Now, Control : Reg;
    begin
-      SYST_CSR := 0;
-      SYST_RVR := Limit;
-      SYST_CVR := 0;             --  also clears COUNTFLAG
-      SYST_CSR := 5;             --  core clock, no interrupt
+      SysTick_CSR := 0;
+      SysTick_RVR := Limit;
+      SysTick_CVR := 0;          --  also clears COUNTFLAG
+      SysTick_CSR := SysTick_CSR_ENABLE or SysTick_CSR_CLKSOURCE;
+      --  The clock of the processor, no interrupt
       OK := False;
       --  The bound of the loop is what terminates it if SysTick itself does
       --  not count; COUNTFLAG gives the real limit.
@@ -95,10 +73,10 @@ is
             OK := True;
             exit;
          end if;
-         Control := SYST_CSR;
-         exit when (Control and 2**16) /= 0;
+         Control := SysTick_CSR;
+         exit when (Control and SysTick_CSR_COUNTFLAG) /= 0;
       end loop;
-      SYST_CSR := 0;
+      SysTick_CSR := 0;
    end Await;
 
    ----------------
@@ -132,26 +110,30 @@ is
       end if;
 
       --  1. Back to HSI, whatever a boot loader left behind.
-      RCC_CR := T or HSION;
-      Await (CR, HSIRDY, HSIRDY, 2 * Ms, OK);
+      RCC_CR := T or RCC_CR_HSION;
+      Await (CR, RCC_CR_HSIRDY, RCC_CR_HSIRDY, 2 * Ms, OK);
       T := RCC_CFGR;
-      RCC_CFGR := T and not 3;
-      Await (CFGR, 16#C#, 0, 2 * Ms, OK);
+      RCC_CFGR := T and not RCC_CFGR_SW;
+      Await (CFGR, RCC_CFGR_SWS, 0, 2 * Ms, OK);
       T := RCC_CR;
-      T := T and not (PLLON or HSEON or CSSON);
+      T := T and not (RCC_CR_PLLON or RCC_CR_HSEON or RCC_CR_CSSON);
       RCC_CR := T;
-      Await (CR, PLLRDY or HSERDY, 0, 2 * Ms, OK);
-      RCC_CR := T and not HSEBYP;
+      Await (CR, RCC_CR_PLLRDY or RCC_CR_HSERDY, 0, 2 * Ms, OK);
+      RCC_CR := T and not RCC_CR_HSEBYP;
       RCC_CFGR := 0;
-      RCC_CIR := 16#00FF_0000#;             --  no interrupt, flags cleared
+      RCC_CIR :=                            --  no interrupt, flags cleared
+        RCC_CIR_LSIRDYC or RCC_CIR_LSERDYC or RCC_CIR_HSIRDYC
+        or RCC_CIR_HSERDYC or RCC_CIR_PLLRDYC or RCC_CIR_PLLI2SRDYC
+        or RCC_CIR_PLLSAIRDYC or RCC_CIR_CSSC;
 
       --  2. Regulator: VOS only changes while the PLL is off.
       T := RCC_APB1ENR;
-      RCC_APB1ENR := T or 2**28;            --  PWREN
+      RCC_APB1ENR := T or RCC_APB1ENR_PWREN;
       T := RCC_APB1ENR;                     --  delay after a clock enable
       T := PWR_CR;
-      T := T and not (ODEN or ODSWEN or (if Is_F40x then 16#4000# else 16#C000#));
-      PWR_CR := T or VOS * 2**14;
+      T := T and not (PWR_CR_ODEN or PWR_CR_ODSWEN
+                      or (if Is_F40x then PWR_CR_VOS_F40x else PWR_CR_VOS));
+      PWR_CR := T or VOS * 2**PWR_CR_VOS_Shift;
       T := PWR_CR;
       if VOS /= 0 and then T = 0 then
          --  A real regulator keeps the value.  QEMU from 11.2 on has an RCC
@@ -164,20 +146,20 @@ is
       T := RCC_CR;
       if Use_HSE then
          if Rts_Config.HSE_Bypass then
-            T := T or HSEBYP;
+            T := T or RCC_CR_HSEBYP;
             RCC_CR := T;
          end if;
-         RCC_CR := T or HSEON;
-         Await (CR, HSERDY, HSERDY, 100 * Ms, OK);
+         RCC_CR := T or RCC_CR_HSEON;
+         Await (CR, RCC_CR_HSERDY, RCC_CR_HSERDY, 100 * Ms, OK);
       else
          OK := False;
       end if;
       if OK then
          M := PLL_M_HSE;
-         Src := 2**22;
+         Src := RCC_PLLCFGR_PLLSRC_HSE;
          Result := PLL_From_HSE;
       else
-         RCC_CR := T and not (HSEON or HSEBYP);
+         RCC_CR := T and not (RCC_CR_HSEON or RCC_CR_HSEBYP);
          M := PLL_M_HSI;
          Src := 0;
          Result := PLL_From_HSI;
@@ -185,59 +167,65 @@ is
 
       --  4. PLL.  One write; bits 30 .. 28 are PLLR on the F446 and keep the
       --  reset value 2 elsewhere.
-      RCC_PLLCFGR := M or PLL_N * 2**6 or (PLL_P / 2 - 1) * 2**16 or Src
-                     or PLL_Q * 2**24 or 2 * 2**28;
+      RCC_PLLCFGR := M or PLL_N * 2**RCC_PLLCFGR_PLLN_Shift
+                     or (PLL_P / 2 - 1) * 2**RCC_PLLCFGR_PLLP_Shift or Src
+                     or PLL_Q * 2**RCC_PLLCFGR_PLLQ_Shift
+                     or 2 * 2**RCC_PLLCFGR_PLLR_Shift;
       T := RCC_CR;
-      RCC_CR := T or PLLON;
-      Await (CR, PLLRDY, PLLRDY, 2 * Ms, OK);
+      RCC_CR := T or RCC_CR_PLLON;
+      Await (CR, RCC_CR_PLLRDY, RCC_CR_PLLRDY, 2 * Ms, OK);
       if OK then
-         Await (CSR, VOSRDY, VOSRDY, 2 * Ms, OK);
+         Await (CSR, PWR_CSR_VOSRDY, PWR_CSR_VOSRDY, 2 * Ms, OK);
       end if;
 
       --  5. Over-drive (F446 above 168 MHz), before the switch to the PLL.
       if OK and then Overdrive then
          T := PWR_CR;
-         PWR_CR := T or ODEN;
-         Await (CSR, 2**16, 2**16, 2 * Ms, OK);
+         PWR_CR := T or PWR_CR_ODEN;
+         Await (CSR, PWR_CSR_ODRDY, PWR_CSR_ODRDY, 2 * Ms, OK);
          if OK then
-            PWR_CR := T or ODEN or ODSWEN;
-            Await (CSR, 2**17, 2**17, 2 * Ms, OK);
+            PWR_CR := T or PWR_CR_ODEN or PWR_CR_ODSWEN;
+            Await (CSR, PWR_CSR_ODSWRDY, PWR_CSR_ODSWRDY, 2 * Ms, OK);
          end if;
       end if;
 
       --  6. Flash: caches off, reset, on; then the wait states, read back.
       if OK then
          T := FLASH_ACR;
-         T := T and 7;
+         T := T and FLASH_ACR_LATENCY;
          FLASH_ACR := T;
-         FLASH_ACR := T or 2**11 or 2**12;
+         FLASH_ACR := T or FLASH_ACR_ICRST or FLASH_ACR_DCRST;
          FLASH_ACR := T;
-         T := Flash_Wait_States or 2**9 or 2**10;
+         T := Flash_Wait_States or FLASH_ACR_ICEN or FLASH_ACR_DCEN;
          if Is_F40x then
-            M := DBGMCU_ID;
-            if Shift_Right (M, 16) /= 16#1000# then   --  not on revision A
-               T := T or 2**8;
+            M := DBGMCU_IDCODE;
+            if Shift_Right (M, DBGMCU_IDCODE_REV_ID_Shift) /= 16#1000# then
+               --  Not on revision A
+               T := T or FLASH_ACR_PRFTEN;
             end if;
          else
-            T := T or 2**8;
+            T := T or FLASH_ACR_PRFTEN;
          end if;
          FLASH_ACR := T;
-         Await (ACR, 7, Flash_Wait_States, 2 * Ms, OK);
+         Await (ACR, FLASH_ACR_LATENCY, Flash_Wait_States, 2 * Ms, OK);
       end if;
 
       if not OK then
          T := RCC_CR;
-         RCC_CR := T and not PLLON;
+         RCC_CR := T and not RCC_CR_PLLON;
          Result := Failed;
          return;
       end if;
 
       --  7. Bus prescalers first, then the switch.
-      T := (case APB1_Div is when 1 => 0, when 2 => 4, when others => 5) * 2**10
+      T := (case APB1_Div is
+              when 1      => 0,
+              when 2      => RCC_CFGR_PPRE1_Div2,
+              when others => RCC_CFGR_PPRE1_Div4)
            or PPRE2;
       RCC_CFGR := T;
-      RCC_CFGR := T or 2;
-      Await (CFGR, 16#C#, 8, 100 * Ms, OK);
+      RCC_CFGR := T or RCC_CFGR_SW_PLL;
+      Await (CFGR, RCC_CFGR_SWS, RCC_CFGR_SWS_PLL, 100 * Ms, OK);
       if not OK then
          Result := Failed;
       end if;

@@ -14,11 +14,12 @@ The image begins at address 0 and replaces everything in the flash, also an earl
 Flash_MB = 8
 
 [led]
-init = [[0x60009058, 0xFFFFFFFF, 0x00001800],
-        [0x600045A8, 0xFFFFFFFF, 0x00000100],
-        [0x60004024, 0xFFFFFFFF, 0x00200000]]
-on = [0x6000400C, 0xFFFFFFFF, 0x00200000]
-off = [0x60004008, 0xFFFFFFFF, 0x00200000]
+svd = "esp32s3"
+init = [["IO_MUX.GPIO21", 0xFFFFFFFF, 0x00001800],
+        ["GPIO.FUNC21_OUT_SEL_CFG", 0xFFFFFFFF, 0x00000100],
+        ["GPIO.ENABLE_W1TS", 0xFFFFFFFF, 0x00200000]]
+on = ["GPIO.OUT_W1TC", 0xFFFFFFFF, 0x00200000]
+off = ["GPIO.OUT_W1TS", 0xFFFFFFFF, 0x00200000]
 turns = 2_400_000
 
 [image]

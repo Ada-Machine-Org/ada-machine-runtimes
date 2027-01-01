@@ -171,4 +171,4 @@ On tinyAVR-0/1/2 and megaAVR-0 the handler has to clear the flag of its interrup
 
 [tools/avr_all.py](../../tools/avr_all.py) builds and runs a test for every chip, in [tools/avr_sim.py](../../tools/avr_sim.py). For some chips the same tests run in QEMU and simavr, which others wrote. Only a chip can show whether the clock, the timer and the restart behave as the manual says.
 
-The register addresses, vectors and sizes come from the headers of avr-libc 2.3.2 ([tools/gen_avr_devices.py](../../tools/gen_avr_devices.py)).
+The register addresses, vectors, interrupt names and sizes come from the SVDs of [ada-machine-svd](https://github.com/Ada-Machine-Org/ada-machine-svd), which are made from the device files of Microchip ([tools/gen_avr_devices.py](../../tools/gen_avr_devices.py)).

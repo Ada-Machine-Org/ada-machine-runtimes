@@ -10,12 +10,16 @@
 #define AVR_RAM_SIZE        2560
 #define AVR_VECTORS         38
 #define AVR_VECTOR_SIZE     4
-#define AVR_HAS_SPH         1
+#define AVR_SREG            0x5f
+#define AVR_SPL             0x5d
 #define AVR_RESET_FLAGS     0x54
 #define AVR_SLEEP           0x53
 #define AVR_SLEEP_ENABLE    0x1
+#define AVR_SPH             0x5e
 #define AVR_USB_CONTROL     0xd8
+#define AVR_USB_FROZEN      0x20
 #define AVR_USB_ENABLE      0xe2
 #define AVR_WDT             0x60
+#define AVR_WDT_ENABLE      0x8
 #define AVR_WDT_CHANGE      0x10
 #define AVR_WDT_SURVIVES    1

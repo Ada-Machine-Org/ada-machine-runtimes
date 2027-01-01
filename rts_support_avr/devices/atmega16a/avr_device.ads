@@ -37,13 +37,9 @@ package AVR_Device is
       TIMER1_COMPB : constant String := "__vector_7";
       TIMER1_OVF   : constant String := "__vector_8";
       TIMER0_OVF   : constant String := "__vector_9";
-      SPISTC       : constant String := "__vector_10";
       SPI_STC      : constant String := "__vector_10";
-      USARTRXC     : constant String := "__vector_11";
       USART_RXC    : constant String := "__vector_11";
-      USARTUDRE    : constant String := "__vector_12";
       USART_UDRE   : constant String := "__vector_12";
-      USARTTXC     : constant String := "__vector_13";
       USART_TXC    : constant String := "__vector_13";
       ADC          : constant String := "__vector_14";
       EE_RDY       : constant String := "__vector_15";

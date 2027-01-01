@@ -44,9 +44,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: The generated crates are current
-        run: |
-          tools/gen_avr_devices.py --check
-          tools/gen_leaves.py --check
+        run: tools/gen_leaves.py --check
+      - name: The registers are those of the SVDs
+        run: tools/gen_registers.py --check
       - name: Every file has an origin
         run: tools/provenance.py
       - id: families
@@ -131,7 +131,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends simavr qemu-system-misc
           ci/fetch.sh "$FSF/$GPRBUILD" "$GPRBUILD_SHA" ~/gprbuild
-          PATH=~/gnat-llvm/bin:~/gprbuild/bin:$PATH tools/avr_all.py -j 4
+          printf '%s\n' ~/gnat-llvm/bin ~/gprbuild/bin >> "$GITHUB_PATH"
+      - name: The files for each chip are current
+        run: tools/gen_avr_devices.py --check
+      - run: tools/avr_all.py -j 4
 
   boards:
     needs: checks

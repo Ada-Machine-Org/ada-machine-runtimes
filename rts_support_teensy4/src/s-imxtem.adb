@@ -1,30 +1,20 @@
 --  SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
-with Interfaces;              use Interfaces;
-with System.Storage_Elements; use System.Storage_Elements;
+with Interfaces; use Interfaces;
+with System.IMXRT_Temperature.Registers;
 
 package body System.IMXRT_Temperature
   with SPARK_Mode,
-       Refined_State => (Hardware => (CCGR2, TEMPSENSE0, TEMPSENSE1,
-                                      TEMPSENSE2, OCOTP_ANA1))
+       Refined_State =>
+         (Hardware =>
+           (Registers.CCM_CCGR2, Registers.TEMPMON_TEMPSENSE0,
+            Registers.TEMPMON_TEMPSENSE1, Registers.TEMPMON_TEMPSENSE2,
+            Registers.OCOTP_ANA1))
 is
+   use Registers;
+
    subtype Reg is Unsigned_32;
 
-   CCGR2      : Reg with Volatile_Full_Access, Import,
-     Address => To_Address (16#400F_C070#);
-   TEMPSENSE0 : Reg with Volatile_Full_Access, Import,
-     Address => To_Address (16#400D_8180#);
-   TEMPSENSE1 : Reg with Volatile_Full_Access, Import,
-     Address => To_Address (16#400D_8190#);
-   TEMPSENSE2 : Reg with Volatile_Full_Access, Import,
-     Address => To_Address (16#400D_8290#);
-   OCOTP_ANA1 : Reg with Volatile_Full_Access, Import,
-     Address => To_Address (16#401F_44E0#);
-
-   OCOTP_Clock_On : constant := 3 * 2 ** 12;
-   POWER_DOWN     : constant := 2 ** 0;
-   MEASURE_TEMP   : constant := 2 ** 1;
-   PANIC_VALUE    : constant := 2 ** 16;
-   Interval       : constant := 16#3FF#;
+   Interval : constant := 16#3FF#;
    --  Between two measurements, in cycles of the 32 kHz clock: 31 ms
 
    -----------
@@ -37,14 +27,18 @@ is
       Panic : Integer;
    begin
       OK := False;
-      T := CCGR2;
-      CCGR2 := T or OCOTP_Clock_On;
-      T := CCGR2;                     --  wait until the clock is there
+      T := CCM_CCGR2;
+      CCM_CCGR2 := T or CCM_CCGR2_CG6;
+      T := CCM_CCGR2;                 --  wait until the clock is there
       pragma Unreferenced (T);
       T := OCOTP_ANA1;
-      C := (Hot_Temperature => Degrees (T and 16#FF#),
-            Hot_Count       => Count (Shift_Right (T, 8) and 16#FFF#),
-            Room_Count      => Count (Shift_Right (T, 20)));
+      C := (Hot_Temperature => Degrees (T and OCOTP_ANA1_HOT_TEMP),
+            Hot_Count       => Count
+              (Shift_Right (T and OCOTP_ANA1_HOT_COUNT,
+                            OCOTP_ANA1_HOT_COUNT_Shift)),
+            Room_Count      => Count
+              (Shift_Right (T and OCOTP_ANA1_ROOM_COUNT,
+                            OCOTP_ANA1_ROOM_COUNT_Shift)));
       if not Is_Valid (C) then
          return;
       end if;
@@ -53,11 +47,14 @@ is
          return;
       end if;
 
-      TEMPSENSE0 := POWER_DOWN;       --  no alarm in between
-      TEMPSENSE1 := Interval;
-      TEMPSENSE2 := Reg (Panic) * PANIC_VALUE;
-      TEMPSENSE0 := 0;
-      TEMPSENSE0 := MEASURE_TEMP;
+      --  Off, so that there is no alarm in between
+
+      TEMPMON_TEMPSENSE0 := TEMPMON_TEMPSENSE0_POWER_DOWN;
+      TEMPMON_TEMPSENSE1 := Interval;
+      TEMPMON_TEMPSENSE2 :=
+        Reg (Panic) * 2 ** TEMPMON_TEMPSENSE2_PANIC_ALARM_VALUE_Shift;
+      TEMPMON_TEMPSENSE0 := 0;
+      TEMPMON_TEMPSENSE0 := TEMPMON_TEMPSENSE0_MEASURE_TEMP;
       OK := True;
    end Watch;
 

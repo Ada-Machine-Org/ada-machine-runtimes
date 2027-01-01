@@ -2,18 +2,17 @@
 --
 --  System.Machine_Reset for Cortex-M
 
-with Interfaces;              use Interfaces;
+with Interfaces;          use Interfaces;
 with Rts_Config;
-with System.Machine_Code;     use System.Machine_Code;
-with System.Storage_Elements; use System.Storage_Elements;
+with System.Machine_Code; use System.Machine_Code;
+with System.Machine_Reset.Registers;
 
 package body System.Machine_Reset is
 
-   AIRCR : Unsigned_32
-     with Volatile, Import, Address => To_Address (16#E000_ED0C#);
-   --  Application Interrupt and Reset Control Register
+   use Registers;
 
-   System_Reset_Request : constant := 16#05FA_0004#;
+   System_Reset_Request : constant Unsigned_32 :=
+     SCB_AIRCR_VECTKEY_KEY or SCB_AIRCR_SYSRESETREQ;
 
    ----------
    -- Stop --
@@ -25,7 +24,7 @@ package body System.Machine_Reset is
 
       if Rts_Config.Restart_On_Fault then
          Asm ("dsb", Volatile => True);
-         AIRCR := System_Reset_Request;
+         SCB_AIRCR := System_Reset_Request;
          Asm ("dsb", Volatile => True);
       end if;
 

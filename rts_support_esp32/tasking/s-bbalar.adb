@@ -3,43 +3,17 @@
 --  LACT, the fifth timer of timer group 0 of the ESP32: a counter of 64 bits
 --  with 2 MHz and one comparator. The interrupt is raised when the counter
 --  reaches the alarm, so a moment that has passed already would be missed.
---  Registers: components/soc/esp32/register/soc/timer_group_reg.h of ESP-IDF,
---  commit 30aaf64; use of them as in esp_timer_impl_lac.c there.
+--  Use of the registers as in esp_timer_impl_lac.c of ESP-IDF, commit 30aaf64.
 
 with Interfaces;                 use Interfaces;
+with System.BB.Alarm.Registers;
 with System.BB.Board_Parameters; use System.BB.Board_Parameters;
-with System.Storage_Elements;    use System.Storage_Elements;
 
 package body System.BB.Alarm is
 
-   Base : constant := 16#3FF5_F000#;
+   use Registers;
 
    subtype Register is Unsigned_32;
-
-   LACT_CONFIG : Register
-     with Volatile, Import, Address => To_Address (Base + 16#70#);
-   LACT_LO : Register
-     with Volatile, Import, Address => To_Address (Base + 16#78#);
-   LACT_HI : Register
-     with Volatile, Import, Address => To_Address (Base + 16#7C#);
-   LACT_UPDATE : Register
-     with Volatile, Import, Address => To_Address (Base + 16#80#);
-   LACT_ALARM_LO : Register
-     with Volatile, Import, Address => To_Address (Base + 16#84#);
-   LACT_ALARM_HI : Register
-     with Volatile, Import, Address => To_Address (Base + 16#88#);
-   LACT_LOAD_LO : Register
-     with Volatile, Import, Address => To_Address (Base + 16#8C#);
-   LACT_LOAD_HI : Register
-     with Volatile, Import, Address => To_Address (Base + 16#90#);
-   LACT_LOAD : Register
-     with Volatile, Import, Address => To_Address (Base + 16#94#);
-   INT_ENA : Register
-     with Volatile, Import, Address => To_Address (Base + 16#98#);
-   INT_RAW : Register
-     with Volatile, Import, Address => To_Address (Base + 16#9C#);
-   INT_CLR : Register
-     with Volatile, Import, Address => To_Address (Base + 16#A4#);
 
    Divider : constant := APB_Hz / Timer_Hz;
 
@@ -50,13 +24,11 @@ package body System.BB.Alarm is
    --  does the same from about 2 ** 54 on, as it calculates with nanoseconds in 64
    --  bits.
 
-   Config_Alarm : constant := 2 ** 10;
-   Config       : constant Register :=
-     2 ** 31                       --  runs
-       or 2 ** 30                  --  upwards
-       or Divider * 2 ** 13
-       or 2 ** 11;                 --  interrupt by level
-   LACT_Interrupt : constant := 2 ** 3;
+   Config : constant Register :=
+     TIMG0_LACTCONFIG_LACT_EN
+       or TIMG0_LACTCONFIG_LACT_INCREASE
+       or Divider * 2 ** TIMG0_LACTCONFIG_LACT_DIVIDER_Shift
+       or TIMG0_LACTCONFIG_LACT_LEVEL_INT_EN;
 
    ---------------
    -- Interrupt --
@@ -73,11 +45,11 @@ package body System.BB.Alarm is
    begin
       --  The clock of the timer group is on since the reset
 
-      LACT_CONFIG  := 0;
-      LACT_LOAD_LO := 0;
-      LACT_LOAD_HI := 0;
-      LACT_LOAD    := 1;
-      LACT_CONFIG  := Config;
+      TIMG0_LACTCONFIG := 0;
+      TIMG0_LACTLOADLO := 0;
+      TIMG0_LACTLOADHI := 0;
+      TIMG0_LACTLOAD   := 1;
+      TIMG0_LACTCONFIG := Config;
    end Initialize;
 
    ------------
@@ -86,7 +58,8 @@ package body System.BB.Alarm is
 
    procedure Enable is
    begin
-      INT_ENA := INT_ENA or LACT_Interrupt;
+      TIMG0_INT_ENA_TIMERS :=
+        TIMG0_INT_ENA_TIMERS or TIMG0_INT_ENA_TIMERS_LACT_INT_ENA;
    end Enable;
 
    ----------------
@@ -101,11 +74,11 @@ package body System.BB.Alarm is
       --  same tick; that is certain after Divider cycles of the APB, and each
       --  read takes more than one.
 
-      Before      := LACT_LO;
-      LACT_UPDATE := 1;
+      Before           := TIMG0_LACTLO;
+      TIMG0_LACTUPDATE := 1;
 
       for Try in 1 .. Divider loop
-         Low := LACT_LO;
+         Low := TIMG0_LACTLO;
          exit when Low /= Before;
       end loop;
 
@@ -114,8 +87,8 @@ package body System.BB.Alarm is
       --  together.
 
       loop
-         High  := LACT_HI;
-         Again := LACT_LO;
+         High  := TIMG0_LACTHI;
+         Again := TIMG0_LACTLO;
          exit when Again = Low;
          Low := Again;
       end loop;
@@ -139,14 +112,15 @@ package body System.BB.Alarm is
       --  harm: the handler finds nothing to wake up and sets the next one.
    begin
       while Later < Timer_Hz loop
-         LACT_CONFIG   := Config;
-         LACT_ALARM_LO := Register (Alarm and 16#FFFF_FFFF#);
-         LACT_ALARM_HI := Register (Shift_Right (Alarm, 32));
-         LACT_CONFIG   := Config or Config_Alarm;
+         TIMG0_LACTCONFIG  := Config;
+         TIMG0_LACTALARMLO := Register (Alarm and 16#FFFF_FFFF#);
+         TIMG0_LACTALARMHI := Register (Shift_Right (Alarm, 32));
+         TIMG0_LACTCONFIG  := Config or TIMG0_LACTCONFIG_LACT_ALARM_EN;
 
          Now := Read_Clock;
          exit when Unsigned_64 (Now) < Alarm
-           or else (INT_RAW and LACT_Interrupt) /= 0;
+           or else
+             (TIMG0_INT_RAW_TIMERS and TIMG0_INT_RAW_TIMERS_LACT_INT_RAW) /= 0;
 
          Alarm := Unsigned_64 (Now + Later);
          Later := Later * 2;
@@ -159,8 +133,8 @@ package body System.BB.Alarm is
 
    procedure Clear is
    begin
-      LACT_CONFIG := Config;
-      INT_CLR     := LACT_Interrupt;
+      TIMG0_LACTCONFIG     := Config;
+      TIMG0_INT_CLR_TIMERS := TIMG0_INT_CLR_TIMERS_LACT_INT_CLR;
    end Clear;
 
 end System.BB.Alarm;

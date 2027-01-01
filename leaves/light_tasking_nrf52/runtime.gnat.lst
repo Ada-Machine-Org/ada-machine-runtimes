@@ -213,6 +213,7 @@ s-fauhan.adb
 s-fauhan.ads
 s-faults.adb
 s-faults.ads
+s-faureg.ads
 s-faurep.ads
 s-flocon.adb
 s-flocon.ads
@@ -272,6 +273,7 @@ s-lisisq.ads
 s-maccod.ads
 s-macres.adb
 s-macres.ads
+s-marere.ads
 s-memcom.adb
 s-memcom.ads
 s-memcop.adb
@@ -285,10 +287,14 @@ s-memory.ads
 s-memset.adb
 s-memset.ads
 s-memtyp.ads
+s-nlccre.ads
+s-nlclre.ads
 s-nrfset.adb
 s-nrfset.ads
 s-nrlocl.adb
 s-nrlocl.ads
+s-nrsere.ads
+s-nscore.ads
 s-pack03.adb
 s-pack03.ads
 s-pack05.adb

@@ -24,10 +24,10 @@ CPU_Hz = 16000000
 
 #  Pin 13 is PE2: DIRSET, OUTSET and OUTCLR of PORTE
 [led]
-width = 8
-init = [[0x481, 0xFF, 0x04]]
-on = [0x485, 0xFF, 0x04]
-off = [0x486, 0xFF, 0x04]
+svd = "atmega4809"
+init = [["PORTE.DIRSET", 0xFF, 0x04]]
+on = ["PORTE.OUTSET", 0xFF, 0x04]
+off = ["PORTE.OUTCLR", 0xFF, 0x04]
 turns = { light = 6700, light_tasking = 40000 }     #  without tasking the clock stays divided by 6
 
 [image]

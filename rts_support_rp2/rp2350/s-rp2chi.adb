@@ -4,60 +4,28 @@
 
 with Interfaces;                 use Interfaces;
 with System.BB.Board_Parameters; use System.BB.Board_Parameters;
-with System.BB.MCU_Parameters;   use System.BB.MCU_Parameters;
-with System.Storage_Elements;    use System.Storage_Elements;
+with System.RP2_Chip.Registers;
 
 package body System.RP2_Chip
   with SPARK_Mode,
        Refined_State =>
          (Hardware =>
-           (Peri_Ctrl, Peri_Div, HSTX_Ctrl, HSTX_Div,
-            USB_Ctrl, USB_Div, ADC_Ctrl, ADC_Div,
-            Proc0_Tick, Proc0_Cycles, Proc1_Tick,
-            Proc1_Cycles, Timer0_Tick, Timer0_Cycles,
-            Timer1_Tick, Timer1_Cycles, Watchdog_Tick,
-            Watchdog_Cycles))
+           (Registers.CLOCKS_CLK_PERI_CTRL, Registers.CLOCKS_CLK_PERI_DIV,
+            Registers.CLOCKS_CLK_HSTX_CTRL, Registers.CLOCKS_CLK_HSTX_DIV,
+            Registers.CLOCKS_CLK_USB_CTRL, Registers.CLOCKS_CLK_USB_DIV,
+            Registers.CLOCKS_CLK_ADC_CTRL, Registers.CLOCKS_CLK_ADC_DIV,
+            Registers.TICKS_PROC0_CTRL, Registers.TICKS_PROC0_CYCLES,
+            Registers.TICKS_PROC1_CTRL, Registers.TICKS_PROC1_CYCLES,
+            Registers.TICKS_TIMER0_CTRL, Registers.TICKS_TIMER0_CYCLES,
+            Registers.TICKS_TIMER1_CTRL, Registers.TICKS_TIMER1_CYCLES,
+            Registers.TICKS_WATCHDOG_CTRL, Registers.TICKS_WATCHDOG_CYCLES))
 is
-   Ticks_Base : constant := 16#4010_8000#;
+   use Registers;
 
-   Peri_Ctrl       : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#48#);
-   Peri_Div        : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#4C#);
-   HSTX_Ctrl       : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#54#);
-   HSTX_Div        : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#58#);
-   USB_Ctrl        : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#60#);
-   USB_Div         : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#64#);
-   ADC_Ctrl        : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#6C#);
-   ADC_Div         : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#70#);
-   Proc0_Tick      : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Ticks_Base + 16#00#);
-   Proc0_Cycles    : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Ticks_Base + 16#04#);
-   Proc1_Tick      : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Ticks_Base + 16#0C#);
-   Proc1_Cycles    : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Ticks_Base + 16#10#);
-   Timer0_Tick     : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Ticks_Base + 16#18#);
-   Timer0_Cycles   : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Ticks_Base + 16#1C#);
-   Timer1_Tick     : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Ticks_Base + 16#24#);
-   Timer1_Cycles   : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Ticks_Base + 16#28#);
-   Watchdog_Tick   : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Ticks_Base + 16#30#);
-   Watchdog_Cycles : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Ticks_Base + 16#34#);
+   Undivided : constant Unsigned_32 := 2 ** CLOCKS_CLK_PERI_DIV_INT_Shift;
+   --  A clock divider of one; the field is at the same place in all of them
 
-   Enable : constant := 2 ** 11;
+   Enable : constant Unsigned_32 := CLOCKS_CLK_PERI_CTRL_ENABLE;
    --  Every clock below has it here; the source is the first of its list
 
    -------------------
@@ -74,21 +42,21 @@ is
    begin
       --  The number of cycles may only change while the generator is off
 
-      Proc0_Tick      := 0;
-      Proc0_Cycles    := XOSC_MHz;
-      Proc0_Tick      := 1;
-      Proc1_Tick      := 0;
-      Proc1_Cycles    := XOSC_MHz;
-      Proc1_Tick      := 1;
-      Timer0_Tick     := 0;
-      Timer0_Cycles   := XOSC_MHz;
-      Timer0_Tick     := 1;
-      Timer1_Tick     := 0;
-      Timer1_Cycles   := XOSC_MHz;
-      Timer1_Tick     := 1;
-      Watchdog_Tick   := 0;
-      Watchdog_Cycles := XOSC_MHz;
-      Watchdog_Tick   := 1;
+      TICKS_PROC0_CTRL      := 0;
+      TICKS_PROC0_CYCLES    := XOSC_MHz;
+      TICKS_PROC0_CTRL      := TICKS_PROC0_CTRL_ENABLE;
+      TICKS_PROC1_CTRL      := 0;
+      TICKS_PROC1_CYCLES    := XOSC_MHz;
+      TICKS_PROC1_CTRL      := TICKS_PROC1_CTRL_ENABLE;
+      TICKS_TIMER0_CTRL     := 0;
+      TICKS_TIMER0_CYCLES   := XOSC_MHz;
+      TICKS_TIMER0_CTRL     := TICKS_TIMER0_CTRL_ENABLE;
+      TICKS_TIMER1_CTRL     := 0;
+      TICKS_TIMER1_CYCLES   := XOSC_MHz;
+      TICKS_TIMER1_CTRL     := TICKS_TIMER1_CTRL_ENABLE;
+      TICKS_WATCHDOG_CTRL   := 0;
+      TICKS_WATCHDOG_CYCLES := XOSC_MHz;
+      TICKS_WATCHDOG_CTRL   := TICKS_WATCHDOG_CTRL_ENABLE;
    end Start_Ticks;
 
    -----------------------------
@@ -97,18 +65,18 @@ is
 
    procedure Start_Peripheral_Clocks is
    begin
-      Peri_Ctrl := 0;
-      Peri_Div  := Undivided;
-      Peri_Ctrl := Enable;
-      HSTX_Ctrl := 0;
-      HSTX_Div  := Undivided;
-      HSTX_Ctrl := Enable;
-      USB_Ctrl  := 0;
-      USB_Div   := Undivided;
-      USB_Ctrl  := Enable;
-      ADC_Ctrl  := 0;
-      ADC_Div   := Undivided;
-      ADC_Ctrl  := Enable;
+      CLOCKS_CLK_PERI_CTRL := 0;
+      CLOCKS_CLK_PERI_DIV  := Undivided;
+      CLOCKS_CLK_PERI_CTRL := Enable;
+      CLOCKS_CLK_HSTX_CTRL := 0;
+      CLOCKS_CLK_HSTX_DIV  := Undivided;
+      CLOCKS_CLK_HSTX_CTRL := Enable;
+      CLOCKS_CLK_USB_CTRL  := 0;
+      CLOCKS_CLK_USB_DIV   := Undivided;
+      CLOCKS_CLK_USB_CTRL  := Enable;
+      CLOCKS_CLK_ADC_CTRL  := 0;
+      CLOCKS_CLK_ADC_DIV   := Undivided;
+      CLOCKS_CLK_ADC_CTRL  := Enable;
    end Start_Peripheral_Clocks;
 
 end System.RP2_Chip;

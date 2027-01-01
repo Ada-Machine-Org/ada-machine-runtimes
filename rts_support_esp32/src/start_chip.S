@@ -4,25 +4,13 @@
  * rts_core_xtensa) goes on: watchdogs off, the second core without a clock,
  * flash in the address space.
  *
- * Addresses: ESP-IDF, commit 30aaf64, components/soc/esp32/register/soc and
+ * Addresses in the ROM: ESP-IDF, commit 30aaf64,
  * components/esp_rom/esp32/ld/esp32.rom.ld.
  */
-#define WDT_KEY			0x50D83AA1
-#define TIMG0_WDTCONFIG0	0x3FF5F048
-#define TIMG0_WDTWPROTECT	0x3FF5F064
-#define TIMG1_WDTCONFIG0	0x3FF60048
-#define TIMG1_WDTWPROTECT	0x3FF60064
-#define RTC_CNTL_WDTCONFIG0	0x3FF4808C
-#define RTC_CNTL_WDTWPROTECT	0x3FF480A4
+#include "chip_registers.h"
 
-#define DPORT_APPCPU_CTRL_A	0x3FF0002C	/* bit 0: reset */
-#define DPORT_APPCPU_CTRL_B	0x3FF00030	/* bit 0: clock */
-#define DPORT_PRO_CACHE_CTRL1	0x3FF00044	/* a set bit closes a bus */
-#define CTRL1_MASK_IRAM0	0x01		/* 0x400D0000 */
-#define CTRL1_MASK_DROM0	0x10		/* 0x3F400000 */
-#define MMU_TABLE		0x3FF10000	/* a word for each 64 KB */
-#define MMU_DROM0_PAGE_1	(MMU_TABLE + 4 * 1)	/* 0x3F410000 */
-#define MMU_IRAM0_PAGE_0	(MMU_TABLE + 4 * 77)	/* 0x400D0000 */
+/* Opens the write protection of a watchdog: the reset value of WDTWPROTECT */
+#define WDT_KEY			0x50D83AA1
 
 	/* The routines of the ROM have the windowed ABI */
 	.macro	rom function, p1=0
@@ -66,7 +54,7 @@ __chip_early_init:
 	movi	a3, DPORT_APPCPU_CTRL_B
 	s32i	a2, a3, 0
 	memw
-	movi	a2, 1
+	movi	a2, DPORT_APPCPU_CTRL_A_APPCPU_RESETTING
 	movi	a3, DPORT_APPCPU_CTRL_A
 	s32i	a2, a3, 0
 	memw
@@ -99,7 +87,8 @@ __chip_early_init:
 
 	movi	a3, DPORT_PRO_CACHE_CTRL1
 	l32i	a2, a3, 0
-	movi	a5, ~(CTRL1_MASK_IRAM0 | CTRL1_MASK_DROM0)
+	movi	a5, ~(DPORT_PRO_CACHE_CTRL1_PRO_CACHE_MASK_IRAM0 \
+			| DPORT_PRO_CACHE_CTRL1_PRO_CACHE_MASK_DROM0)
 	and	a2, a2, a5
 	s32i	a2, a3, 0
 	memw

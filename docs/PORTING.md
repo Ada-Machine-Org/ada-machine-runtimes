@@ -67,7 +67,7 @@ For `Integer` of 16 bits there are the lists `light16` and `light_tasking16`, an
 ## Rules
 
 - No unit touches a UART. Output is `System.Console`, that is, memory.
-- Registers are whole words: `Interfaces.Unsigned_32` objects with `Volatile, Import, Address`, and masks. No records with component clauses over registers unless they have `Volatile_Full_Access`.
+- Registers come from the SVDs of [ada-machine-svd](https://github.com/Ada-Machine-Org/ada-machine-svd): no address, mask or shift of a register is written by hand. `registers.toml` of a crate says which ones a unit needs, and [tools/gen_registers.py](../tools/gen_registers.py) writes a private package for the unit, or a header for the start code. Registers are whole words there, with `Volatile_Full_Access`. What the SVD lacks is added to the SVD. Only PolarFire, with the CLINT and PLIC of `rts_core_riscv`, still has addresses by hand, as its SVD is not in a release yet.
 - What the vendor's manual limits (frequency, divider, size) is a `pragma Compile_Time_Error`, so that a wrong setting does not compile. Waiting for hardware ends after a time.
 - Our own units are in SPARK wherever that is possible: `SPARK_Mode`, `Global`, `Always_Terminates`. Nothing is assumed or justified away. Postconditions say all that an application can use, also where the body can't be proved; [PROVING.md](PROVING.md) says how such a contract is checked.
 - The stacks are at the start of the memory. The heap is what is left at the end: `__heap_start`, `__heap_end`.

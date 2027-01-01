@@ -31,7 +31,7 @@ package AVR_Device is
       EXT_INT0   : constant String := "__vector_1";
       PCINT0     : constant String := "__vector_2";
       PCINT1     : constant String := "__vector_3";
-      WATCHDOG   : constant String := "__vector_4";
+      WDT        : constant String := "__vector_4";
       TIM1_CAPT  : constant String := "__vector_5";
       TIM1_COMPA : constant String := "__vector_6";
       TIM1_COMPB : constant String := "__vector_7";

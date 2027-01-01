@@ -557,6 +557,7 @@ s-fauhan.adb
 s-fauhan.ads
 s-faults.adb
 s-faults.ads
+s-faureg.ads
 s-faurep.ads
 s-finpri.adb
 s-finpri.ads
@@ -652,6 +653,7 @@ s-macres.adb
 s-macres.ads
 s-mantis.adb
 s-mantis.ads
+s-marere.ads
 s-mastop.adb
 s-mastop.ads
 s-memcom.adb

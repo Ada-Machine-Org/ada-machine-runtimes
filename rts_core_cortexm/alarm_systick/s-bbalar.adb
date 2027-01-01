@@ -10,40 +10,26 @@
 
 pragma Restrictions (No_Elaboration_Code);
 
-with Interfaces;              use Interfaces;
+with Interfaces;          use Interfaces;
+with System.BB.Alarm.Registers;
 with System.BB.CPU_Primitives;
 with System.BB.Parameters;
 with System.BB.Threads.Queues;
 with System.Interrupt_Lock;
-with System.Machine_Code;     use System.Machine_Code;
-with System.Storage_Elements; use System.Storage_Elements;
+with System.Machine_Code; use System.Machine_Code;
 
 package body System.BB.Alarm is
    use type System.BB.Board_Support.Time.Timer_Interval;
 
-   SYST_CSR : Unsigned_32
-     with Volatile, Import, Address => To_Address (16#E000_E010#);
-   SYST_RVR : Unsigned_32
-     with Volatile, Import, Address => To_Address (16#E000_E014#);
-   SYST_CVR : Unsigned_32
-     with Volatile, Import, Address => To_Address (16#E000_E018#);
-   ICSR     : Unsigned_32
-     with Volatile, Import, Address => To_Address (16#E000_ED04#);
-
-   CSR_Count_Flag : constant := 2 ** 16;
-   CSR_Clk_Source : constant := 2 ** 2;
-   CSR_Tick_Int   : constant := 2 ** 1;
-   CSR_Enable     : constant := 2 ** 0;
-
-   ICSR_Pend_ST_Set : constant := 2 ** 26;
-   ICSR_Pend_ST_Clr : constant := 2 ** 25;
+   use Registers;
 
    Tick_Period : constant := Parameters.Clock_Frequency / 1000;
    pragma Compile_Time_Error
      (Parameters.Clock_Frequency /= Parameters.Ticks_Per_Second,
       "SysTick counts the clock of the processor");
    pragma Compile_Time_Error
-     (Tick_Period not in 1 .. 2 ** 24, "SysTick cannot count a millisecond");
+     (Tick_Period not in 1 .. SysTick_RVR_RELOAD + 1,
+      "SysTick cannot count a millisecond");
 
    Max_Alarm_Interval : constant := 2 ** 31 - 1;
 
@@ -73,10 +59,10 @@ package body System.BB.Alarm is
    begin
       --  Stop it first: a boot loader may have left it running
 
-      SYST_CSR := CSR_Clk_Source;
-      SYST_RVR := Tick_Period - 1;
-      SYST_CVR := 0;
-      SYST_CSR := CSR_Clk_Source or CSR_Enable;
+      SysTick_CSR := SysTick_CSR_CLKSOURCE;
+      SysTick_RVR := Tick_Period - 1;
+      SysTick_CVR := 0;
+      SysTick_CSR := SysTick_CSR_CLKSOURCE or SysTick_CSR_ENABLE;
    end Initialize;
 
    ------------
@@ -85,7 +71,8 @@ package body System.BB.Alarm is
 
    procedure Enable is
    begin
-      SYST_CSR := CSR_Clk_Source or CSR_Enable or CSR_Tick_Int;
+      SysTick_CSR :=
+        SysTick_CSR_CLKSOURCE or SysTick_CSR_ENABLE or SysTick_CSR_TICKINT;
    end Enable;
 
    ----------------
@@ -103,12 +90,12 @@ package body System.BB.Alarm is
       --  reload between the two would go unnoticed, and the time would jump
       --  back by a tick.
 
-      Count := Timer_Interval (SYST_CVR);
+      Count := Timer_Interval (SysTick_CVR);
 
       --  Reading the register clears the flag, so Next_Tick_Time moves on once
       --  for each reload, whoever notices it first.
 
-      if (SYST_CSR and CSR_Count_Flag) /= 0 then
+      if (SysTick_CSR and SysTick_CSR_COUNTFLAG) /= 0 then
          Result := Next_Tick_Time;
          Next_Tick_Time := Result + Tick_Period;
       else
@@ -129,7 +116,7 @@ package body System.BB.Alarm is
         + Timer_Interval'Min (Max_Alarm_Interval, Ticks);
 
       if Ticks = 0 then
-         ICSR := ICSR_Pend_ST_Set;
+         SCB_ICSR := SCB_ICSR_PENDSTSET;
       end if;
    end Set;
 
@@ -139,7 +126,7 @@ package body System.BB.Alarm is
 
    procedure Clear is
    begin
-      ICSR := ICSR_Pend_ST_Clr;
+      SCB_ICSR := SCB_ICSR_PENDSTCLR;
    end Clear;
 
    ------------------

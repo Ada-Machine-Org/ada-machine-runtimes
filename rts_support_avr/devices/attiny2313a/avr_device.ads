@@ -34,14 +34,10 @@ package AVR_Device is
       TIMER1_COMPA : constant String := "__vector_4";
       TIMER1_OVF   : constant String := "__vector_5";
       TIMER0_OVF   : constant String := "__vector_6";
-      USART0_RX    : constant String := "__vector_7";
       USART_RX     : constant String := "__vector_7";
-      USART0_UDRE  : constant String := "__vector_8";
       USART_UDRE   : constant String := "__vector_8";
-      USART0_TX    : constant String := "__vector_9";
       USART_TX     : constant String := "__vector_9";
       ANA_COMP     : constant String := "__vector_10";
-      PCINT0       : constant String := "__vector_11";
       PCINT_B      : constant String := "__vector_11";
       TIMER1_COMPB : constant String := "__vector_12";
       TIMER0_COMPA : constant String := "__vector_13";
@@ -50,9 +46,7 @@ package AVR_Device is
       USI_OVERFLOW : constant String := "__vector_16";
       EEPROM_Ready : constant String := "__vector_17";
       WDT_OVERFLOW : constant String := "__vector_18";
-      PCINT1       : constant String := "__vector_19";
       PCINT_A      : constant String := "__vector_19";
-      PCINT2       : constant String := "__vector_20";
       PCINT_D      : constant String := "__vector_20";
    end Vectors;
 

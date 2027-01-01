@@ -11,9 +11,10 @@ Device = "nrf52840"
 Flash_Offset_KB = 152
 
 [led]
-init = [[0x50000A3C, 0xFFFFFFFF, 0x00000001]]
-on = [0x50000808, 0xFFFFFFFF, 0x00008000]
-off = [0x5000080C, 0xFFFFFFFF, 0x00008000]
+svd = "nrf52840"
+init = [["P1.PIN_CNF15", 0xFFFFFFFF, 0x00000001]]
+on = ["P1.OUTSET", 0xFFFFFFFF, 0x00008000]
+off = ["P1.OUTCLR", 0xFFFFFFFF, 0x00008000]
 turns = 800_000
 
 [image]

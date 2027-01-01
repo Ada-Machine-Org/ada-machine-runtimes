@@ -1,0 +1,88 @@
+#  What the units of this crate, and the shared ones of rts_core_xtensa, use.
+#  tools/gen_registers.py writes the files.
+
+[[package]]
+unit = "System.Esp_Clocks.Registers"
+file = "src/s-esclre.ads"
+part_of = "Hardware"
+svd = ["esp32s3"]
+items = [
+  "RTC_CNTL.OPTIONS0{BB_I2C_FORCE_PD,BBPLL_I2C_FORCE_PD,BBPLL_FORCE_PD}",
+  "RTC_CNTL.DATE{SLAVE_PD}",
+  "SYSTEM.CPU_PER_CONF{CPUPERIOD_SEL,PLL_FREQ_SEL}",
+  "SYSTEM.SYSCLK_CONF{PRE_DIV_CNT,SOC_CLK_SEL}",
+  "I2C_ANA_MST.ANA_CONF0{BBPLL_STOP_FORCE_HIGH,BBPLL_STOP_FORCE_LOW,BBPLL_CAL_DONE}",
+  "I2C_ANA_MST.ANA_CONFIG{ANA_CONFIG,BBPLL_PD}",
+  "EFUSE.RD_MAC_SPI_SYS_3{}",
+  "EFUSE.RD_MAC_SPI_SYS_4{}",
+  "EFUSE.RD_MAC_SPI_SYS_5{}",
+  "EFUSE.RD_SYS_PART1_DATA4{}",
+]
+
+#  The fields only, for a unit that gets the values of the registers in a
+#  record with these names
+[[package]]
+unit = "System.Esp_Voltage.Registers"
+file = "src/s-esvore.ads"
+svd = ["esp32s3"]
+items = [
+  "&SPI_SYS_3=EFUSE.RD_MAC_SPI_SYS_3{BLK_VERSION_MINOR}",
+  "&SPI_SYS_4=EFUSE.RD_MAC_SPI_SYS_4{K_RTC_LDO,K_DIG_LDO,V_RTC_DBIAS20}",
+  "&SPI_SYS_5=EFUSE.RD_MAC_SPI_SYS_5{V_RTC_DBIAS20_1,V_DIG_DBIAS20,DIG_DBIAS_HVT}",
+  "&SYS_1_4=EFUSE.RD_SYS_PART1_DATA4{BLK_VERSION_MAJOR}",
+]
+
+#  The names are the same for the ESP32, so that both share the unit
+[[package]]
+unit = "System.Machine_Reset.Registers"
+file = "src/s-marere.ads"
+svd = ["esp32s3"]
+items = [
+  "RTC_CNTL.OPTIONS0{SW_SYS_RST}",
+  "Clock_Conf=SYSTEM.SYSCLK_CONF{SOC_CLK_SEL}",
+]
+
+[[package]]
+unit = "System.BB.Board_Support.Registers"
+file = "tasking/s-bbsure.ads"
+svd = ["esp32s3"]
+items = [
+  "Interrupt_Map=INTERRUPT_CORE0.PRO_MAC_INTR_MAP..DMA_EXTMEM_REJECT_INT_MAP{}",
+  "Interrupt_Status=INTERRUPT_CORE0.PRO_INTR_STATUS_0..PRO_INTR_STATUS_3{}",
+]
+
+[[package]]
+unit = "System.BB.Alarm.Registers"
+file = "tasking/s-bbalre.ads"
+svd = ["esp32s3"]
+items = [
+  "SYSTIMER.CONF{CLK_EN,TIMER_UNIT0_WORK_EN,TARGET0_WORK_EN}",
+  "SYSTIMER.UNIT0_OP{TIMER_UNIT0_UPDATE,TIMER_UNIT0_VALUE_VALID}",
+  "SYSTIMER.TARGET0_HI{}",
+  "SYSTIMER.TARGET0_LO{}",
+  "SYSTIMER.TARGET0_CONF{}",
+  "SYSTIMER.UNIT0_VALUE_HI{TIMER_UNIT0_VALUE_HI}",
+  "SYSTIMER.UNIT0_VALUE_LO{}",
+  "SYSTIMER.COMP0_LOAD{TIMER_COMP0_LOAD}",
+  "SYSTIMER.INT_ENA{TARGET0_INT_ENA}",
+  "SYSTIMER.INT_CLR{TARGET0_INT_CLR}",
+]
+
+[[header]]
+file = "src/chip_registers.h"
+svd = ["esp32s3"]
+items = [
+  "TIMG0.WDTCONFIG0{}",
+  "TIMG0.WDTWPROTECT{}",
+  "TIMG1.WDTCONFIG0{}",
+  "TIMG1.WDTWPROTECT{}",
+  "RTC_CNTL.WDTCONFIG0{}",
+  "RTC_CNTL.WDTWPROTECT{}",
+  "RTC_CNTL.SWD_CONF{SWD_AUTO_FEED_EN}",
+  "RTC_CNTL.SWD_WPROTECT{}",
+  "SYSTEM.CORE_1_CONTROL_0{CONTROL_CORE_1_RESETING}",
+  "EXTMEM.DCACHE_CTRL1{DCACHE_SHUT_CORE1_BUS}",
+  "EXTMEM.ICACHE_CTRL1{ICACHE_SHUT_CORE1_BUS}",
+  "EXTMEM.CACHE_STATE{ICACHE_STATE,DCACHE_STATE}",
+  "MMU_PAGE_1=MMU_TABLE.ENTRY1{}",
+]

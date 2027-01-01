@@ -267,7 +267,7 @@ class Avr:
         elif io == 0x3d:
             self.sp = self.sp & 0xff00 | v
         elif io == 0x3e:
-            if not d['sph'] and v:
+            if 'sph' not in d and v:
                 raise Stop('this device has no SPH')
             self.sp = self.sp & 255 | v << 8
         elif io == 0x3c and self.wide:

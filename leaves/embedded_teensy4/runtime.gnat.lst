@@ -509,6 +509,7 @@ s-cautns.ads
 s-chepoo.ads
 s-chista.adb
 s-chista.ads
+s-chstre.ads
 s-closta.ads
 s-conblo.ads
 s-conrin.adb
@@ -562,6 +563,7 @@ s-fauhan.adb
 s-fauhan.ads
 s-faults.adb
 s-faults.ads
+s-faureg.ads
 s-faurep.ads
 s-finpri.adb
 s-finpri.ads
@@ -611,6 +613,7 @@ s-imageu.adb
 s-imageu.ads
 s-imagew.adb
 s-imagew.ads
+s-imclre.ads
 s-imde32.ads
 s-imde64.ads
 s-imen16.ads
@@ -635,6 +638,8 @@ s-imguti.ads
 s-imgwch.adb
 s-imgwch.ads
 s-imgwiu.ads
+s-immpre.ads
+s-imtere.ads
 s-imxclo.adb
 s-imxclo.ads
 s-imxmpu.adb
@@ -663,6 +668,7 @@ s-macres.adb
 s-macres.ads
 s-mantis.adb
 s-mantis.ads
+s-marere.ads
 s-mastop.adb
 s-mastop.ads
 s-memcom.adb

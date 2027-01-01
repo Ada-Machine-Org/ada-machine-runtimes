@@ -20,11 +20,18 @@
 #  define zero r1
 #endif
 
-#define SREG 0x3f	/* I/O addresses, the same everywhere */
-#define SPH  0x3e
-#define SPL  0x3d
-#define EIND 0x3c
-#define RAMPZ 0x3b
+/* Registers of the processor, for "in" and "out" */
+#define SREG  (AVR_SREG - __AVR_SFR_OFFSET__)
+#define SPL   (AVR_SPL - __AVR_SFR_OFFSET__)
+#ifdef AVR_SPH
+#  define SPH   (AVR_SPH - __AVR_SFR_OFFSET__)
+#endif
+#ifdef AVR_EIND
+#  define EIND  (AVR_EIND - __AVR_SFR_OFFSET__)
+#endif
+#ifdef AVR_RAMPZ
+#  define RAMPZ (AVR_RAMPZ - __AVR_SFR_OFFSET__)
+#endif
 
 	/* The short instructions where they reach the register */
 	.macro	load register, address

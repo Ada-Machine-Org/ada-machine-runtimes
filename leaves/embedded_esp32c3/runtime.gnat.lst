@@ -493,6 +493,7 @@ s-cautns.ads
 s-chepoo.ads
 s-chires.adb
 s-chires.ads
+s-chrere.ads
 s-closta.ads
 s-conblo.ads
 s-conrin.adb
@@ -506,6 +507,7 @@ s-dourea.adb
 s-dourea.ads
 s-elaall.adb
 s-elaall.ads
+s-esclre.ads
 s-espclo.adb
 s-espclo.ads
 s-excdeb.adb

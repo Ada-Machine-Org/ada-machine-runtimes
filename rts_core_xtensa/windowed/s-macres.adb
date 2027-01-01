@@ -6,18 +6,11 @@ with Interfaces;                 use Interfaces;
 with Rts_Config;
 with System.BB.Board_Parameters; use System.BB.Board_Parameters;
 with System.Machine_Code;        use System.Machine_Code;
-with System.Storage_Elements;    use System.Storage_Elements;
+with System.Machine_Reset.Registers;
 
 package body System.Machine_Reset is
 
-   Options_0 : Unsigned_32
-     with Volatile, Import, Address => To_Address (RTC_CNTL_OPTIONS0);
-
-   Clock_Conf : Unsigned_32
-     with Volatile, Import, Address => To_Address (RTC_CNTL_CLK_CONF);
-
-   Software_System_Reset : constant := 2 ** 31;
-   --  RTC_CNTL_SW_SYS_RST: resets all but the RTC and its memory
+   use Registers;
 
    ----------
    -- Stop --
@@ -31,11 +24,13 @@ package body System.Machine_Reset is
          --  The ROM expects to run from the crystal
 
          if Clock_Survives_Reset then
-            Clock_Conf := Clock_Conf and not (3 * 2 ** 27);
+            Clock_Conf := Clock_Conf and not Clock_Conf_SOC_CLK_SEL;
             Asm ("memw", Volatile => True);
          end if;
 
-         Options_0 := Options_0 or Software_System_Reset;
+         RTC_CNTL_OPTIONS0 :=
+           RTC_CNTL_OPTIONS0 or RTC_CNTL_OPTIONS0_SW_SYS_RST;
+         --  Resets all but the RTC and its memory
          Asm ("memw", Volatile => True);
       end if;
 

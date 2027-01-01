@@ -78,12 +78,6 @@ package AVR_Device is
       TIMER5_COMPB      : constant String := "__vector_48";
       TIMER5_COMPC      : constant String := "__vector_49";
       TIMER5_OVF        : constant String := "__vector_50";
-      RESERVED_51       : constant String := "__vector_51";
-      RESERVED_52       : constant String := "__vector_52";
-      RESERVED_53       : constant String := "__vector_53";
-      RESERVED_54       : constant String := "__vector_54";
-      RESERVED_55       : constant String := "__vector_55";
-      RESERVED_56       : constant String := "__vector_56";
       TRX24_PLL_LOCK    : constant String := "__vector_57";
       TRX24_PLL_UNLOCK  : constant String := "__vector_58";
       TRX24_RX_START    : constant String := "__vector_59";

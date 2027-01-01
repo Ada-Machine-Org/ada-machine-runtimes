@@ -55,7 +55,7 @@ _start_rom:
 	clr	zero
 	out	SREG, zero
 	ldi	r28, lo8(__stack_end - 1)
-#if AVR_HAS_SPH
+#ifdef AVR_SPH
 	ldi	r29, hi8(__stack_end - 1)
 	out	SPH, r29
 #endif
@@ -81,11 +81,11 @@ _start_rom:
 	 * shortest time: stop it before the memory is set up */
 	wdr
 #  ifdef AVR_CCP
-	ldi	r24, 0xd8
+	ldi	r24, AVR_CCP_KEY
 	store	AVR_CCP, r24
 #  else
 	load	r24, AVR_WDT
-	ori	r24, AVR_WDT_CHANGE | 0x08	/* change enable and WDE */
+	ori	r24, AVR_WDT_CHANGE | AVR_WDT_ENABLE
 	store	AVR_WDT, r24
 #  endif
 	store	AVR_WDT, zero
@@ -150,7 +150,7 @@ _start_rom:
 	/* The boot loader of a Leonardo starts the program without a reset and
 	 * leaves the interrupts of the USB controller on. Switch it off. */
 	store	AVR_USB_ENABLE, zero
-	ldi	r24, 0x20			/* as after a reset */
+	ldi	r24, AVR_USB_FROZEN	/* as after a reset */
 	store	AVR_USB_CONTROL, r24
 #endif
 
@@ -207,18 +207,18 @@ __gnat_no_handler:
 __gnat_restart:
 	cli
 #ifdef AVR_SOFTWARE_RESET
-	ldi	r24, 0xd8
-	ldi	r25, 1
+	ldi	r24, AVR_CCP_KEY
+	ldi	r25, AVR_SOFTWARE_RESET_ENABLE
 	store	AVR_CCP, r24
 	store	AVR_SOFTWARE_RESET, r25
 #else
-	ldi	r25, 0x08			/* WDE, 16 ms */
+	ldi	r25, AVR_WDT_ENABLE	/* after 16 ms */
 	wdr
 #  ifdef AVR_CCP
-	ldi	r24, 0xd8
+	ldi	r24, AVR_CCP_KEY
 	store	AVR_CCP, r24
 #  else
-	ldi	r24, AVR_WDT_CHANGE | 0x08
+	ldi	r24, AVR_WDT_CHANGE | AVR_WDT_ENABLE
 	store	AVR_WDT, r24
 #  endif
 	store	AVR_WDT, r25

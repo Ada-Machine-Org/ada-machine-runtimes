@@ -560,6 +560,7 @@ s-fauhan.adb
 s-fauhan.ads
 s-faults.adb
 s-faults.ads
+s-faureg.ads
 s-faurep.ads
 s-finpri.adb
 s-finpri.ads
@@ -639,6 +640,7 @@ s-intloc.adb
 s-intloc.ads
 s-io.adb
 s-io.ads
+s-kiclre.ads
 s-kinclo.adb
 s-kinclo.ads
 s-libdou.adb
@@ -657,6 +659,7 @@ s-macres.adb
 s-macres.ads
 s-mantis.adb
 s-mantis.ads
+s-marere.ads
 s-mastop.adb
 s-mastop.ads
 s-memcom.adb

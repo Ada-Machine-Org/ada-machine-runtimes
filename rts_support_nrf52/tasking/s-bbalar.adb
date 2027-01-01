@@ -14,13 +14,17 @@ pragma Restrictions (No_Elaboration_Code);
 
 with Interfaces;              use Interfaces;
 with Rts_Config;
+with System.BB.Alarm.Core_Registers;
+with System.BB.Alarm.Registers;
 with System.BB.Parameters;
 with System.Interrupt_Lock;
 with System.NRF52_Low_Clock;
 with System.NRF52_RTC_Counts; use System.NRF52_RTC_Counts;
-with System.Storage_Elements; use System.Storage_Elements;
 
 package body System.BB.Alarm is
+
+   use Core_Registers;
+   use Registers;
 
    package Cfg renames Rts_Config.Cfg;
    use type Cfg.Low_Clock_Kind;
@@ -29,42 +33,13 @@ package body System.BB.Alarm is
      (Parameters.Ticks_Per_Second /= 2 * 32_768,
       "the kernel has to count half counts of the RTC");
 
-   RTC2 : constant := 16#4002_4000#;
-
-   TASKS_START      : Unsigned_32
-     with Volatile, Import, Address => To_Address (RTC2 + 16#000#);
-   TASKS_STOP       : Unsigned_32
-     with Volatile, Import, Address => To_Address (RTC2 + 16#004#);
-   TASKS_CLEAR      : Unsigned_32
-     with Volatile, Import, Address => To_Address (RTC2 + 16#008#);
-   EVENTS_COMPARE_0 : Unsigned_32
-     with Volatile, Import, Address => To_Address (RTC2 + 16#140#);
-   INTENSET         : Unsigned_32
-     with Volatile, Import, Address => To_Address (RTC2 + 16#304#);
-   INTENCLR         : Unsigned_32
-     with Volatile, Import, Address => To_Address (RTC2 + 16#308#);
-   EVTENCLR         : Unsigned_32
-     with Volatile, Import, Address => To_Address (RTC2 + 16#348#);
-   COUNTER          : Unsigned_32
-     with Volatile, Import, Address => To_Address (RTC2 + 16#504#);
-   PRESCALER        : Unsigned_32
-     with Volatile, Import, Address => To_Address (RTC2 + 16#508#);
-   CC_0             : Unsigned_32
-     with Volatile, Import, Address => To_Address (RTC2 + 16#540#);
-
    IRQ : constant := 36;
-
-   NVIC_ISPR1 : Unsigned_32
-     with Volatile, Import, Address => To_Address (16#E000_E204#);
-
-   Compare_0 : constant := 2 ** 16;   --  INTENSET, INTENCLR
-   All_Bits  : constant := 16#000F_0003#;
 
    Base : Unsigned_32 := 0 with Volatile;
    Last : Count := 0 with Volatile;
    --  The time at the previous reading is Base + Last
 
-   function Read return Count is (COUNTER and (Modulus - 1)) with Inline;
+   function Read return Count is (RTC2_COUNTER and (Modulus - 1)) with Inline;
 
    ---------------
    -- Interrupt --
@@ -85,14 +60,14 @@ package body System.BB.Alarm is
              elsif Cfg.Low_Clock = Cfg.Synthesized then Synthesized
              else                                       RC);
 
-      TASKS_STOP  := 1;
-      INTENCLR    := All_Bits;
-      EVTENCLR    := All_Bits;
-      PRESCALER   := 0;
-      CC_0        := 0;
-      TASKS_CLEAR := 1;
-      EVENTS_COMPARE_0 := 0;
-      TASKS_START := 1;
+      RTC2_TASKS_STOP := RTC2_TASKS_STOP_Trigger;
+      RTC2_INTENCLR := RTC2_INTENCLR_All;
+      RTC2_EVTENCLR := RTC2_EVTENCLR_All;
+      RTC2_PRESCALER := 0;
+      RTC2_CC_0 := 0;
+      RTC2_TASKS_CLEAR := RTC2_TASKS_CLEAR_Trigger;
+      RTC2_EVENTS_COMPARE_0 := 0;
+      RTC2_TASKS_START := RTC2_TASKS_START_Trigger;
    end Initialize;
 
    ------------
@@ -101,7 +76,7 @@ package body System.BB.Alarm is
 
    procedure Enable is
    begin
-      INTENSET := Compare_0;
+      RTC2_INTENSET := RTC2_INTENSET_COMPARE0;
    end Enable;
 
    ----------------
@@ -130,10 +105,10 @@ package body System.BB.Alarm is
       Distance : constant Interval := To_Interval (Unsigned_32 (Ticks));
       From     : constant Count := Read;
    begin
-      CC_0 := After (From, Distance);
+      RTC2_CC_0 := After (From, Distance);
 
       if Is_Missed (From, Read, Distance) then
-         NVIC_ISPR1 := 2 ** (IRQ - 32);
+         NVIC_ISPR (IRQ / 32) := 2 ** (IRQ mod 32);
       end if;
    end Set;
 
@@ -145,8 +120,8 @@ package body System.BB.Alarm is
       Written : Unsigned_32;
       pragma Unreferenced (Written);
    begin
-      EVENTS_COMPARE_0 := 0;
-      Written := EVENTS_COMPARE_0;
+      RTC2_EVENTS_COMPARE_0 := 0;
+      Written := RTC2_EVENTS_COMPARE_0;
       --  Reading it back waits for the write: the interrupt would else still
       --  be active at the end of the handler, and come again.
    end Clear;

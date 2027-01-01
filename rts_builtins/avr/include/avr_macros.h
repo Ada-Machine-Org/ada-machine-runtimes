@@ -21,7 +21,7 @@
 #  define __AVR_SFR_OFFSET__            0x20
 #endif
 
-#if AVR_HAS_SPH
+#ifdef AVR_SPH
 #  define __AVR_HAVE_SPH__              1
 #  define __AVR_HAVE_16BIT_SP__         1
 #else

@@ -4,38 +4,24 @@
 
 with Interfaces;                 use Interfaces;
 with System.BB.Board_Parameters; use System.BB.Board_Parameters;
-with System.BB.MCU_Parameters;   use System.BB.MCU_Parameters;
-with System.Storage_Elements;    use System.Storage_Elements;
+with System.RP2_Chip.Registers;
 
 package body System.RP2_Chip
   with SPARK_Mode,
        Refined_State =>
          (Hardware =>
-           (Peri_Ctrl, USB_Ctrl, USB_Div, ADC_Ctrl,
-            ADC_Div, RTC_Ctrl, RTC_Div, Watchdog_Tick,
-            Regulator))
+           (Registers.CLOCKS_CLK_PERI_CTRL, Registers.CLOCKS_CLK_USB_CTRL,
+            Registers.CLOCKS_CLK_USB_DIV, Registers.CLOCKS_CLK_ADC_CTRL,
+            Registers.CLOCKS_CLK_ADC_DIV, Registers.CLOCKS_CLK_RTC_CTRL,
+            Registers.CLOCKS_CLK_RTC_DIV, Registers.WATCHDOG_TICK,
+            Registers.VREG_AND_CHIP_RESET_VREG))
 is
+   use Registers;
 
-   Peri_Ctrl     : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#48#);
-   USB_Ctrl      : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#54#);
-   USB_Div       : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#58#);
-   ADC_Ctrl      : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#60#);
-   ADC_Div       : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#64#);
-   RTC_Ctrl      : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#6C#);
-   RTC_Div       : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#70#);
-   Watchdog_Tick : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (16#4005_802C#);
-   Regulator     : Unsigned_32 with Volatile_Full_Access, Import,
-       Address => To_Address (16#4006_4000#);
+   Undivided : constant Unsigned_32 := 2 ** CLOCKS_CLK_USB_DIV_INT_Shift;
+   --  A clock divider of one; the field is at the same place in all of them
 
-   Enable : constant := 2 ** 11;
+   Enable : constant Unsigned_32 := CLOCKS_CLK_PERI_CTRL_ENABLE;
    --  Every clock below has it here; the source is the first of its list
 
    -------------------
@@ -44,12 +30,14 @@ is
 
    procedure Raise_Voltage is
       Value : Unsigned_32;
-      VSEL_Mask : constant := 16#F0#;
-      VSEL_1V15 : constant := 16#C0#;
+
+      VSEL_1V15 : constant Unsigned_32 :=
+        12 * 2 ** VREG_AND_CHIP_RESET_VREG_VSEL_Shift;
    begin
-      Value := Regulator;
-      if (Value and VSEL_Mask) < VSEL_1V15 then
-         Regulator := (Value and not VSEL_Mask) or VSEL_1V15;
+      Value := VREG_AND_CHIP_RESET_VREG;
+      if (Value and VREG_AND_CHIP_RESET_VREG_VSEL) < VSEL_1V15 then
+         VREG_AND_CHIP_RESET_VREG :=
+           (Value and not VREG_AND_CHIP_RESET_VREG_VSEL) or VSEL_1V15;
       end if;
    end Raise_Voltage;
 
@@ -58,11 +46,10 @@ is
    -----------------
 
    procedure Start_Ticks is
-      Tick_Enable : constant := 2 ** 9;
    begin
       --  The timer and the watchdog share this one
 
-      Watchdog_Tick := XOSC_MHz + Tick_Enable;
+      WATCHDOG_TICK := XOSC_MHz + WATCHDOG_TICK_ENABLE;
    end Start_Ticks;
 
    -----------------------------
@@ -71,16 +58,16 @@ is
 
    procedure Start_Peripheral_Clocks is
    begin
-      Peri_Ctrl := Enable;                 --  clk_sys, no divider
-      USB_Ctrl  := 0;
-      USB_Div   := Undivided;
-      USB_Ctrl  := Enable;
-      ADC_Ctrl  := 0;
-      ADC_Div   := Undivided;
-      ADC_Ctrl  := Enable;
-      RTC_Ctrl  := 0;
-      RTC_Div   := 1024 * Undivided;       --  46 875 Hz
-      RTC_Ctrl  := Enable;
+      CLOCKS_CLK_PERI_CTRL := Enable;             --  clk_sys, no divider
+      CLOCKS_CLK_USB_CTRL  := 0;
+      CLOCKS_CLK_USB_DIV   := Undivided;
+      CLOCKS_CLK_USB_CTRL  := Enable;
+      CLOCKS_CLK_ADC_CTRL  := 0;
+      CLOCKS_CLK_ADC_DIV   := Undivided;
+      CLOCKS_CLK_ADC_CTRL  := Enable;
+      CLOCKS_CLK_RTC_CTRL  := 0;
+      CLOCKS_CLK_RTC_DIV   := 1024 * Undivided;       --  46 875 Hz
+      CLOCKS_CLK_RTC_CTRL  := Enable;
    end Start_Peripheral_Clocks;
 
 end System.RP2_Chip;

@@ -7,6 +7,8 @@
  *   __chip_early_init   assembler, may use no RAM and no stack
  *   __gnat_clock_init   Ada, after .data and .bss are ready
  */
+#include "cortex_m.h"
+
 	.syntax unified
 	.thumb
 
@@ -49,18 +51,18 @@ _start_rom:
 	 * frame. Bus faults stay with HardFault. The one of a write comes late,
 	 * and as an exception of its own it would wait until an interrupt handler
 	 * has returned: it would blame the code after that. */
-	ldr	r0, =0xE000ED24		/* SHCSR */
+	ldr	r0, =SCB_SHCSR
 	ldr	r1, [r0]
-	orr	r1, r1, #(5 << 16)
+	orr	r1, r1, #(SCB_SHCSR_MEMFAULTENA | SCB_SHCSR_USGFAULTENA)
 	str	r1, [r0]
 #endif
 	ldr	r0, =__vectors
-	ldr	r1, =0xE000ED08		/* VTOR; reads as zero where missing */
+	ldr	r1, =SCB_VTOR		/* reads as zero where missing */
 	str	r0, [r1]
 #if defined(__ARM_FP)
-	ldr	r0, =0xE000ED88		/* CPACR: coprocessors 10 and 11 */
+	ldr	r0, =SCB_CPACR
 	ldr	r1, [r0]
-	orr	r1, r1, #(0xF << 20)
+	orr	r1, r1, #(SCB_CPACR_CP10 | SCB_CPACR_CP11)
 	str	r1, [r0]
 	dsb
 	isb

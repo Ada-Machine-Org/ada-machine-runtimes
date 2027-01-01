@@ -30,20 +30,14 @@ package AVR_Device is
    package Vectors is
       INT0         : constant String := "__vector_1";
       PCINT0       : constant String := "__vector_2";
-      TIM1_COMPA   : constant String := "__vector_3";
       TIMER1_COMPA : constant String := "__vector_3";
-      TIM1_OVF     : constant String := "__vector_4";
       TIMER1_OVF   : constant String := "__vector_4";
-      TIM0_OVF     : constant String := "__vector_5";
       TIMER0_OVF   : constant String := "__vector_5";
       EE_RDY       : constant String := "__vector_6";
       ANA_COMP     : constant String := "__vector_7";
       ADC          : constant String := "__vector_8";
-      TIM1_COMPB   : constant String := "__vector_9";
       TIMER1_COMPB : constant String := "__vector_9";
-      TIM0_COMPA   : constant String := "__vector_10";
       TIMER0_COMPA : constant String := "__vector_10";
-      TIM0_COMPB   : constant String := "__vector_11";
       TIMER0_COMPB : constant String := "__vector_11";
       WDT          : constant String := "__vector_12";
       USI_START    : constant String := "__vector_13";

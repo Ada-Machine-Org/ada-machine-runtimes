@@ -6,6 +6,9 @@
  * Values of the blocks: PaulStoffregen/cores, teensy4/bootdata.c (facts only);
  * their layout: NXP's fsl_flexspi_nor_config.h and fsl_flexspi_nor_boot.h.
  */
+#include "chip_registers.h"
+#include "cortex_m7.h"
+
 	.syntax unified
 	.thumb
 
@@ -76,77 +79,83 @@ __boot_fault:
 __boot:	/* No stack here: the memory it is in is being divided anew */
 	cpsid	i
 	movs	r4, #0
-	ldr	r0, =0xE000E010		/* SysTick: the ROM may have left it on */
+	ldr	r0, =SysTick_CSR		/* the ROM may have left it on */
 	str	r4, [r0]
 
 	/* FlexRAM: how many banks are ITCM and DTCM */
-	ldr	r0, =0x400AC000		/* IOMUXC_GPR */
+	ldr	r0, =IOMUXC_GPR_GPR0
 	ldr	r1, =__itcm_size	/* GPR17: two bits for each bank of 32 KB, */
 	lsr	r1, r1, #14
 	mov	r2, #1
 	lsl	r2, r2, r1
 	sub	r2, r2, #1		/* 3 = ITCM */
 	orr	r2, r2, #0xAAAAAAAA	/* 2 = DTCM */
-	str	r2, [r0, #0x44]
-	ldr	r1, [r0, #0x40]		/* GPR16 */
-	orr	r1, r1, #7		/* both on, divided as GPR17 says */
-	str	r1, [r0, #0x40]
-	ldr	r1, [r0, #0x38]		/* GPR14 */
-	bic	r1, r1, #0x00FF0000
-	orr	r1, r1, #0x00AA0000	/* the processor decodes 512 KB for each */
-	str	r1, [r0, #0x38]
+	str	r2, [r0, #(IOMUXC_GPR_GPR17 - IOMUXC_GPR_GPR0)]
+	ldr	r1, [r0, #(IOMUXC_GPR_GPR16 - IOMUXC_GPR_GPR0)]
+	/* Both on, divided as GPR17 says */
+	orr	r1, r1, #(IOMUXC_GPR_GPR16_INIT_ITCM_EN \
+			| IOMUXC_GPR_GPR16_INIT_DTCM_EN \
+			| IOMUXC_GPR_GPR16_FLEXRAM_BANK_CFG_SEL)
+	str	r1, [r0, #(IOMUXC_GPR_GPR16 - IOMUXC_GPR_GPR0)]
+	ldr	r1, [r0, #(IOMUXC_GPR_GPR14 - IOMUXC_GPR_GPR0)]
+	bic	r1, r1, #(IOMUXC_GPR_GPR14_CM7_CFGITCMSZ \
+			| IOMUXC_GPR_GPR14_CM7_CFGDTCMSZ)
+	/* The processor decodes 512 KB for each */
+	orr	r1, r1, #(IOMUXC_GPR_GPR14_CM7_CFGITCMSZ_512_KB \
+			| IOMUXC_GPR_GPR14_CM7_CFGDTCMSZ_512_KB)
+	str	r1, [r0, #(IOMUXC_GPR_GPR14 - IOMUXC_GPR_GPR0)]
 	dsb
 	isb
 
 	/* WDOG1 and WDOG2 have 16-bit registers. PDE is a counter that raises
 	 * the output of the watchdog 16 s after a reset, unless it is stopped. */
-	ldr	r0, =0x400B8000
-	ldrh	r1, [r0]		/* WCR */
-	bic	r1, r1, #4		/* WDE */
-	strh	r1, [r0]
-	strh	r4, [r0, #8]		/* WMCR.PDE */
-	ldr	r0, =0x400D0000
+	ldr	r0, =WDOG1_WCR
 	ldrh	r1, [r0]
-	bic	r1, r1, #4
+	bic	r1, r1, #WDOG1_WCR_WDE
 	strh	r1, [r0]
-	strh	r4, [r0, #8]
+	strh	r4, [r0, #(WDOG1_WMCR - WDOG1_WCR)]
+	ldr	r0, =WDOG2_WCR
+	ldrh	r1, [r0]
+	bic	r1, r1, #WDOG2_WCR_WDE
+	strh	r1, [r0]
+	strh	r4, [r0, #(WDOG2_WMCR - WDOG2_WCR)]
 
 	/* RTWDOG: unlock, then stop it; it can be set up again later */
-	ldr	r0, =0x400BC000
-	ldr	r1, [r0]		/* CS */
-	tst	r1, #(1 << 13)		/* CMD32EN */
+	ldr	r0, =RTWDOG_CS
+	ldr	r1, [r0]
+	tst	r1, #RTWDOG_CS_CMD32EN
 	beq	1f
-	ldr	r2, =0xD928C520
-	str	r2, [r0, #4]		/* CNT */
+	ldr	r2, =0xD928C520		/* both keys at once */
+	str	r2, [r0, #(RTWDOG_CNT - RTWDOG_CS)]
 	b	2f
 1:	movw	r2, #0xC520
-	str	r2, [r0, #4]
+	str	r2, [r0, #(RTWDOG_CNT - RTWDOG_CS)]
 	movw	r2, #0xD928
-	str	r2, [r0, #4]
-2:	movw	r2, #0xFFFF
-	str	r2, [r0, #8]		/* TOVAL */
-	bic	r1, r1, #(1 << 7)	/* EN */
-	orr	r1, r1, #(1 << 5)	/* UPDATE */
+	str	r2, [r0, #(RTWDOG_CNT - RTWDOG_CS)]
+2:	movw	r2, #RTWDOG_TOVAL_All
+	str	r2, [r0, #(RTWDOG_TOVAL - RTWDOG_CS)]
+	bic	r1, r1, #RTWDOG_CS_EN
+	orr	r1, r1, #RTWDOG_CS_UPDATE
 	str	r1, [r0]
 
 	/* WFI must only stop the processor, not its clocks and timers */
-	ldr	r0, =0x400FC000		/* CCM */
-	ldr	r1, [r0, #0x54]		/* CLPCR */
-	bic	r1, r1, #3		/* LPM */
-	str	r1, [r0, #0x54]
+	ldr	r0, =CCM_CCR
+	ldr	r1, [r0, #(CCM_CLPCR - CCM_CCR)]
+	bic	r1, r1, #CCM_CLPCR_LPM
+	str	r1, [r0, #(CCM_CLPCR - CCM_CCR)]
 
 	/* The ROM uses the PIT and leaves it running */
-	ldr	r1, [r0, #0x6C]		/* CCGR1 */
-	orr	r1, r1, #(3 << 12)
-	str	r1, [r0, #0x6C]
+	ldr	r1, [r0, #(CCM_CCGR1 - CCM_CCR)]
+	orr	r1, r1, #CCM_CCGR1_CG6	/* its clock */
+	str	r1, [r0, #(CCM_CCGR1 - CCM_CCR)]
 	dsb
-	ldr	r0, =0x40084000		/* PIT */
-	str	r4, [r0]		/* MCR */
-	add	r0, r0, #0x100
-	str	r4, [r0, #0x08]		/* TCTRL 0 .. 3 */
-	str	r4, [r0, #0x18]
-	str	r4, [r0, #0x28]
-	str	r4, [r0, #0x38]
+	ldr	r0, =PIT_MCR
+	str	r4, [r0]
+	add	r0, r0, #(PIT_TIMER0_LDVAL - PIT_MCR)
+	str	r4, [r0, #(PIT_TIMER0_TCTRL - PIT_TIMER0_LDVAL)]
+	str	r4, [r0, #(PIT_TIMER1_TCTRL - PIT_TIMER0_LDVAL)]
+	str	r4, [r0, #(PIT_TIMER2_TCTRL - PIT_TIMER0_LDVAL)]
+	str	r4, [r0, #(PIT_TIMER3_TCTRL - PIT_TIMER0_LDVAL)]
 
 	/* Code that does not run where it is stored */
 	ldr	r0, =__itcm_start
@@ -168,7 +177,7 @@ __boot:	/* No stack here: the memory it is in is being divided anew */
 2:	cmp	r0, r1
 	blo	1b
 3:	dsb
-	ldr	r0, =0xE000EF50		/* ICIALLU: forget what was read before */
+	ldr	r0, =SCB_ICIALLU		/* forget what was read before */
 	str	r4, [r0]
 	dsb
 	isb

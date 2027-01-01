@@ -40,6 +40,19 @@ SETS = load('rts_builtins/sets.toml')
 UNWIND = load('rts_unwind/sets.toml') if os.path.isdir(f'{ROOT}/rts_unwind') else {}
 
 
+def licences(crates, more):
+    """Of everything in a leaf. The register files say theirs in their first lines."""
+    found = more.split(' AND ')[1:]
+    for c in crates:
+        path = f'{ROOT}/{c}/registers.toml'
+        for e in sum(load(path).values(), []) if os.path.exists(path) else []:
+            for name in e['file'] if isinstance(e['file'], dict) else [e['file']]:
+                with open(f'{ROOT}/{c}/{name}') as f:
+                    for tag in re.findall(r'SPDX-License-Identifier: ([^*\n]+)', f.read(2000)):
+                        found += tag.strip().split(' AND ')
+    return ' AND '.join([SPDX, 'Apache-2.0 WITH LLVM-exception', *sorted(set(found))])
+
+
 def ada_name(name):
     return '_'.join(p[:1].upper() + p[1:].lower() for p in name.split('_'))
 
@@ -267,7 +280,7 @@ For GNAT-LLVM. README.md and docs/chips of the repository say how to use it,
 docs/STATUS.md what has been tested on a board.
 """
 version = "{COMPILER['runtime_version']}"
-licenses = "GPL-3.0-or-later WITH GCC-exception-3.1 AND Apache-2.0 WITH LLVM-exception{f.get("licenses", "")}"
+licenses = "{licences(dict.fromkeys(f['crates'].values()), f.get('licenses', ''))}"
 authors = ["AdaCore", "Free Software Foundation", "Ada-Machine contributors"]
 maintainers-logins = ["thymythos"]
 website = "https://github.com/Ada-Machine-Org/ada-machine-runtimes"

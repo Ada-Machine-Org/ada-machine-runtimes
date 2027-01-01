@@ -1,13 +1,12 @@
 --  SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
 with Interfaces;                 use Interfaces;
 with System.BB.Board_Parameters; use System.BB.Board_Parameters;
-with System.Storage_Elements;    use System.Storage_Elements;
+with System.Chip_Start.Registers;
 
 package body System.Chip_Start
-  with SPARK_Mode, Refined_State => (Hardware => NVIC_ISER2)
+  with SPARK_Mode, Refined_State => (Hardware => Registers.NVIC_ISER2)
 is
-   NVIC_ISER2 : Unsigned_32 with Volatile_Full_Access, Import,
-     Address => To_Address (16#E000_E108#);
+   use Registers;
 
    ----------------
    -- Initialize --

@@ -52,6 +52,7 @@ project Runtime_Build is
 
    Includes :=
      ("-I" & Rts_Builtins.Dir & "compiler-rt",
+      "-I" & Rts_Support_Esp32.Dir & "src",
       "-I" & Rts_Core_Xtensa.Dir & "windowed");
 
    package Compiler extends Target_Options.Compiler is

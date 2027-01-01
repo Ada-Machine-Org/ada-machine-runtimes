@@ -27,6 +27,7 @@ g-semaph.adb
 g-semaph.ads
 s-bbalar.adb
 s-bbalar.ads
+s-bbalre.ads
 s-bbbosu.adb
 s-bbbosu.ads
 s-bbcppr.adb
@@ -40,6 +41,7 @@ s-bbpara.ads
 s-bbprot.adb
 s-bbprot.ads
 s-bbsumu.adb
+s-bbsure.ads
 s-bbthqu.adb
 s-bbthqu.ads
 s-bbthre.adb

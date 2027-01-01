@@ -3,7 +3,7 @@
 name = "rts_support_esp32c3"
 description = "Start, clocks, interrupts and timer for ESP32-C3 runtimes"
 version = "16.1.0-dev"
-licenses = "GPL-3.0-or-later WITH GCC-exception-3.1"
+licenses = "GPL-3.0-or-later WITH GCC-exception-3.1 AND Apache-2.0"
 authors = ["AdaCore", "Ada-Machine contributors"]
 maintainers-logins = ["thymythos"]
 tags = ["embedded", "runtime"]

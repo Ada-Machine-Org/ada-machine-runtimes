@@ -5,22 +5,18 @@
 --  here. USB, DMA and the other core would go on. The watchdog resets the chip,
 --  as watchdog_reboot of the pico-sdk does.
 
-with Interfaces;               use Interfaces;
+with Interfaces;          use Interfaces;
 with Rts_Config;
-with System.BB.MCU_Parameters; use System.BB.MCU_Parameters;
-with System.Machine_Code;      use System.Machine_Code;
-with System.Storage_Elements;  use System.Storage_Elements;
+with System.Machine_Code; use System.Machine_Code;
+with System.Machine_Reset.Registers;
 
 package body System.Machine_Reset is
 
-   Watchdog_Ctrl : Unsigned_32
-     with Volatile, Import, Address => To_Address (Watchdog_Base);
-   Scratch_4     : Unsigned_32
-     with Volatile, Import, Address => To_Address (Watchdog_Base + 16#1C#);
-   PSM_WDSEL     : Unsigned_32
-     with Volatile, Import, Address => To_Address (PSM_Base + 16#08#);
+   use Registers;
 
-   Trigger : constant := 2 ** 31;
+   Watchdog_Resets : constant Unsigned_32 :=
+     PSM_WDSEL_All and not (PSM_WDSEL_ROSC or PSM_WDSEL_XOSC);
+   --  All but the two oscillators
 
    ----------
    -- Stop --
@@ -31,11 +27,11 @@ package body System.Machine_Reset is
       Asm ("cpsid i", Volatile => True);
 
       if Rts_Config.Restart_On_Fault then
-         Watchdog_Ctrl := 0;
-         Scratch_4     := 0;               --  the boot ROM starts the flash
-         PSM_WDSEL     := Watchdog_Resets;
+         WATCHDOG_CTRL     := 0;
+         WATCHDOG_SCRATCH4 := 0;               --  the boot ROM starts the flash
+         PSM_WDSEL         := Watchdog_Resets;
          Asm ("dsb", Volatile => True);
-         Watchdog_Ctrl := Trigger;
+         WATCHDOG_CTRL := WATCHDOG_CTRL_TRIGGER;
       end if;
 
       --  A debug probe can still read the console

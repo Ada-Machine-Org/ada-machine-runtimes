@@ -7,93 +7,60 @@
 with Interfaces;                 use Interfaces;
 with System.BB.Board_Parameters; use System.BB.Board_Parameters;
 with System.BB.MCU_Parameters;   use System.BB.MCU_Parameters;
-with System.Storage_Elements;    use System.Storage_Elements;
+with System.RP2_Clocks.Core_Registers;
+with System.RP2_Clocks.Registers;
 
 package body System.RP2_Clocks
   with SPARK_Mode,
-       Refined_State => (Hardware => (RESET_Set, RESET_Clear, RESET_Done,
-                           CLK_Ref_Ctrl, CLK_Ref_Div, CLK_Ref_Selected,
-                           CLK_Sys_Ctrl, CLK_Sys_Div, CLK_Sys_Selected,
-                           CLK_Resus,
-                           XOSC_Ctrl, XOSC_Status, XOSC_Startup_Reg,
-                           Sys_CS, Sys_PWR, Sys_FBDIV, Sys_PRIM,
-                           USB_CS, USB_PWR, USB_FBDIV, USB_PRIM,
-                           Timer_Debug_Pause,
-                           SYST_CSR, SYST_RVR, SYST_CVR))
+       Refined_State =>
+         (Hardware =>
+           (Registers.RESET_Set, Registers.RESET_Clear,
+            Registers.RESETS_RESET_DONE, Registers.CLOCKS_CLK_REF_CTRL,
+            Registers.CLOCKS_CLK_REF_DIV, Registers.CLOCKS_CLK_REF_SELECTED,
+            Registers.CLOCKS_CLK_SYS_CTRL, Registers.CLOCKS_CLK_SYS_DIV,
+            Registers.CLOCKS_CLK_SYS_SELECTED,
+            Registers.CLOCKS_CLK_SYS_RESUS_CTRL, Registers.XOSC_CTRL,
+            Registers.XOSC_STATUS, Registers.XOSC_STARTUP,
+            Registers.PLL_SYS_CS, Registers.PLL_SYS_PWR,
+            Registers.PLL_SYS_FBDIV_INT, Registers.PLL_SYS_PRIM,
+            Registers.PLL_USB_CS, Registers.PLL_USB_PWR,
+            Registers.PLL_USB_FBDIV_INT, Registers.PLL_USB_PRIM,
+            Registers.TIMER_DBGPAUSE, Core_Registers.SysTick_CSR,
+            Core_Registers.SysTick_RVR, Core_Registers.SysTick_CVR))
 is
+   use Core_Registers;
+   use Registers;
    use System.Clock_Status;
 
    subtype Reg is Unsigned_32;
 
-   Set_Alias   : constant := 16#2000#;
-   Clear_Alias : constant := 16#3000#;
-   --  Writing there sets or clears single bits of a register
-
-   RESET_Set        : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (Resets_Base + Set_Alias);
-   RESET_Clear      : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (Resets_Base + Clear_Alias);
-   RESET_Done       : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (Resets_Base + 16#08#);
-   CLK_Ref_Ctrl     : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#30#);
-   CLK_Ref_Div      : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#34#);
-   CLK_Ref_Selected : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#38#);
-   CLK_Sys_Ctrl     : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#3C#);
-   CLK_Sys_Div      : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#40#);
-   CLK_Sys_Selected : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + 16#44#);
-   CLK_Resus        : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (Clocks_Base + Resus_Ctrl);
-   XOSC_Ctrl        : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (XOSC_Base);
-   XOSC_Status      : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (XOSC_Base + 16#04#);
-   XOSC_Startup_Reg : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (XOSC_Base + 16#0C#);
-   Sys_CS           : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (PLL_Sys_Base);
-   Sys_PWR          : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (PLL_Sys_Base + 16#04#);
-   Sys_FBDIV        : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (PLL_Sys_Base + 16#08#);
-   Sys_PRIM         : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (PLL_Sys_Base + 16#0C#);
-   USB_CS           : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (PLL_USB_Base);
-   USB_PWR          : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (PLL_USB_Base + 16#04#);
-   USB_FBDIV        : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (PLL_USB_Base + 16#08#);
-   USB_PRIM         : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (PLL_USB_Base + 16#0C#);
-   Timer_Debug_Pause : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (Timer_Base + 16#2C#);
-   SYST_CSR         : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (16#E000_E010#);
-   SYST_RVR         : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (16#E000_E014#);
-   SYST_CVR         : Reg with Volatile_Full_Access, Import,
-       Address => To_Address (16#E000_E018#);
-
-   Keep : constant := Reset_IO_QSPI + Reset_Pads_QSPI + Reset_PLL_Sys
-                      + Reset_PLL_USB + Reset_Syscfg + Reset_USB;
+   Keep : constant Reg :=
+     RESET_Set_IO_QSPI or RESET_Set_PADS_QSPI or RESET_Set_PLL_SYS
+     or RESET_Set_PLL_USB or RESET_Set_SYSCFG or RESET_Set_USBCTRL;
    --  The flash, from which this code runs, and what may still be in use
 
-   Source_Ref_XOSC : constant := 2;
-   Source_Sys_Aux  : constant := 1;    --  with AUXSRC = 0, that is PLL_SYS
+   Undivided : constant Reg := 2 ** CLOCKS_CLK_SYS_DIV_INT_Shift;
+   --  A clock divider of one, also for the other clocks
 
-   XOSC_Range  : constant := 16#AA0#;  --  1 .. 15 MHz
-   XOSC_Enable : constant := 16#FAB# * 2 ** 12;
+   PLLs        : constant Reg := RESET_Set_PLL_SYS or RESET_Set_PLL_USB;
+   PLL_Lock    : constant Reg := PLL_SYS_CS_LOCK;
+   PLL_All_Off : constant Reg :=
+     PLL_SYS_PWR_PD or PLL_SYS_PWR_DSMPD or PLL_SYS_PWR_POSTDIVPD
+     or PLL_SYS_PWR_VCOPD;
+   PLL_VCO_On  : constant Reg := PLL_SYS_PWR_DSMPD or PLL_SYS_PWR_POSTDIVPD;
+   PLL_On      : constant Reg := PLL_SYS_PWR_DSMPD;  --  there is no fraction
 
-   PLL_Lock    : constant := 2 ** 31;
-   PLL_All_Off : constant := 16#2D#;   --  PD, DSMPD, POSTDIVPD, VCOPD
-   PLL_VCO_On  : constant := 16#0C#;   --  DSMPD, POSTDIVPD
-   PLL_On      : constant := 16#04#;   --  DSMPD: there is no fraction
+   Ref_From_XOSC : constant Reg :=
+     2 ** Natural (CLOCKS_CLK_REF_CTRL_SRC_xosc_clksrc);
+   Sys_From_PLL  : constant Reg :=
+     2 ** Natural (CLOCKS_CLK_SYS_CTRL_SRC_clksrc_clk_sys_aux);
+   --  SELECTED has one bit for each source of a multiplexer. The auxiliary
+   --  one of clk_sys is PLL_SYS, with AUXSRC = 0.
+
+   function PLL_Dividers (First, Second : Positive) return Reg is
+     (Reg (First) * 2 ** PLL_SYS_PRIM_POSTDIV1_Shift
+      + Reg (Second) * 2 ** PLL_SYS_PRIM_POSTDIV2_Shift)
+     with Pre => First in 1 .. 7 and then Second in 1 .. 7;
 
    Long  : constant := 2 ** 23;
    --  Clocks of the ring oscillator: 0.36 s at 23 MHz. The boot ROM of the
@@ -106,17 +73,17 @@ is
 
    procedure Read (P : Polled; V : out Reg)
      with Always_Terminates,
-          Global => (Input => (RESET_Done, CLK_Ref_Selected,
-                               CLK_Sys_Selected, XOSC_Status,
-                               Sys_CS, USB_CS));
+          Global => (Input => (RESETS_RESET_DONE, CLOCKS_CLK_REF_SELECTED,
+                               CLOCKS_CLK_SYS_SELECTED, XOSC_STATUS,
+                               PLL_SYS_CS, PLL_USB_CS));
 
    procedure Await (P : Polled; Mask, Value, Limit : Reg; OK : out Boolean)
      with Always_Terminates,
-          Global => (Input  => (RESET_Done, CLK_Ref_Selected,
-                                CLK_Sys_Selected, XOSC_Status,
-                                Sys_CS, USB_CS),
-                     In_Out => SYST_CSR,
-                     Output => (SYST_RVR, SYST_CVR)),
+          Global => (Input  => (RESETS_RESET_DONE, CLOCKS_CLK_REF_SELECTED,
+                                CLOCKS_CLK_SYS_SELECTED, XOSC_STATUS,
+                                PLL_SYS_CS, PLL_USB_CS),
+                     In_Out => SysTick_CSR,
+                     Output => (SysTick_RVR, SysTick_CVR)),
           Pre => Limit in 1 .. 2 ** 23;
    --  Waits until P and Mask = Value, at most Limit clocks of the processor
 
@@ -127,12 +94,12 @@ is
    procedure Read (P : Polled; V : out Reg) is
    begin
       case P is
-         when Resets  => V := RESET_Done;
-         when Ref_Mux => V := CLK_Ref_Selected;
-         when Sys_Mux => V := CLK_Sys_Selected;
-         when Crystal => V := XOSC_Status;
-         when Sys_PLL => V := Sys_CS;
-         when USB_PLL => V := USB_CS;
+         when Resets  => V := RESETS_RESET_DONE;
+         when Ref_Mux => V := CLOCKS_CLK_REF_SELECTED;
+         when Sys_Mux => V := CLOCKS_CLK_SYS_SELECTED;
+         when Crystal => V := XOSC_STATUS;
+         when Sys_PLL => V := PLL_SYS_CS;
+         when USB_PLL => V := PLL_USB_CS;
          when Nothing => V := 0;
       end case;
    end Read;
@@ -144,10 +111,11 @@ is
    procedure Await (P : Polled; Mask, Value, Limit : Reg; OK : out Boolean) is
       Now, Control : Reg;
    begin
-      SYST_CSR := 0;
-      SYST_RVR := Limit;
-      SYST_CVR := 0;             --  also clears COUNTFLAG
-      SYST_CSR := 5;             --  clock of the processor, no interrupt
+      SysTick_CSR := 0;
+      SysTick_RVR := Limit;
+      SysTick_CVR := 0;             --  also clears COUNTFLAG
+      SysTick_CSR := SysTick_CSR_ENABLE or SysTick_CSR_CLKSOURCE;
+      --  The clock of the processor, no interrupt
       OK := False;
 
       --  COUNTFLAG gives the limit; the bound of the loop is for a SysTick
@@ -159,11 +127,11 @@ is
             OK := True;
             exit;
          end if;
-         Control := SYST_CSR;
-         exit when (Control and 2 ** 16) /= 0;
+         Control := SysTick_CSR;
+         exit when (Control and SysTick_CSR_COUNTFLAG) /= 0;
       end loop;
 
-      SYST_CSR := 0;
+      SysTick_CSR := 0;
    end Await;
 
    ----------------
@@ -188,41 +156,42 @@ is
       --  1. Peripherals to their reset state. They stay there, except the
       --  timer: a driver releases what it uses.
 
-      RESET_Set := All_Resets - Keep;
+      RESET_Set := RESET_Set_All and not Keep;
 
       --  2. Start the crystal while the processor still runs from anything.
-      --  XOSC_Startup_Reg may only change before the oscillator is on.
+      --  XOSC_STARTUP may only change before the oscillator is on.
 
-      CLK_Resus        := 0;
-      XOSC_Startup_Reg := XOSC_Startup;
-      XOSC_Ctrl        := XOSC_Range + XOSC_Enable;
+      CLOCKS_CLK_SYS_RESUS_CTRL := 0;
+      Registers.XOSC_STARTUP := System.BB.Board_Parameters.XOSC_Startup;
+      XOSC_CTRL :=
+        XOSC_CTRL_FREQ_RANGE_V1_15MHZ or XOSC_CTRL_ENABLE_ENABLE;
 
       --  3. Away from the PLLs: clk_sys from clk_ref, that from the ring
       --  oscillator. These multiplexers switch without a glitch; the one of
       --  the auxiliary sources does not, so it stays until it is not in use.
 
-      Control      := CLK_Sys_Ctrl;
-      CLK_Sys_Ctrl := Control and not 1;
+      Control             := CLOCKS_CLK_SYS_CTRL;
+      CLOCKS_CLK_SYS_CTRL := Control and not CLOCKS_CLK_SYS_CTRL_SRC;
       Await (Sys_Mux, 1, 1, Long, OK);
-      Control      := CLK_Ref_Ctrl;
-      CLK_Ref_Ctrl := Control and not 3;
+      Control             := CLOCKS_CLK_REF_CTRL;
+      CLOCKS_CLK_REF_CTRL := Control and not CLOCKS_CLK_REF_CTRL_SRC;
       Await (Ref_Mux, 1, 1, Long, OK_USB);
-      CLK_Sys_Div  := Undivided;
+      CLOCKS_CLK_SYS_DIV := Undivided;
 
       if OK and then OK_USB then
-         Await (Crystal, 2 ** 31, 2 ** 31, Long, OK);
+         Await (Crystal, XOSC_STATUS_STABLE, XOSC_STATUS_STABLE, Long, OK);
       else
          OK := False;
       end if;
 
       if OK then
-         CLK_Ref_Ctrl := Source_Ref_XOSC;
-         Await (Ref_Mux, 2 ** Source_Ref_XOSC, 2 ** Source_Ref_XOSC, Long, OK);
+         CLOCKS_CLK_REF_CTRL := CLOCKS_CLK_REF_CTRL_SRC_xosc_clksrc;
+         Await (Ref_Mux, Ref_From_XOSC, Ref_From_XOSC, Long, OK);
 
          --  The ring oscillator may need its divider, the crystal needs none
 
          if OK then
-            CLK_Ref_Div := Undivided;
+            CLOCKS_CLK_REF_DIV := Undivided;
          end if;
       end if;
 
@@ -231,29 +200,28 @@ is
       else
          --  4. Both PLLs, with the VCO first and the dividers after the lock
 
-         RESET_Set   := Reset_PLL_Sys + Reset_PLL_USB;
-         RESET_Clear := Reset_PLL_Sys + Reset_PLL_USB;
-         Await (Resets, Reset_PLL_Sys + Reset_PLL_USB,
-                Reset_PLL_Sys + Reset_PLL_USB, Short, OK);
+         RESET_Set   := PLLs;
+         RESET_Clear := PLLs;
+         Await (Resets, PLLs, PLLs, Short, OK);
 
-         Sys_PWR   := PLL_All_Off;
-         Sys_CS    := 1;                     --  the crystal is not divided
-         Sys_FBDIV := Reg (Sys_Feedback);
-         Sys_PWR   := PLL_VCO_On;
-         USB_PWR   := PLL_All_Off;
-         USB_CS    := 1;
-         USB_FBDIV := Reg (USB_Feedback);
-         USB_PWR   := PLL_VCO_On;
+         PLL_SYS_PWR       := PLL_All_Off;
+         PLL_SYS_CS        := 1;                     --  the crystal is not divided
+         PLL_SYS_FBDIV_INT := Reg (Sys_Feedback);
+         PLL_SYS_PWR       := PLL_VCO_On;
+         PLL_USB_PWR       := PLL_All_Off;
+         PLL_USB_CS        := 1;
+         PLL_USB_FBDIV_INT := Reg (USB_Feedback);
+         PLL_USB_PWR       := PLL_VCO_On;
 
          if OK then
             Await (Sys_PLL, PLL_Lock, PLL_Lock, Short, OK);
          end if;
          Await (USB_PLL, PLL_Lock, PLL_Lock, Short, OK_USB);
 
-         Sys_PRIM := Reg (Sys_Post_1 * 2 ** 16 + Sys_Post_2 * 2 ** 12);
-         Sys_PWR  := PLL_On;
-         USB_PRIM := Reg (USB_Post_1 * 2 ** 16 + USB_Post_2 * 2 ** 12);
-         USB_PWR  := PLL_On;
+         PLL_SYS_PRIM := PLL_Dividers (Sys_Post_1, Sys_Post_2);
+         PLL_SYS_PWR  := PLL_On;
+         PLL_USB_PRIM := PLL_Dividers (USB_Post_1, USB_Post_2);
+         PLL_USB_PWR  := PLL_On;
 
          --  5. A fast processor needs more voltage; it takes 1 ms to rise
 
@@ -266,10 +234,9 @@ is
          --  6. The processor from PLL_SYS
 
          if OK then
-            CLK_Sys_Ctrl := 0;
-            CLK_Sys_Ctrl := Source_Sys_Aux;
-            Await (Sys_Mux, 2 ** Source_Sys_Aux, 2 ** Source_Sys_Aux,
-                   Long, OK);
+            CLOCKS_CLK_SYS_CTRL := 0;
+            CLOCKS_CLK_SYS_CTRL := CLOCKS_CLK_SYS_CTRL_SRC_clksrc_clk_sys_aux;
+            Await (Sys_Mux, Sys_From_PLL, Sys_From_PLL, Long, OK);
          end if;
 
          if OK and then OK_USB then
@@ -285,10 +252,10 @@ is
       --  debugger holds core 0, but not for core 1, which is not in use.
 
       RP2_Chip.Start_Ticks;
-      RESET_Clear := Reset_Timer;
-      Await (Resets, Reset_Timer, Reset_Timer, Long, OK);
+      RESET_Clear := RESET_Set_TIMER;
+      Await (Resets, RESET_Set_TIMER, RESET_Set_TIMER, Long, OK);
       if OK then
-         Timer_Debug_Pause := 2;
+         TIMER_DBGPAUSE := TIMER_DBGPAUSE_DBG0;
       end if;
    end Setup;
 

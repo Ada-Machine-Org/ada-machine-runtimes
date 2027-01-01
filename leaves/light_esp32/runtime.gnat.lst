@@ -166,6 +166,7 @@ s-dourea.adb
 s-dourea.ads
 s-elaall.adb
 s-elaall.ads
+s-esclre.ads
 s-espclo.adb
 s-espclo.ads
 s-exnflt.ads
@@ -257,6 +258,7 @@ s-lisisq.ads
 s-maccod.ads
 s-macres.adb
 s-macres.ads
+s-marere.ads
 s-memcom.adb
 s-memcom.ads
 s-memcop.adb

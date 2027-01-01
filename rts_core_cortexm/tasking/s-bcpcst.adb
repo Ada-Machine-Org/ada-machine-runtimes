@@ -34,10 +34,15 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+with Interfaces;
+
+with System.BB.CPU_Primitives.Registers;
 with System.BB.Parameters;
 with System.Machine_Code; use System.Machine_Code;
 
 package body System.BB.CPU_Primitives.Context_Switch_Trigger is
+   use System.BB.CPU_Primitives.Registers;
+   use type Interfaces.Unsigned_32;
 
    NL : constant String := ASCII.LF & ASCII.HT;
    --  New line separator in Asm templates
@@ -47,10 +52,6 @@ package body System.BB.CPU_Primitives.Context_Switch_Trigger is
 
    Is_ARMv6m : constant Boolean := System.BB.Parameters.Is_ARMv6m;
    --  Set True iff the core implements the armv6-m architecture
-
-   ICSR : Word with Volatile, Address => 16#E000_ED04#; -- Int. Control/State
-
-   ICSR_Pend_SV_Set : constant Word := 2**28;
 
    procedure Pend_SV_Handler;
    pragma Machine_Attribute (Pend_SV_Handler, "naked");
@@ -75,13 +76,13 @@ package body System.BB.CPU_Primitives.Context_Switch_Trigger is
       --  interrupts are enabled. The call is followed by a data barrier to
       --  ensure the call is set before interrupts are re-enabled.
 
-      ICSR := ICSR_Pend_SV_Set;
+      SCB_ICSR := SCB_ICSR_PENDSVSET;
       Asm ("dsb", Volatile => True);
 
       --  The context switch better be pending, as otherwise it means
       --  interrupts were not disabled.
 
-      pragma Assert ((ICSR and ICSR_Pend_SV_Set) /= 0);
+      pragma Assert ((SCB_ICSR and SCB_ICSR_PENDSVSET) /= 0);
    end Trigger_Context_Switch;
 
    ---------------------

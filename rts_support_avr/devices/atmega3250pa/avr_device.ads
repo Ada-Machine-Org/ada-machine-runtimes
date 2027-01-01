@@ -49,7 +49,6 @@ package AVR_Device is
       ADC          : constant String := "__vector_19";
       EE_READY     : constant String := "__vector_20";
       SPM_READY    : constant String := "__vector_21";
-      NOT_USED     : constant String := "__vector_22";
       PCINT2       : constant String := "__vector_23";
       PCINT3       : constant String := "__vector_24";
    end Vectors;

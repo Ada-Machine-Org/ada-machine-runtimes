@@ -212,6 +212,7 @@ s-fauhan.adb
 s-fauhan.ads
 s-faults.adb
 s-faults.ads
+s-faureg.ads
 s-faurep.ads
 s-flocon.adb
 s-flocon.ads
@@ -271,6 +272,7 @@ s-lisisq.ads
 s-maccod.ads
 s-macres.adb
 s-macres.ads
+s-marere.ads
 s-memcom.adb
 s-memcom.ads
 s-memcop.adb

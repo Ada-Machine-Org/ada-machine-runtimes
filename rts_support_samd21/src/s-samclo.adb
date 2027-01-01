@@ -1,73 +1,46 @@
 --  SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
 
-with Interfaces;               use Interfaces;
+with Interfaces; use Interfaces;
 with Rts_Config;
 with System.BB.MCU_Parameters;
-with System.Storage_Elements;  use System.Storage_Elements;
+with System.SAMD21_Clocks.Core_Registers;
+with System.SAMD21_Clocks.Registers;
 
 package body System.SAMD21_Clocks
   with SPARK_Mode,
-       Refined_State => (Hardware => (GCLK_CTRL, GCLK_STATUS, GCLK_CLKCTRL,
-                           GCLK_GENCTRL, GCLK_GENDIV, PCLKSR, XOSC32K, OSC8M,
-                           DFLLCTRL, DFLLVAL, DFLLMUL, NVM_CTRLB, OTP4_1,
-                           SYST_CSR, SYST_RVR, SYST_CVR))
+       Refined_State =>
+         (Hardware =>
+           (Registers.GCLK_CTRL, Registers.GCLK_STATUS, Registers.GCLK_CLKCTRL,
+            Registers.GCLK_GENCTRL, Registers.GCLK_GENDIV,
+            Registers.SYSCTRL_PCLKSR, Registers.SYSCTRL_XOSC32K,
+            Registers.SYSCTRL_OSC8M, Registers.SYSCTRL_DFLLCTRL,
+            Registers.SYSCTRL_DFLLVAL, Registers.SYSCTRL_DFLLMUL,
+            Registers.NVMCTRL_CTRLB, Registers.OTP4_WORD_1,
+            Core_Registers.SysTick_CSR, Core_Registers.SysTick_RVR,
+            Core_Registers.SysTick_CVR))
 is
+   use Core_Registers;
+   use Registers;
    use System.Clock_Status;
 
    subtype Reg is Unsigned_32;
 
-   GCLK_CTRL    : Unsigned_8 with Volatile, Import,
-       Address => To_Address (16#4000_0C00#);
-   GCLK_STATUS  : Unsigned_8 with Volatile, Import,
-       Address => To_Address (16#4000_0C01#);
-   GCLK_CLKCTRL : Unsigned_16 with Volatile, Import,
-       Address => To_Address (16#4000_0C02#);
-   GCLK_GENCTRL : Reg with Volatile, Import,
-       Address => To_Address (16#4000_0C04#);
-   GCLK_GENDIV  : Reg with Volatile, Import,
-       Address => To_Address (16#4000_0C08#);
-   PCLKSR       : Reg with Volatile, Import,
-       Address => To_Address (16#4000_080C#);
-   XOSC32K      : Unsigned_16 with Volatile, Import,
-       Address => To_Address (16#4000_0814#);
-   OSC8M        : Reg with Volatile, Import,
-       Address => To_Address (16#4000_0820#);
-   DFLLCTRL     : Unsigned_16 with Volatile, Import,
-       Address => To_Address (16#4000_0824#);
-   DFLLVAL      : Reg with Volatile, Import,
-       Address => To_Address (16#4000_0828#);
-   DFLLMUL      : Reg with Volatile, Import,
-       Address => To_Address (16#4000_082C#);
-   NVM_CTRLB    : Reg with Volatile, Import,
-       Address => To_Address (16#4100_4004#);
-   OTP4_1       : Reg with Volatile, Import,
-       Address => To_Address (16#0080_6024#);
-   --  Values of the factory; bits 31 .. 26 are for the DFLL
+   XOSC32KRDY : Reg renames SYSCTRL_PCLKSR_XOSC32KRDY;
+   OSC8MRDY   : Reg renames SYSCTRL_PCLKSR_OSC8MRDY;
+   DFLLRDY    : Reg renames SYSCTRL_PCLKSR_DFLLRDY;
+   Locked     : constant Reg :=
+     SYSCTRL_PCLKSR_DFLLLCKC or SYSCTRL_PCLKSR_DFLLLCKF;
+   GCLK_Busy  : constant Reg := Reg (GCLK_STATUS_SYNCBUSY);
 
-   SYST_CSR     : Reg with Volatile, Import,
-       Address => To_Address (16#E000_E010#);
-   SYST_RVR     : Reg with Volatile, Import,
-       Address => To_Address (16#E000_E014#);
-   SYST_CVR     : Reg with Volatile, Import,
-       Address => To_Address (16#E000_E018#);
+   DFLL_Generator : constant Reg := 1;
 
-   --  PCLKSR
-   XOSC32KRDY : constant := 2 ** 1;
-   OSC8MRDY   : constant := 2 ** 3;
-   DFLLRDY    : constant := 2 ** 4;
-   DFLLLCKF   : constant := 2 ** 6;
-   DFLLLCKC   : constant := 2 ** 7;
+   Crystal_Settings : constant Unsigned_16 :=
+     SYSCTRL_XOSC32K_STARTUP_CYCLE65536 or SYSCTRL_XOSC32K_EN32K
+     or SYSCTRL_XOSC32K_XTALEN;
 
-   --  Sources of a generator, GENCTRL [12:8]
-   From_XOSC32K : constant := 5 * 2 ** 8;
-   From_DFLL    : constant := 7 * 2 ** 8;
-   GENEN        : constant := 2 ** 16;
-
-   --  DFLLCTRL
-   ENABLE   : constant := 2 ** 1;
-   MODE     : constant := 2 ** 2;     --  follow the reference
-   QLDIS    : constant := 2 ** 9;
-   WAITLOCK : constant := 2 ** 11;
+   Never_Calibrated : constant Reg :=
+     OTP4_WORD_1_DFLL48M_COARSE_CAL / 2**OTP4_WORD_1_DFLL48M_COARSE_CAL_Shift;
+   --  The coarse value of the DFLL, if the factory has not written one
 
    Ms : constant := 8_000;
    --  SysTick counts for a millisecond. Only the first two waits can happen at
@@ -77,12 +50,13 @@ is
 
    procedure Read (P : Polled; V : out Reg)
      with Inline_Always, Always_Terminates,
-          Global => (In_Out => (GCLK_STATUS, PCLKSR));
+          Global => (Input => (GCLK_STATUS, SYSCTRL_PCLKSR));
 
    procedure Await (P : Polled; Mask, Value, Limit : Reg; OK : in out Boolean)
      with Always_Terminates,
-          Global => (In_Out => (GCLK_STATUS, PCLKSR, SYST_CSR),
-                     Output => (SYST_RVR, SYST_CVR)),
+          Global => (Input  => (GCLK_STATUS, SYSCTRL_PCLKSR),
+                     In_Out => SysTick_CSR,
+                     Output => (SysTick_RVR, SysTick_CVR)),
           Pre => Limit in 1 .. 2**24 - 1;
    --  Waits until Read (P) and Mask = Value, at most Limit SysTick counts. OK
    --  gets False if that takes longer; if it is False already, nothing waits.
@@ -96,7 +70,7 @@ is
    begin
       case P is
          when GCLK_Sync       => Byte := GCLK_STATUS; V := Reg (Byte);
-         when Status_Register => V := PCLKSR;
+         when Status_Register => V := SYSCTRL_PCLKSR;
       end case;
    end Read;
 
@@ -108,10 +82,11 @@ is
    is
       Now, Control : Reg;
    begin
-      SYST_CSR := 0;
-      SYST_RVR := Limit;
-      SYST_CVR := 0;             --  also clears COUNTFLAG
-      SYST_CSR := 5;             --  processor clock, no interrupt
+      SysTick_CSR := 0;
+      SysTick_RVR := Limit;
+      SysTick_CVR := 0;          --  also clears COUNTFLAG
+      SysTick_CSR := SysTick_CSR_ENABLE or SysTick_CSR_CLKSOURCE;
+      --  The processor clock, no interrupt
 
       if OK then
          OK := False;
@@ -122,12 +97,12 @@ is
                OK := True;
                exit;
             end if;
-            Control := SYST_CSR;
-            exit when (Control and 2**16) /= 0;
+            Control := SysTick_CSR;
+            exit when (Control and SysTick_CSR_COUNTFLAG) /= 0;
          end loop;
       end if;
 
-      SYST_CSR := 0;
+      SysTick_CSR := 0;
    end Await;
 
    ----------------
@@ -152,7 +127,7 @@ is
    begin
       --  OSC8M has its calibration, which is never zero
 
-      T := OSC8M;
+      T := SYSCTRL_OSC8M;
       if T = 0 then
          Result := No_Clock_Unit;
          return;
@@ -161,23 +136,26 @@ is
       --  1. The flash: one wait state, which 48 MHz need; writes only by
       --  command (MANW), as the errata recommend
 
-      T := NVM_CTRLB;
-      NVM_CTRLB := (T and not 16#1E#) or 2**1 or 2**7;
+      T := NVMCTRL_CTRLB;
+      NVMCTRL_CTRLB := (T and not NVMCTRL_CTRLB_RWS)
+        or NVMCTRL_CTRLB_RWS_HALF or NVMCTRL_CTRLB_MANW;
 
       --  2. OSC8M at 8 MHz, always on. A reset of the clock controller puts
       --  the processor on it.
 
-      T := OSC8M;
-      OSC8M := (T and not (3 * 2**8 or 2**7)) or 2**1;
+      T := SYSCTRL_OSC8M;
+      SYSCTRL_OSC8M :=
+        (T and not (SYSCTRL_OSC8M_PRESC or SYSCTRL_OSC8M_ONDEMAND))
+        or SYSCTRL_OSC8M_ENABLE;
       Await (Status_Register, OSC8MRDY, OSC8MRDY, 10 * Ms, OK);
-      GCLK_CTRL := 1;
-      Await (GCLK_Sync, 2**7, 0, 10 * Ms, OK);
+      GCLK_CTRL := GCLK_CTRL_SWRST;
+      Await (GCLK_Sync, GCLK_Busy, 0, 10 * Ms, OK);
 
       --  3. The crystal
 
       if Crystal then
-         XOSC32K := 6 * 2**8 or 2**3 or 2**2;
-         XOSC32K := 6 * 2**8 or 2**3 or 2**2 or 2**1;
+         SYSCTRL_XOSC32K := Crystal_Settings;
+         SYSCTRL_XOSC32K := Crystal_Settings or SYSCTRL_XOSC32K_ENABLE;
          for Second in 1 .. 4 loop
             OK := True;
             Await (Status_Register, XOSC32KRDY, XOSC32KRDY, 1_000 * Ms, OK);
@@ -188,38 +166,42 @@ is
       end if;
 
       if Crystal then
-         GCLK_GENDIV := 1;                      --  generator 1, undivided
-         Await (GCLK_Sync, 2**7, 0, 10 * Ms, OK);
-         GCLK_GENCTRL := 1 or From_XOSC32K or GENEN;
-         Await (GCLK_Sync, 2**7, 0, 10 * Ms, OK);
-         GCLK_CLKCTRL := 2**14 or 1 * 2**8;     --  generator 1 to the DFLL
-         Await (GCLK_Sync, 2**7, 0, 10 * Ms, OK);
+         GCLK_GENDIV := DFLL_Generator;         --  undivided
+         Await (GCLK_Sync, GCLK_Busy, 0, 10 * Ms, OK);
+         GCLK_GENCTRL := DFLL_Generator
+           or GCLK_GENCTRL_SRC_XOSC32K or GCLK_GENCTRL_GENEN;
+         Await (GCLK_Sync, GCLK_Busy, 0, 10 * Ms, OK);
+         GCLK_CLKCTRL := GCLK_CLKCTRL_ID_DFLL48
+           or GCLK_CLKCTRL_GEN_GCLK1 or GCLK_CLKCTRL_CLKEN;
+         Await (GCLK_Sync, GCLK_Busy, 0, 10 * Ms, OK);
       end if;
 
       --  4. The DFLL. Before any other access, it must not be on demand
       --  (erratum 9905), and each write needs DFLLRDY.
 
-      DFLLCTRL := ENABLE;
+      SYSCTRL_DFLLCTRL := SYSCTRL_DFLLCTRL_ENABLE;
       Await (Status_Register, DFLLRDY, DFLLRDY, 10 * Ms, OK);
 
       if Crystal then
-         DFLLMUL := 31 * 2**26 or 511 * 2**16
+         SYSCTRL_DFLLMUL := 31 * 2**SYSCTRL_DFLLMUL_CSTEP_Shift
+           or 511 * 2**SYSCTRL_DFLLMUL_FSTEP_Shift
            or System.BB.MCU_Parameters.Multiplier;
          Await (Status_Register, DFLLRDY, DFLLRDY, 10 * Ms, OK);
       end if;
 
-      T := OTP4_1;
-      T := Shift_Right (T, 26);
-      if T = 16#3F# then
-         T := 16#1F#;                           --  never calibrated
+      T := OTP4_WORD_1;
+      T := Shift_Right (T, OTP4_WORD_1_DFLL48M_COARSE_CAL_Shift);
+      if T = Never_Calibrated then
+         T := Never_Calibrated / 2;
       end if;
-      DFLLVAL := T * 2**10 or 512;
+      SYSCTRL_DFLLVAL := T * 2**SYSCTRL_DFLLVAL_COARSE_Shift or 512;
       Await (Status_Register, DFLLRDY, DFLLRDY, 10 * Ms, OK);
 
       if Crystal then
-         DFLLCTRL := ENABLE or MODE or QLDIS or WAITLOCK;
-         Await (Status_Register, DFLLLCKC or DFLLLCKF, DFLLLCKC or DFLLLCKF,
-                500 * Ms, OK);
+         SYSCTRL_DFLLCTRL := SYSCTRL_DFLLCTRL_ENABLE
+           or SYSCTRL_DFLLCTRL_MODE          --  follow the reference
+           or SYSCTRL_DFLLCTRL_QLDIS or SYSCTRL_DFLLCTRL_WAITLOCK;
+         Await (Status_Register, Locked, Locked, 500 * Ms, OK);
          Await (Status_Register, DFLLRDY, DFLLRDY, 10 * Ms, OK);
       end if;
 
@@ -230,8 +212,8 @@ is
 
       --  5. The processor
 
-      GCLK_GENCTRL := 0 or From_DFLL or GENEN;
-      Await (GCLK_Sync, 2**7, 0, 10 * Ms, OK);
+      GCLK_GENCTRL := 0 or GCLK_GENCTRL_SRC_DFLL48M or GCLK_GENCTRL_GENEN;
+      Await (GCLK_Sync, GCLK_Busy, 0, 10 * Ms, OK);
       Result := (if not OK then Failed
                  elsif Rts_Config.Crystal_32K and then not Crystal
                  then No_Crystal

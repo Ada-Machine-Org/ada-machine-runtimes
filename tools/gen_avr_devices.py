@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """The table of the ATmega and ATtiny, and what is generated from it.
 
-    gen_avr_devices.py [--check]
-        writes rts_support_avr/devices/ from rts_support_avr/devices.json, and
-        the lists of devices in families/avr.toml. --check only compares.
+    gen_avr_devices.py [--check] [--svd DIR]
 
-    gen_avr_devices.py --read AVR_LIBC
-        writes devices.json from the headers of avr-libc: AVR_LIBC is a
-        checkout of github.com/avrdudes/avr-libc, tag avr-libc-2_3_2-release.
-        clang and llc of the compiler have to be on PATH; they name the devices
-        and preprocess the headers.
+reads the SVDs of the release that tools/svd.toml names, or those in DIR, and
+writes rts_support_avr/devices.json, rts_support_avr/devices/ and the lists of
+devices in families/avr.toml. --check only compares.
+
+An SVD does not say which instructions a chip has. So clang of the compiler has
+to be on PATH: it knows the architecture of every device.
 
 For each device there is one directory, and a runtime takes the one that its
 variable Device names:
@@ -25,18 +24,22 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
+from concurrent.futures import ThreadPoolExecutor
+
+import gen_registers
+import svd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CRATE = f'{ROOT}/rts_support_avr'
 TABLE = f'{CRATE}/devices.json'
 FAMILY = f'{ROOT}/families/avr.toml'
-COMMIT = '490384175ced9b387a1c76d86f6ee7f0cff70109'
 SPDX = 'SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1'
-#  Wrong in avr-libc; these are from avrdude and Microchip's device files
-SIGNATURES = {'attiny4': '1e8f0a', 'attiny5': '1e8f09'}
 LEAST_RAM_FOR_TASKS = 4096
+PRESCALERS = (8, 64, 256)
 NO_RAM = ('attiny11', 'attiny12', 'attiny15', 'attiny28')
+NOT_IN_THE_COMPILER = ('atmegas64m1', 'atmegas128')        #  Made for space
+#  Not all SVDs have a name for this value of CCP
+CCP_KEY = 0xD8
 
 ARCHES = {'2': 'avr2', '25': 'avr25', '31': 'avr31', '35': 'avr35', '4': 'avr4',
           '5': 'avr5', '51': 'avr51', '6': 'avr6', '100': 'avrtiny',
@@ -50,166 +53,130 @@ subtype synchronized tagged task terminate then type until use when while with
 xor'''.split())
 
 
-#  Reading the headers
+#  Reading the SVDs
 
-class Macros:
-    def __init__(self, mcu, libc, stubs):
-        text = '#include <avr/io.h>\n#include <avr/interrupt.h>\n'
-        out = subprocess.run(
-            ['clang', '--target=avr', f'-mmcu={mcu}', '-nostdlibinc',
-             '-Wno-#warnings', '-isystem', stubs, '-isystem', f'{libc}/include',
-             '-E', '-dM', '-x', 'c', '-'],
-            input=text, capture_output=True, text=True, check=True).stdout
-        self.d = {}
-        for m in re.finditer(r'^#define (\w+)(?:\([^)]*\))? ?(.*)$', out, re.M):
-            self.d[m[1]] = m[2].strip()
-
-    def __contains__(self, name):
-        return name in self.d
-
-    def number(self, *names):
-        """The value of the first macro that exists"""
-        for name in names:
-            if name in self.d:
-                s = self.d[name]
-                for _ in range(12):
-                    n = re.sub(r'\b([A-Za-z_]\w*)\b',
-                               lambda m: self.d.get(m[1], m[1]), s)
-                    n = re.sub(r'\b(0[xX][0-9A-Fa-f]+|\d+)[uUlL]+\b', r'\1', n)
-                    if n == s:
-                        break
-                    s = n
-                if not re.fullmatch(r'[0-9a-fA-FxX()+\-*/<>| ]+', s):
-                    raise ValueError(f'{name} = {s}')
-                return int(eval(s.replace('/', '//'), {'__builtins__': {}}))
-        return None
-
-    def address(self, *names):
-        """The address of a register in data space"""
-        for name in names:
-            s = self.d.get(name)
-            while s and re.fullmatch(r'\w+', s):
-                s = self.d.get(s)
-            if not s:
-                continue
-            m = re.search(r'_SFR_(MEM|IO)(?:8|16)\s*\(\s*(0[xX][0-9A-Fa-f]+)\s*\)', s)
-            if m:
-                low = m[1] == 'IO' and self.d['__AVR_ARCH__'] != '100'
-                return int(m[2], 16) + (0x20 if low else 0)
-        return None
+def architecture(mcu):
+    """What the compiler knows: the architecture, and whether it has jmp"""
+    out = subprocess.run(['clang', '--target=avr', f'-mmcu={mcu}', '-nostdlibinc', '-E', '-dM', '-x', 'c', '-'],
+                         input='', capture_output=True, text=True, check=True).stdout
+    return ARCHES[re.search(r'__AVR_ARCH__ (\d+)', out)[1]], '__AVR_HAVE_JMP_CALL__' in out
 
 
-def facts(mcu, m):
-    d = {'arch': ARCHES[m.d['__AVR_ARCH__']]}
-    for name in m.d:
-        g = re.fullmatch(r'__AVR_(AT(?:mega|tiny)\w+?)__', name)
-        if g and g[1].lower() == mcu:
-            d['name'] = g[1]
-    xmega, tiny = d['arch'] == 'avrxmega3', d['arch'] == 'avrtiny'
-    d['flash'] = m.number('PROGMEM_SIZE') or m.number('FLASHEND') + 1
-    d['ram_start'] = m.number('RAMSTART')
-    d['ram'] = m.number('RAMEND') + 1 - d['ram_start']
-    d['eeprom'] = m.number('EEPROM_SIZE') or (m.number('E2END') or -1) + 1
-    d['flash_window'] = m.number('MAPPED_PROGMEM_START') or (0x4000 if tiny else 0)
-    entry = 4 if '__AVR_HAVE_JMP_CALL__' in m and m.number('_VECTOR_SIZE') != 2 else 2
-    if xmega:       #  "jmp" exists always, but small ones have short entries
-        entry = m.number('_VECTOR_SIZE') or entry
-    d['vector_size'] = entry
-    d['vectors'] = m.number('_VECTORS_SIZE') // entry
-    d['sph'] = 'SPH' in m or xmega
-    d['signature'] = SIGNATURES.get(mcu) or \
-        '%02x%02x%02x' % tuple(m.number(f'SIGNATURE_{i}') for i in range(3))
+def facts(mcu, chip):
+    arch, has_jump = architecture(mcu)
+    xmega = arch == 'avrxmega3'
+    def memory(space, *names):
+        return next((m for m in chip.memories if m['space'] == space and m['name'] in names), None)
+    d = {'arch': arch, 'name': chip.name}
+    d['flash'] = memory('prog', 'FLASH', 'PROGMEM')['size']
+    ram, = (m for m in chip.memories if m['space'] == 'data' and m['type'] == 'ram' and 'external' not in m)
+    d['ram_start'], d['ram'] = ram['start'], ram['size']
+    d['eeprom'] = sum(m['size'] for m in chip.memories if m['type'] == 'eeprom')
+    window = memory('data', 'MAPPED_PROGMEM', 'MAPPED_FLASH')
+    d['flash_window'] = window['start'] if window else 0
+    #  A chip with jmp can still have vectors of 2 bytes: the small ones with
+    #  the processor of the xmega do
+    long = d['flash'] > 8192 or mcu.startswith('atmega') if xmega else has_jump
+    d['vector_size'] = 4 if long else 2
+    d['interrupts'] = {n: v for v, n in sorted((v, n) for n, v in chip.interrupts.items())}
+    d['vectors'] = max(d['interrupts'].values()) + 1
+    d['signature'] = chip.signature
+
+    #  The registers of the processor. SP is one register in some SVDs and two
+    #  in the others
+    d['sreg'] = chip.register('CPU', 'SREG').address
+    pointer = chip.register('CPU', 'SP', 'SPL')
+    d['spl'] = pointer.address
+    if pointer.size == 16 or chip.register('CPU', 'SPH'):
+        d['sph'] = pointer.address + 1
+    for name in ('EIND', 'RAMPZ'):
+        if r := chip.register('CPU', name):
+            d[name.lower()] = r.address
+    if r := chip.register('CPU', 'CCP'):
+        d['ccp'], d['ccp_key'] = r.address, CCP_KEY
+        assert r.fields.get('CCP', (0, {}))[1].get('IOREG', CCP_KEY) == CCP_KEY, mcu
+
     if xmega:
-        d['ccp'] = m.address('CCP') or m.address('CPU_CCP')
-        d['reset_flags'] = m.address('RSTCTRL_RSTFR')
-        d['software_reset'] = m.address('RSTCTRL_SWRR')
-        d['sleep'] = m.address('SLPCTRL_CTRLA')
-        d['sleep_enable'] = 1
-        d['clock'] = m.address('CLKCTRL_MCLKCTRLB')
-        assert m.number('SLPCTRL_SEN_bm') in (1, None), mcu
+        d['reset_flags'] = chip.register('RSTCTRL', 'RSTFR').address
+        reset, sleep = chip.register('RSTCTRL', 'SWRR'), chip.register('SLPCTRL', 'CTRLA')
+        d['software_reset'], d['software_reset_enable'] = reset.address, reset.mask('SWRE')
+        d['sleep'], d['sleep_enable'] = sleep.address, sleep.mask('SEN')
     else:
-        d['reset_flags'] = m.address('MCUSR', 'MCUCSR', 'RSTFLR')
-        d['wdt'] = m.address('WDTCSR', 'WDTCR')
-        assert m.number('WDE') == 3 and m.number('WDP0') == 0, mcu
+        d['reset_flags'] = chip.register('CPU', 'MCUSR', 'MCUCSR', 'RSTFLR').address
+        wdt, sleep = chip.register('WDT', 'WDTCSR', 'WDTCR'), chip.register('CPU', 'SMCR', 'MCUCR')
+        d['wdt'], d['wdt_enable'] = wdt.address, wdt.mask('WDE')
         #  Only watchdogs that can also raise an interrupt go on after a reset
         #  that they caused
-        d['wdt_survives'] = 'WDIE' in m or 'WDTIE' in m
-        if 'WDIE' in m and 'WDRF' in m:
-            assert m.number('WDRF') == 3, mcu
-        d['wdt_change'] = 1 << (m.number('WDCE', 'WDTOE') or 0) if 'CCP' not in m else 0
-        if 'CCP' in m:
-            d['ccp'] = m.address('CCP')
-        elif d['wdt_change'] == 1:
-            d['wdt_change'] = 0         #  WDE alone, without a timed sequence
-        d['sleep'] = m.address('SMCR', 'MCUCR')
-        d['sleep_enable'] = 1 << m.number('SE')
-    vectors = []
-    for name, value in m.d.items():
-        g = re.fullmatch(r'_VECTOR\((\d+)\)', value)
-        if g and name.endswith('_vect'):
-            vectors.append((int(g[1]), name[:-5]))
-    #  The header of the ATmega323 has one more vector than its table
-    d['vectors'] = max(d['vectors'], max(vectors)[0] + 1)
-    d['interrupts'] = {n: v for v, n in sorted(vectors)}
-    if 'USBCON' in m and 'UDIEN' in m:
-        d['usb'] = {'control': m.address('USBCON'), 'enable': m.address('UDIEN')}
+        d['wdt_survives'] = wdt.mask('WDIE', 'WDTIE') != 0
+        #  0: WDE alone, without a timed sequence, or with CCP
+        d['wdt_change'] = wdt.mask('WDCE', 'WDTOE')
+        d['sleep'], d['sleep_enable'] = sleep.address, sleep.mask('SE')
+        assert d['wdt_enable'] and ('ccp' not in d or not d['wdt_change']), mcu
+    assert d['sleep_enable'], mcu
+    control, enable = (chip.register('USB_DEVICE', r) for r in ('USBCON', 'UDIEN'))
+    if control and enable:
+        d['usb'] = {'control': control.address, 'frozen': control.mask('FRZCLK'), 'enable': enable.address}
     #  Timer1 of the ATmega64HVE and 64HVE2 has 8 bits, or 16 with the bit TCW1.
     #  Nobody has tried a clock with it, so there are no tasks for them.
-    if d['ram'] >= LEAST_RAM_FOR_TASKS and 'TCW1' not in m:
-        d['timers'] = timers(mcu, d, m)
+    if d['ram'] >= LEAST_RAM_FOR_TASKS and not any(r.mask('TCW1') for r in chip.registers.values()):
+        d['timers'] = timers(mcu, d, chip)
         assert d['timers'], mcu
+        if 'TCA0' in d['timers']:
+            d['clock'] = clock(chip)
     return d
 
 
-def timers(mcu, d, m):
-    out = {}
+def timers(mcu, d, chip):
+    def steps(r, field, more):
+        """What the control register needs for a prescaler of 8, 64 and 256"""
+        values = r.fields[field][1]
+        found = {n: [v for k, v in values.items() if re.search(rf'(?:^DIV|CLK_(?:IO_)?){n}(?:_|$)', k)]
+                 for n in PRESCALERS}
+        assert all(len(v) == 1 for v in found.values()), (mcu, values)
+        return {str(n): v[0] + more for n, v in found.items()}
+
     if d['arch'] == 'avrxmega3':
-        a = {k: m.address('TCA0_SINGLE_' + r) for k, r in dict(
+        r = {k: chip.register('TCA0', 'SINGLE.' + n) for k, n in dict(
             control_a='CTRLA', control_b='CTRLB', count='CNT', period='PER',
             compare='CMP0', mask='INTCTRL', flags='INTFLAGS').items()}
-        assert None not in a.values(), mcu
-        a['bit'] = 0x10         #  CMP0 in INTCTRL and INTFLAGS
+        a = {k: x.address for k, x in r.items()}
+        a['bit'] = r['mask'].mask('CMP0')
+        assert a['bit'] and a['bit'] == r['flags'].mask('CMP0'), mcu
         a['vector'] = d['interrupts']['TCA0_CMP0']
+        a['steps'] = steps(r['control_a'], 'CLKSEL', r['control_a'].mask('ENABLE'))
         return {'TCA0': a}
+    out = {}
     for t in '1345':
-        a = dict(control_a=m.address(f'TCCR{t}A'), control_b=m.address(f'TCCR{t}B'),
-                 count=m.address(f'TCNT{t}'), compare=m.address(f'OCR{t}A'),
-                 mask=m.address(f'TIMSK{t}', 'TIMSK' if t == '1' else 'ETIMSK'),
-                 flags=m.address(f'TIFR{t}', 'TIFR' if t == '1' else 'ETIFR'))
-        if a['count'] is None or a['compare'] is None:
+        r = dict(control_a=chip.register(f'TC{t}', f'TCCR{t}A'), control_b=chip.register(f'TC{t}', f'TCCR{t}B'),
+                 count=chip.register(f'TC{t}', f'TCNT{t}'), compare=chip.register(f'TC{t}', f'OCR{t}A'),
+                 mask=chip.register(f'TC{t}', f'TIMSK{t}', 'TIMSK' if t == '1' else 'ETIMSK'),
+                 flags=chip.register(f'TC{t}', f'TIFR{t}', 'TIFR' if t == '1' else 'ETIFR'))
+        #  Some timers 4 have only 8 or 10 bits
+        if not r['count'] or not r['compare'] or r['count'].size != 16:
             continue
-        assert None not in a.values(), (mcu, t, a)
-        assert m.number(f'OCIE{t}A') == m.number(f'OCF{t}A'), (mcu, t)
-        assert [m.number(f'CS{t}{i}') for i in range(3)] == [0, 1, 2], (mcu, t)
-        a['bit'] = 1 << m.number(f'OCIE{t}A')
+        a = {k: x.address for k, x in r.items()}
+        a['bit'] = r['mask'].mask(f'OCIE{t}A')
+        assert a['bit'] and a['bit'] == r['flags'].mask(f'OCF{t}A'), (mcu, t)
         a['vector'] = d['interrupts'][f'TIMER{t}_COMPA']
+        a['steps'] = steps(r['control_b'], next(f for f in r['control_b'].fields if f.startswith(f'CS{t}')), 0)
         out[f'Timer{t}'] = a
     return out
 
 
-def read(libc):
-    head = subprocess.run(['git', '-C', libc, 'rev-parse', 'HEAD'],
-                          capture_output=True, text=True).stdout.strip()
-    if head != COMMIT:
-        sys.exit(f'{libc}: expected commit {COMMIT}, found {head or "none"}')
-    cpus = subprocess.run(['llc', '-mtriple=avr', '-mcpu=help', os.devnull],
-                          capture_output=True, text=True).stderr
-    names = re.findall(r'^ +(at(?:mega|tiny)\d\w*) ', cpus, re.M)
-    out = {}
-    with tempfile.TemporaryDirectory() as stubs:
-        #  Files that the build of avr-libc writes
-        os.makedirs(f'{stubs}/avr')
-        os.makedirs(f'{stubs}/bits')
-        open(f'{stubs}/avr/version.h', 'w').close()
-        open(f'{stubs}/avr/builtins.h', 'w').close()
-        open(f'{stubs}/bits/devinfo.h', 'w').close()
-        for mcu in sorted(names, key=order):
-            if mcu not in NO_RAM:
-                out[mcu] = facts(mcu, Macros(mcu, libc, stubs))
-    text = ',\n'.join(f' {json.dumps(k)}: {json.dumps(v)}' for k, v in out.items())
-    with open(TABLE, 'w') as f:
-        f.write('{\n' + text + '\n}\n')
-    print(f'{len(out)} devices')
+def clock(chip):
+    """The clock of the processor, which starts with its oscillator divided by 6"""
+    control, fuse = chip.register('CLKCTRL', 'MCLKCTRLB'), chip.register('FUSE', 'OSCCFG')
+    division = {int(k.strip('VX')): v + control.mask('PEN') for k, v in control.fields['PDIV'][1].items()}
+    return {'control': control.address, 'division': {'1': 0} | {str(k): v for k, v in sorted(division.items())},
+            'fuse': fuse.address, 'fuse_mask': fuse.mask('FREQSEL'), 'fuse_16_MHz': fuse.value('FREQSEL', 'V16MHZ')}
+
+
+def read(folder):
+    names = sorted((n[:-4] for n in os.listdir(folder) if n.endswith('.svd')), key=order)
+    names = [n for n in names if n not in NO_RAM + NOT_IN_THE_COMPILER]
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        found = pool.map(lambda n: facts(n, svd.Chip(f'{folder}/{n}.svd')), names)
+        return dict(zip(names, found))
 
 
 def order(mcu):
@@ -248,20 +215,28 @@ def device_inc(mcu, d):
 #define AVR_RAM_SIZE        {d["ram"]}
 #define AVR_VECTORS         {d["vectors"]}
 #define AVR_VECTOR_SIZE     {d["vector_size"]}
-#define AVR_HAS_SPH         {int(d["sph"])}
+#define AVR_SREG            {d["sreg"]:#x}
+#define AVR_SPL             {d["spl"]:#x}
 #define AVR_RESET_FLAGS     {d["reset_flags"]:#x}
 #define AVR_SLEEP           {d["sleep"]:#x}
 #define AVR_SLEEP_ENABLE    {d["sleep_enable"]:#x}
 '''
+    for name in ('sph', 'eind', 'rampz'):
+        if name in d:
+            t += f'#define AVR_{name.upper():15} {d[name]:#x}\n'
     if 'usb' in d:
         t += f'#define AVR_USB_CONTROL     {d["usb"]["control"]:#x}\n'
+        t += f'#define AVR_USB_FROZEN      {d["usb"]["frozen"]:#x}\n'
         t += f'#define AVR_USB_ENABLE      {d["usb"]["enable"]:#x}\n'
     if 'ccp' in d:
         t += f'#define AVR_CCP             {d["ccp"]:#x}\n'
+        t += f'#define AVR_CCP_KEY         {d["ccp_key"]:#x}\n'
     if 'software_reset' in d:
         t += f'#define AVR_SOFTWARE_RESET  {d["software_reset"]:#x}\n'
+        t += f'#define AVR_SOFTWARE_RESET_ENABLE {d["software_reset_enable"]:#x}\n'
     else:
         t += f'#define AVR_WDT             {d["wdt"]:#x}\n'
+        t += f'#define AVR_WDT_ENABLE      {d["wdt_enable"]:#x}\n'
         t += f'#define AVR_WDT_CHANGE      {d["wdt_change"]:#x}\n'
         t += f'#define AVR_WDT_SURVIVES    {int(d["wdt_survives"])}\n'
     return t
@@ -314,7 +289,7 @@ def names_of_interrupts(mcu, d):
     lines = '\n'.join(f'   {n:{width}} : constant Interrupt_ID := {v};' for v, n in names)
     return head('--  ') + f'''--
 --  Ada.Interrupts.Names for {d["name"]}: the numbers of the vectors, with the
---  names of avr-libc
+--  names of the SVD
 
 package Ada.Interrupts.Names is
 
@@ -343,6 +318,7 @@ def timers_of(mcu, d):
 
 pragma Restrictions (No_Elaboration_Code);
 
+with Interfaces;
 with Rts_Config;
 
 package System.AVR_Timers is
@@ -380,7 +356,29 @@ package System.AVR_Timers is
     t += '   --  In Mask and in Flags\n'
     t += wrap('   Vector : constant :=',
               choose({ids[x]: str(a['vector']) for x, a in ts.items()}))
-    return t + '\nend System.AVR_Timers;\n'
+    t += '\n'
+    for n in PRESCALERS:
+        t += wrap(f'   Start_{n} : constant :=', choose({ids[x]: str(a['steps'][str(n)]) for x, a in ts.items()}))
+    t += f'   --  Control_{"A" if "TCA0" in ts else "B"} for a clock divided by 8, 64 or 256\n'
+    c = d.get('clock')
+    return t + clock_of(c, d) + '\nend System.AVR_Timers;\n'
+
+
+def clock_of(c, d):
+    """What sets the clock of the processor, on a chip with TCA0"""
+    t = '\n   --  The clock of the processor' + ('' if c else ': nothing to set') + '\n\n'
+    for ada, value in (('Protection_Address', based(d['ccp']) if c else '0'),
+                       ('Protection_Key', based(d['ccp_key']) if c else '0'),
+                       ('Clock_Address', based(c['control']) if c else '0'),
+                       ('Fuse_Address', based(c['fuse']) if c else '0'),
+                       ('Fuse_Mask', c['fuse_mask'] if c else '0'),
+                       ('Fuse_16_MHz', c['fuse_16_MHz'] if c else '0')):
+        t += f'   {ada:18} : constant := {value};\n'
+    t += '\n   function Clock_Control (Division : Positive) return Interfaces.Unsigned_8 is\n'
+    if not c:
+        return t + '     (0);\n'
+    lines = [f'when {k:2} => {based(v)}' for k, v in c['division'].items()]
+    return t + '     (case Division is\n         ' + ',\n         '.join(lines + ['when others => 0']) + ');\n'
 
 
 def wrap(left, value):
@@ -411,12 +409,10 @@ def family_lists(text, table):
 def main():
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--read', metavar='AVR_LIBC')
+    p.add_argument('--svd', metavar='DIR')
     p.add_argument('--check', action='store_true')
     args = p.parse_args()
-    if args.read:
-        read(args.read)
-    table = json.load(open(TABLE))
+    table = read(f'{args.svd or gen_registers.svds()}/avr')
     files = {}
     for mcu, d in table.items():
         files[f'devices/{mcu}/device.inc'] = device_inc(mcu, d)
@@ -424,6 +420,8 @@ def main():
         if 'timers' in d:
             files[f'devices/{mcu}/tasking/a-intnam.ads'] = names_of_interrupts(mcu, d)
             files[f'devices/{mcu}/tasking/s-avrtim.ads'] = timers_of(mcu, d)
+    files['devices.json'] = '{\n' + ',\n'.join(
+        f' {json.dumps(k)}: {json.dumps(v)}' for k, v in table.items()) + '\n}\n'
     files = {f'{CRATE}/{k}': v for k, v in files.items()}
     if os.path.exists(FAMILY):
         files[FAMILY] = family_lists(open(FAMILY).read(), table)

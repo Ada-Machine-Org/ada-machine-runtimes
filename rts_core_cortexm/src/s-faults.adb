@@ -1,27 +1,16 @@
 --  SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
+with Interfaces;
 with System.Console;
 with System.Fault_Handling;
+with System.Faults.Registers;
 with System.Storage_Elements; use System.Storage_Elements;
 
 package body System.Faults is
 
+   use type Interfaces.Unsigned_32;
    use type System.Fault_Reports.Word;
 
-   CFSR : Word
-     with Volatile, Import, Address => To_Address (16#E000_ED28#);
-   --  Configurable Fault Status Register; reads as zero on Armv6-M
-
-   MMFAR : Address
-     with Volatile, Import, Address => To_Address (16#E000_ED34#);
-   BFAR  : Address
-     with Volatile, Import, Address => To_Address (16#E000_ED38#);
-   --  The data address of a memory management fault and of a bus fault
-
-   MMFAR_Valid : constant := 2 ** 7;
-   BFAR_Valid  : constant := 2 ** 15;
-
-   Stack_Overflow : constant := 2 ** 20;
-   --  A stack limit register was hit; Armv8-M only, reserved before
+   use Registers;
 
    procedure Put (Text : String; Value : Word);
    --  Writes Text and Value in hexadecimal
@@ -49,25 +38,25 @@ package body System.Faults is
    ------------
 
    procedure Handle (Exception_Number, PC, LR : Word) is
-      Status : Word;
+      Status : Interfaces.Unsigned_32;
       Data   : Address := Null_Address;
    begin
       System.Fault_Handling.Start;
-      Status := CFSR;
+      Status := SCB_CFSR;
 
-      if (Status / BFAR_Valid) mod 2 = 1 then
-         Data := BFAR;
-      elsif (Status / MMFAR_Valid) mod 2 = 1 then
-         Data := MMFAR;
+      if (Status and SCB_CFSR_BFARVALID) /= 0 then
+         Data := To_Address (Integer_Address (SCB_BFAR));
+      elsif (Status and SCB_CFSR_MMARVALID) /= 0 then
+         Data := To_Address (Integer_Address (SCB_MMFAR));
       end if;
 
       if System.Console.Has_Output then
          Put (ASCII.LF & "fault ", Exception_Number);
          Put (" pc ", PC);
          Put (" lr ", LR);
-         Put (" status ", Status);
+         Put (" status ", Word (Status));
 
-         if (Status / Stack_Overflow) mod 2 = 1 then
+         if (Status and SCB_CFSR_STKOF) /= 0 then
             for C of String'(" stack overflow") loop
                System.Console.Put (C);
             end loop;
@@ -78,7 +67,7 @@ package body System.Faults is
 
       System.Fault_Handling.Finish
         ((Number       => Exception_Number,
-          Status       => Status,
+          Status       => Word (Status),
           PC           => To_Address (Integer_Address (PC)),
           Caller       => To_Address (Integer_Address (LR)),
           Data_Address => Data));

@@ -10,11 +10,15 @@
 #define AVR_RAM_SIZE        32
 #define AVR_VECTORS         11
 #define AVR_VECTOR_SIZE     2
-#define AVR_HAS_SPH         1
+#define AVR_SREG            0x3f
+#define AVR_SPL             0x3d
 #define AVR_RESET_FLAGS     0x3b
 #define AVR_SLEEP           0x3a
 #define AVR_SLEEP_ENABLE    0x1
+#define AVR_SPH             0x3e
 #define AVR_CCP             0x3c
+#define AVR_CCP_KEY         0xd8
 #define AVR_WDT             0x31
+#define AVR_WDT_ENABLE      0x8
 #define AVR_WDT_CHANGE      0x0
 #define AVR_WDT_SURVIVES    1

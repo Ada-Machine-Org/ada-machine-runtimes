@@ -32,8 +32,6 @@ package AVR_Device is
       ANACOMP1     : constant String := "__vector_2";
       ANACOMP2     : constant String := "__vector_3";
       ANACOMP3     : constant String := "__vector_4";
-      PSC_FAULT    : constant String := "__vector_5";
-      PSC_EC       : constant String := "__vector_6";
       INT0         : constant String := "__vector_7";
       INT1         : constant String := "__vector_8";
       INT2         : constant String := "__vector_9";
