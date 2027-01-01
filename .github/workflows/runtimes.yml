@@ -12,9 +12,11 @@ on:
   pull_request:
     paths-ignore: ["**.md"]
   workflow_dispatch:
+  workflow_call:
 
+#  Called from release.yml, the workflow has its name
 concurrency:
-  group: runtimes-${{ github.ref }}
+  group: runtimes-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:

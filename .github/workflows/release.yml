@@ -1,0 +1,140 @@
+#  Makes the files of a release, and uses them with Alire as a project does.
+#
+#  The version is in release.toml. Only with "publish" there is a tag and a
+#  release, and only then the tests of all runtimes run first. The manifests for
+#  the index of Ada Machine are the artifact "index" of the run.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Make the tag and the release. Without it, this only makes the files
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - release.toml
+      - compilers/*/compiler.toml
+      - tools/gen_leaves.py
+      - tools/gen-ada-source-path.sh
+      - tools/release.py
+      - tools/test_release.py
+
+#  One after the other on main, and none that waits is cancelled
+concurrency:
+  group: release-${{ github.event_name == 'pull_request' && github.run_id || github.ref }}
+  queue: max
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  #  What would stop the release, before the tests need an hour
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: tools/gen_leaves.py --check
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("release.toml", "rb"))["version"])')
+          echo "version=$version" | tee -a "$GITHUB_OUTPUT"
+          [ "$PUBLISH" = true ] || exit 0
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Only main is released"; exit 1
+          fi
+          releases=$(gh release list --exclude-drafts --limit 100 --json tagName --jq '.[].tagName')
+          if grep -qxF "$version" <<< "$releases"; then
+            echo "::error::$version is a release already. Change the version in release.toml, and run tools/gen_leaves.py"
+            exit 1
+          fi
+          #  A tag on this commit without a release is from an attempt that failed
+          last=$(git ls-remote --tags --refs origin '20??.??.???' |
+            awk -v sha="$GITHUB_SHA" '$1 != sha {sub(".*refs/tags/", "", $2); print $2}' | sort | tail -1)
+          if [ -n "$last" ] && ! [[ "$version" > "$last" ]]; then
+            echo "::error::$version is not after $last. Change the version in release.toml, and run tools/gen_leaves.py"
+            exit 1
+          fi
+
+  tests:
+    needs: version
+    if: inputs.publish
+    uses: ./.github/workflows/runtimes.yml
+
+  pack:
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: tools/release.py build/release build/index
+      #  The files are only published if the rest of this job is good
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: build/release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: index
+          path: build/index
+      - run: cat build/release/NOTES.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Install Alire and gprbuild
+        env:
+          ALR: https://github.com/alire-project/alire/releases/download/v2.1.0/alr-2.1.0-bin-x86_64-linux.zip
+          ALR_SHA: e3b32cb0afe981b23d1a68da77452cf81ee1d82de8ebaf01c5e233be8b463fbe
+          GPRBUILD: https://github.com/alire-project/GNAT-FSF-builds/releases/download/gprbuild-26.0.0-1/gprbuild-x86_64-linux-26.0.0-1.tar.gz
+          GPRBUILD_SHA: e3f27f2515ec04d963f6badade6595993b1c091ba15d1919a7c75aad1b7ed49b
+        run: |
+          ci/fetch.sh "$GPRBUILD" "$GPRBUILD_SHA" ~/gprbuild
+          curl -sSfL --retry 5 -o alr.zip "$ALR"
+          echo "$ALR_SHA  alr.zip" | sha256sum -c
+          unzip -q alr.zip -d ~/alr
+          printf '%s\n' ~/alr/bin ~/gprbuild/bin >> "$GITHUB_PATH"
+      - run: tools/test_release.py build/release build/index ~/work
+
+  publish:
+    needs: [version, tests, pack]
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          (cd release && sha256sum -c --quiet SHA256SUMS)
+          mv release/NOTES.md .
+          last=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --limit 100 --json tagName \
+            --jq '[.[].tagName] | max // ""')
+          if [ -n "$last" ]; then
+            status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$last...$GITHUB_SHA" --jq .status)
+            if [ "$status" != ahead ]; then
+              echo "::error::$GITHUB_SHA is not newer than the release $last ($status)"; exit 1
+            fi
+            echo "Changes: [$last...$VERSION](https://github.com/$GITHUB_REPOSITORY/compare/$last...$VERSION)" >> NOTES.md
+          fi
+          #  gh release create would take a tag that is there, wherever it is. One of a failed attempt is fine
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$VERSION" -f "sha=$GITHUB_SHA" > /dev/null ||
+            [ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VERSION" --jq .object.sha)" = "$GITHUB_SHA" ] || {
+              echo "::error::No tag $VERSION: it is on another commit, or the workflows on main have changed. Start a new run"
+              exit 1; }
+          gh release create "$VERSION" release/* -R "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$VERSION" --notes-file NOTES.md

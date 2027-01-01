@@ -179,10 +179,24 @@ Only the crates in `leaves/` are compiled. They take their source files from the
 | `tools/uf2.py ELF` | makes a UF2 file for the boot loader of RP2040 and RP2350 |
 | `tools/teensy_hex.py IMAGE` | checks a program for a Teensy board and makes the file for its loader |
 | `tools/esp_image.py --chip CHIP ELF IMAGE` | makes the flash image for an Espressif chip |
+| `tools/release.py OUT INDEX` | makes the files of a release, and the files for the index |
+| `tools/test_release.py OUT INDEX WORK` | builds programs with the files of a release, as a project with Alire does |
 | `tools/check_closure.py ADALIB` | finds units and symbols that are missing in a runtime |
 | `tools/provenance.py` | checks `provenance.csv`, the list of all files that come from other projects |
 
 With `--check` a tool changes nothing. It only tells you if a file is out of date.
+
+## Releases
+
+A version is a date and a number: `yyyy.mm.nnn`, for example `2027.01.001`. The number begins again with each month. Alire writes a version without the zeros in front, so the crates of this release have the version `2027.1.1`. A version says nothing about compatibility. A runtime works only with the `rts_*` crates of the same release.
+
+To make a release:
+
+1. Write the new version in `release.toml` and in the examples of this page. Run `tools/gen_leaves.py`, and commit the result to `main`.
+2. Start the workflow `release` on `main`, with `publish`. It runs all tests, makes an archive of each crate, and builds programs with these crates and Alire. Then it makes the tag and the release. Without `publish` it only makes the files and builds the programs.
+3. Download the artifact `index` of this run. Copy its content to the directory `index` of the [index of Ada Machine](https://github.com/Ada-Machine-Org/ada-machine-index), and open a pull request there.
+
+The `alire.toml` files in this repository have pins: paths to the other crates. In a release there are no pins. Alire gets the other crates from the index.
 
 ## Licence
 
