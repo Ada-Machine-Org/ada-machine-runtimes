@@ -1,0 +1,10 @@
+#  The floating-point registers and the rounding mode of two tasks, across task
+#  switches that a task asks for and those that an interrupt causes. For
+#  RISC-V processors with 64-bit floating-point registers
+main = "fpu_test"
+languages = ["Ada", "Asm_Cpp"]
+families = ["fu540"]
+profiles = ["light_tasking", "embedded"]
+expect = ['^DONE']
+refuse = ['FAILED']
+timeout = 30

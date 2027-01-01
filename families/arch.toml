@@ -64,6 +64,14 @@ fma = "no_fma"
 unwind = "none"
 atomic_primitives = false
 
+[rv64gc]
+properties = "riscv64.atp"
+bits = 64
+sqrt_sp = "hard"
+sqrt_dp = "hard"
+fma = "fma"
+unwind = "dwarf"
+
 [rv32imc]
 properties = "riscv32.atp"
 bits = 32

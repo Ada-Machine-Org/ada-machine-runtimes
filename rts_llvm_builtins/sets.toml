@@ -22,6 +22,15 @@ generic = [
   "umodsi3.c",
 ]
 
+#  128-bit integers, only for 64-bit processors
+generic64 = [
+  "ashlti3.c", "ashrti3.c", "lshrti3.c", "divti3.c", "modti3.c", "udivti3.c",
+  "umodti3.c", "udivmodti4.c", "multi3.c", "muloti4.c", "divmodti4.c",
+  "clzti2.c", "ctzti2.c", "floattidf.c", "floattisf.c", "floatuntidf.c",
+  "floatuntisf.c", "fixdfti.c", "fixsfti.c", "fixunsdfti.c", "fixunssfti.c",
+  "cmpti2.c", "ucmpti2.c", "popcountti2.c", "negti2.c",
+]
+
 #  The names of the Arm run-time ABI, for every Arm processor
 arm_eabi = [
   "aeabi_cdcmp.S", "aeabi_cdcmpeq_check_nan.c", "aeabi_cfcmp.S",
@@ -104,6 +113,12 @@ dirs = ["compiler-rt/riscv", "compiler-rt"]
 use = ["generic"]
 drop = ["fp_mode.c"]
 add = ["fp_mode.c", "mulsi3.S", "save.S", "restore.S"]
+
+[riscv64]
+dirs = ["compiler-rt/riscv", "compiler-rt"]
+use = ["generic", "generic64"]
+drop = ["fp_mode.c", "muldi3.c"]
+add = ["fp_mode.c", "muldi3.S", "save.S", "restore.S"]
 
 [xtensa]
 dirs = ["compiler-rt"]

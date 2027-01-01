@@ -29,6 +29,7 @@ The **family** is a group of similar chips:
 |---|---|
 | `avr` | ATmega and ATtiny; no `embedded` |
 | `esp8266`, `esp32`, `esp32s3`, `esp32c3` | the Espressif chip with this name |
+| `fu540` | SiFive FU540, and PolarFire SoC, which has the same processor cores |
 | `imxrt1062` | NXP i.MX RT1062, as on the Teensy 4.0, 4.1 and MicroMod |
 | `mk20` | NXP MK20DX256, as on the Teensy 3.1 and 3.2 |
 | `mk6x` | NXP MK64FX512 and MK66FX1M0, as on the Teensy 3.5 and 3.6 |
@@ -104,7 +105,7 @@ Use one of these crates from the normal index of Alire:
 |---|---|
 | ATmega, ATtiny | `gnat_avr_elf` |
 | Arm: NXP, nRF52, RP2040, RP2350, SAMD, STM32 | `gnat_arm_elf` |
-| RISC-V: ESP32-C3 | `gnat_riscv64_elf` |
+| RISC-V: ESP32-C3, FU540, PolarFire SoC | `gnat_riscv64_elf` |
 
 In the `alire.toml` of your project, name this crate in place of `gnat_llvm`, and set `RTS_COMPILER`:
 
@@ -210,6 +211,6 @@ Some parts have other licences:
 | for AVR: the routines from avr-libc, with gnat-llvm in `rts_llvm_builtins`, with GCC from the compiler | [modified BSD](rts_llvm_builtins/avr/LICENSE.avr-libc) | yes |
 | the [second boot stage](rts_support_rp2/boot2/LICENSE.TXT) in every program for the RP2040, from the pico-sdk | BSD, Raspberry Pi | yes |
 | the [window vectors](rts_core_xtensa/windowed/window_vectors.S) in every program for ESP32 and ESP32-S3, from Cadence | MIT | yes |
-| the register definitions | Apache 2.0 or BSD, see the first lines of each file | they contain only names, addresses and bits |
+| the register definitions | Apache 2.0, BSD or, for PolarFire, CC BY 4.0, see the first lines of each file | they contain only names, addresses and bits |
 
-Some specifications are those of the Ada Reference Manual, which allows copies if changes are marked. The texts of Apache 2.0 and BSD for the register definitions are in [LICENSES](LICENSES). `provenance.csv` has the licence of each file that comes from another project.
+Some specifications are those of the Ada Reference Manual, which allows copies if changes are marked. The texts of these licences for the register definitions are in [LICENSES](LICENSES). `provenance.csv` has the licence of each file that comes from another project.

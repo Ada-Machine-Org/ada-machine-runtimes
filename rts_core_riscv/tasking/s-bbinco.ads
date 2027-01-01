@@ -2,7 +2,8 @@
 --
 --  System.BB.Interrupt_Controller: finds the source of an interrupt and holds
 --  back those of low priority. The privileged architecture of RISC-V leaves
---  this to the chip, so the support crate has the body. System.BB.Board_Support
+--  this to the chip, so each controller has its own body: the PLIC in
+--  rts_core_riscv/plic, others in the support crate. System.BB.Board_Support
 --  is the only user.
 
 pragma Restrictions (No_Elaboration_Code);

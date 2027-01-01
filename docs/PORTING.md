@@ -47,6 +47,7 @@ These are the default stacks for the main program and for each task. They are th
 |---|---|
 | Cortex-M, 32-bit RISC-V, Xtensa with the call0 ABI | 8 KB |
 | Xtensa with register windows: its frames and interrupts take more | 12 KB |
+| 64-bit RISC-V | 16 KB |
 
 Assembler code needs no tables. The search for a handler ends there, and then the last chance handler runs: the code for an exception that nobody handles.
 
@@ -61,11 +62,12 @@ AVR has a third version, `timer16`.
 
 ## RISC-V
 
-- `rts_core_riscv` has the start-up code, the trap handler and the context switch. The files also have the code for RV64, but no runtime here uses or tests it. `core` in the family file adds the directory `atomics` for a processor without atomic instructions.
+- `rts_core_riscv` has the start-up code, the trap handler and the context switch for RV32 and RV64. `core` in the family file adds directories: `plic` and `clint` for chips that have these, `atomics` for a processor without atomic instructions.
 - `__chip_early_init` and `__gnat_clock_init` are not weak here. Each support crate has both.
 - The number of an interrupt (`Interrupt_ID`) is never 0, because the kernel passes it on as a `Positive`.
 - A linker script defines the regions `CODE`, `CONST`, `DATA` and `LOAD`, and includes the parts from `rts_core_riscv/ld`. `LOAD` is where the initial values of the variables are stored.
 - There are two files `riscv-unwind.ld`: one in `unwind`, for profiles in which an exception can reach a caller, and one in `no_unwind`. The generator puts the right directory on the path.
+- If the code is outside of the first 2 GB of a 64-bit address space, the unwind tables of the compiler must have addresses near the code. This is true even if nobody reads the tables. `riscv-tables.ld` does this.
 - `Interfaces.C` comes from `rts_core_riscv`, without `long_double`. `light` is the directory for the light profiles, `embedded` is for the other one. Name it in `core`.
 
 ## Two compilers

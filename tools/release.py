@@ -37,6 +37,7 @@ LICENCES = {gen_leaves.SPDX: {'COPYING3': 'COPYING3', 'COPYING.RUNTIME': 'COPYIN
             'Apache-2.0': {'LICENSES/Apache-2.0.txt': 'LICENSES/Apache-2.0.txt'},
             'Apache-2.0 WITH LLVM-exception': {'LICENSES/LLVM.txt': 'rts_llvm_builtins/compiler-rt/LICENSE.TXT'},
             'BSD-3-Clause': {'LICENSES/BSD-3-Clause.txt': 'LICENSES/BSD-3-Clause.txt'},
+            'CC-BY-4.0': {'LICENSES/CC-BY-4.0.txt': 'LICENSES/CC-BY-4.0.txt'},
             'MIT': {}}                          # The file has the text
 #  Alire does not know it. The files have the text
 REFERENCE_MANUAL = 'LicenseRef-Ada-Reference-Manual'

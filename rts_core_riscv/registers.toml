@@ -1,0 +1,24 @@
+#  What the units of this crate use. tools/gen_registers.py writes the files.
+#
+#  The CLINT and the PLIC are those of the U54 harts. Only addresses: the
+#  harts have registers of their own, and the setting Hart chooses them. The
+#  next hart or context tells how far apart they are.
+
+[[package]]
+unit = "System.BB.Alarm.Registers"
+file = "clint/s-bbalre.ads"
+svd = ["mpfs", "fu540"]
+items = ["&CLINT.MTIME", "&CLINT.MTIMECMP0", "&CLINT.MTIMECMP1"]
+
+[[package]]
+unit = "System.BB.Interrupt_Controller.Registers"
+file = "plic/s-bicore.ads"
+svd = ["mpfs", "fu540"]
+items = [
+  "&PLIC.PRIORITY1{PRIORITY}",
+  "&PLIC.ENABLE_H0_M0",
+  "&PLIC.ENABLE_H1_M0",
+  "&PLIC.THRESHOLD_H0_M{}",
+  "&PLIC.THRESHOLD_H1_M{}",
+  "&PLIC.CLAIM_COMPLETE_H0_M{}",
+]
