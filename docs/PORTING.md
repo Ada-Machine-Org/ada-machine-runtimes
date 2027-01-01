@@ -47,7 +47,6 @@ These are the default stacks for the main program and for each task. They are th
 |---|---|
 | Cortex-M, 32-bit RISC-V, Xtensa with the call0 ABI | 8 KB |
 | Xtensa with register windows: its frames and interrupts take more | 12 KB |
-| 64-bit RISC-V | 16 KB |
 
 Assembler code needs no tables. The search for a handler ends there, and then the last chance handler runs: the code for an exception that nobody handles.
 
@@ -62,12 +61,11 @@ AVR has a third version, `timer16`.
 
 ## RISC-V
 
-- `rts_core_riscv` has the start-up code, the trap handler and the context switch for RV32 and RV64. `core` in the family file adds directories: `plic` and `clint` for chips that have these, `atomics` for a processor without atomic instructions.
+- `rts_core_riscv` has the start-up code, the trap handler and the context switch. The files also have the code for RV64, but no runtime here uses or tests it. `core` in the family file adds the directory `atomics` for a processor without atomic instructions.
 - `__chip_early_init` and `__gnat_clock_init` are not weak here. Each support crate has both.
 - The number of an interrupt (`Interrupt_ID`) is never 0, because the kernel passes it on as a `Positive`.
 - A linker script defines the regions `CODE`, `CONST`, `DATA` and `LOAD`, and includes the parts from `rts_core_riscv/ld`. `LOAD` is where the initial values of the variables are stored.
 - There are two files `riscv-unwind.ld`: one in `unwind`, for profiles in which an exception can reach a caller, and one in `no_unwind`. The generator puts the right directory on the path.
-- If the code is outside of the first 2 GB of a 64-bit address space, the unwind tables of the compiler must have addresses near the code. This is true even if nobody reads the tables. `riscv-tables.ld` does this.
 - `Interfaces.C` comes from `rts_core_riscv`, without `long_double`. `light` is the directory for the light profiles, `embedded` is for the other one. Name it in `core`.
 
 ## Two compilers
@@ -100,7 +98,7 @@ For an `Integer` of 16 bits there are the lists `light16` and `light_tasking16`.
 ## Rules
 
 - **Output**: no unit uses a UART. Output goes to `System.Console`, that is, to memory.
-- **Registers** come from the SVDs, the register descriptions, of [ada-machine-svd](https://github.com/Ada-Machine-Org/ada-machine-svd). Do not write an address, mask or shift of a register by hand. `registers.toml` of a crate says which registers a unit needs. [tools/gen_registers.py](../tools/gen_registers.py) writes a private package for the unit, or a header for the start code. Registers are whole words there, with `Volatile_Full_Access`. If something is missing in the SVD, add it to the SVD. Only PolarFire, with the CLINT and PLIC of `rts_core_riscv`, still has addresses written by hand, because its SVD is not in a release yet.
+- **Registers** come from the SVDs, the register descriptions, of [ada-machine-svd](https://github.com/Ada-Machine-Org/ada-machine-svd). Do not write an address, mask or shift of a register by hand. `registers.toml` of a crate says which registers a unit needs. [tools/gen_registers.py](../tools/gen_registers.py) writes a private package for the unit, or a header for the start code. Registers are whole words there, with `Volatile_Full_Access`. If something is missing in the SVD, add it to the SVD.
 - **Limits** from the manual of the vendor (frequency, divider, size) are a `pragma Compile_Time_Error`, so a wrong setting does not compile. Code that waits for hardware stops waiting after a time.
 - **SPARK**: our own units are in SPARK wherever that is possible: `SPARK_Mode`, `Global`, `Always_Terminates`. Do not hide an unproved check with an assumption or a justification. Postconditions say everything that an application can use, even if the body cannot be proved. [PROVING.md](PROVING.md) says how such a contract is checked.
 - **Memory**: the stacks are at the start of the memory. The heap is what is left at the end: `__heap_start`, `__heap_end`.

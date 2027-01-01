@@ -12,7 +12,6 @@ boards/<board>.toml:
     [led]           svd: chip, for the addresses; init: register writes
                     ["PERIPHERAL.REGISTER", mask, value] before the first use,
                     a "+0x3000" behind the name is added to the address;
-                    without svd, an address instead of the name;
                     on, off: one write each. A write changes the
                     bits of the mask only; without one, use 0xFFFFFFFF.
                     turns: loops of a wait in the light runtime
@@ -96,13 +95,10 @@ end Board_LED;
 
 
 def led_sources(board, led, folder, svds):
-    chip = svd.Chip(glob.glob(f'{svds}/**/{led["svd"]}.svd', recursive=True)[0]) if 'svd' in led else None
+    chip = svd.Chip(glob.glob(f'{svds}/**/{led["svd"]}.svd', recursive=True)[0])
     sizes = set()
 
     def write(w, indent):
-        if not chip:
-            sizes.add(32)
-            return f'{" " * indent}Write (16#{w[0]:X}#, 16#{w[1]:X}#, 16#{w[2]:X}#);'
         name, _, offset = w[0].partition('+')
         register = chip.registers[name]
         sizes.add(register.size)

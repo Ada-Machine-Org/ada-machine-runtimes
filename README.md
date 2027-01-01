@@ -33,7 +33,6 @@ The **family** is a group of similar chips:
 | `mk20` | NXP MK20DX256, as on the Teensy 3.1 and 3.2 |
 | `mk6x` | NXP MK64FX512 and MK66FX1M0, as on the Teensy 3.5 and 3.6 |
 | `mkl26` | NXP MKL26Z64, as on the Teensy LC; no `embedded` |
-| `mpfs` | PolarFire SoC and SiFive FU540 |
 | `nrf52` | nRF52832, nRF52833, nRF52840 |
 | `rp2040`, `rp2350` | the Raspberry Pi chip with this name |
 | `samd21` | SAMD21; no `embedded` |
@@ -99,7 +98,7 @@ Use one of these crates from the normal index of Alire:
 |---|---|
 | ATmega, ATtiny | `gnat_avr_elf` |
 | Arm: NXP, nRF52, RP2040, RP2350, SAMD, STM32 | `gnat_arm_elf` |
-| RISC-V: ESP32-C3, PolarFire SoC, FU540 | `gnat_riscv64_elf` |
+| RISC-V: ESP32-C3 | `gnat_riscv64_elf` |
 
 In the `alire.toml` of your project, name this crate in place of `gnat_llvm`, and set `RTS_COMPILER`:
 

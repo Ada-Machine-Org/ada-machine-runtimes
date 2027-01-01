@@ -18,7 +18,6 @@ The table is for GNAT-LLVM, the default compiler.
 | `light_nrf52`, `light_tasking_nrf52`, `embedded_nrf52` | yes | Renode (nRF52840) with our model of the RTC, the timer of the kernel. It does not simulate the errata of the chip (known hardware bugs), its UICR (registers for the chip configuration) or a crystal that fails. What the start-up code does about these is not tested. nRF52832 and nRF52833 are only built | no |
 | `light_samd51`, `light_tasking_samd51`, `embedded_samd51` | yes | Renode (SAMD51x19 at 120 MHz). It has no clock controller, so the clock set-up is not tested. x18, x20 and other settings are only built | no |
 | `light_samd21`, `light_tasking_samd21` | x17 and x18 | Renode (SAMD21x18). It has no clock controller, so the clock set-up is not tested. x17 and the setting for a crystal are only built | no |
-| `light_mpfs`, `light_tasking_mpfs`, `embedded_mpfs` | yes | QEMU `microchip-icicle-kit` (harts, that is cores, 1 to 4; `lim`, `envm`, `ddr`) and `sifive_u` (FU540). They have no clock controller, so the set-up of the divider for `mtime` is not tested. The settings for the scratchpad (cache that is used as memory) are only built | no |
 | `light_esp32c3`, `light_tasking_esp32c3`, `embedded_esp32c3` | yes | QEMU `esp32c3` of Espressif, esp-develop-9.2.2-20260417 (`ram` and `flash`). It has no PLL (the circuit that makes the fast clock), so the clock set-up is not tested. `containers` does not fit into `ram` | no |
 | `light_esp32`, `light_tasking_esp32`, `embedded_esp32` | yes, but `allocation`, `containers`, `library` and `contracts_numerics_embedded` do not fit with `Run_From = "ram"` | QEMU `esp32` of Espressif, starting in the ROM. It has no clocks. The settings for a crystal of 26 MHz and for 16 MB of flash are only built | [ESP32-CAM](#on-boards) |
 | `light_esp32s3`, `light_tasking_esp32s3`, `embedded_esp32s3` | yes | QEMU `esp32s3` of Espressif, starting in the ROM. It has no clocks, so the set-up of clock and voltage is not tested. The setting for 8 MB of flash is only built | no |
@@ -46,8 +45,6 @@ What is different with GCC:
 **RP2040 and RP2350**: the simulators have no processor faults. So the tests of the fault handler and of an overflow of the main stack run in QEMU, as `test_armv6m` and `test_armv8m`. With `Restart_On_Fault = true` these two chips restart with their watchdog, a timer that can reset the chip. This is not tested, neither in a simulator nor on a board.
 
 **Chips that are tested in Renode**: `Restart_On_Fault = true` is only built, because Renode cannot show the restart. The processor core does this reset, with the same code for all of these chips. The code runs in QEMU as `test_armv6m`, `test_armv7em_soft` and `test_armv7em_dp`.
-
-**PolarFire SoC**: `Restart_On_Fault = true` is only built, because QEMU does not have the reset register of the chip.
 
 ## On boards
 

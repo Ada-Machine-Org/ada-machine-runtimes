@@ -66,12 +66,6 @@ rts_c = ["-mdouble=64"]
 link = ["-Qunused-arguments"]   #  clang has no start files for AVR to leave out
 builtins = "avr"
 
-[rv64gc]
-triple = "riscv64-none-elf"
-ada = ["-march=rv64gc", "-mabi=lp64d", "-mcmodel=medany"]
-c = ["-march=rv64gc", "-mabi=lp64d", "-mcmodel=medany"]
-builtins = "riscv64"
-
 [rv32imc]
 triple = "riscv32-none-elf"
 ada = ["-march=rv32imc_zicsr", "-mabi=ilp32", "-mforced-atomics"]

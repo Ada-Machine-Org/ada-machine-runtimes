@@ -3,7 +3,7 @@
 #  long_double (rts_core_riscv).
 main = "c_types_test"
 languages = ["Ada", "C"]
-not_for = ["esp32c3", "mpfs"]
+not_for = ["esp32c3"]
 board = false
 expect = ['^DONE']
 refuse = ['FAILED']
