@@ -37,8 +37,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = 'https://github.com/Ada-Machine-Org/ada-machine-svd/releases/download'
 #  Variables of a boot ROM. They are in the RAM, and no SVD has them
 MEMORY = 'ROM_Ticks_Per_Us', 'ROM_Memory'
-#  ada-machine-svd has no PolarFire yet, and the CLINT and PLIC come with it
-MISSING = 'rts_support_mpfs/', 'rts_core_riscv/'
 CACHE = os.path.join(os.environ.get('XDG_CACHE_HOME', os.path.expanduser('~/.cache')), 'ada-machine-svd')
 
 
@@ -73,7 +71,7 @@ def by_hand(generated):
     found = []
     for path in sorted(glob.glob(f'{ROOT}/rts_*/**/*', recursive=True)):
         name = os.path.relpath(path, ROOT)
-        if name in generated or name.startswith(MISSING) or not path.endswith(('.ads', '.adb', '.h')):
+        if name in generated or not path.endswith(('.ads', '.adb', '.h')):
             continue
         with open(path, encoding='utf-8', errors='replace') as f:
             text = f.read()

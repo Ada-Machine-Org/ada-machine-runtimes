@@ -9,6 +9,7 @@
 pragma Restrictions (No_Elaboration_Code);
 
 with Interfaces;              use Interfaces;
+with System.BB.Alarm.Registers;
 with System.BB.Board_Parameters;
 with System.BB.CPU_Specific;
 with System.Faults;
@@ -16,23 +17,29 @@ with System.Storage_Elements; use System.Storage_Elements;
 
 package body System.BB.Alarm is
 
+   use Registers;
+
    package Board renames System.BB.Board_Parameters;
 
+   --  Both registers have 64 bits. They are accessed in halves, the low one
+   --  first in memory.
+
+   Half : constant := 4;
+
    Mtime_Low   : Unsigned_32
-     with Volatile, Import,
-          Address => To_Address (Board.CLINT_Base_Address + 16#BFF8#);
+     with Volatile, Import, Address => To_Address (CLINT_MTIME);
    Mtime_High  : Unsigned_32
-     with Volatile, Import,
-          Address => To_Address (Board.CLINT_Base_Address + 16#BFFC#);
+     with Volatile, Import, Address => To_Address (CLINT_MTIME + Half);
+
+   Compare : constant :=
+     CLINT_MTIMECMP0
+     + Board.PLIC_Hart_Id * (CLINT_MTIMECMP1 - CLINT_MTIMECMP0);
+   --  The one of this hart
 
    Compare_Low  : Unsigned_32
-     with Volatile, Import,
-          Address => To_Address (Board.CLINT_Base_Address + 16#4000#
-                                 + 8 * Board.PLIC_Hart_Id);
+     with Volatile, Import, Address => To_Address (Compare);
    Compare_High : Unsigned_32
-     with Volatile, Import,
-          Address => To_Address (Board.CLINT_Base_Address + 16#4004#
-                                 + 8 * Board.PLIC_Hart_Id);
+     with Volatile, Import, Address => To_Address (Compare + Half);
 
    ---------------
    -- Interrupt --

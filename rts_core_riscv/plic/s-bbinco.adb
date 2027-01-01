@@ -13,12 +13,15 @@ pragma Restrictions (No_Elaboration_Code);
 
 with Interfaces;              use Interfaces;
 with System.BB.Board_Parameters;
+with System.BB.Interrupt_Controller.Registers;
 with System.Faults;
 with System.Machine_Code;     use System.Machine_Code;
 with System.PLIC_Map;         use System.PLIC_Map;
 with System.Storage_Elements; use System.Storage_Elements;
 
 package body System.BB.Interrupt_Controller is
+
+   use Registers;
 
    package Board renames System.BB.Board_Parameters;
    use type CPU_Specific.Register_Word;
@@ -36,27 +39,37 @@ package body System.BB.Interrupt_Controller is
    Context : constant :=
      (if Board.PLIC_Hart_Id = 0 then 0 else 2 * Board.PLIC_Hart_Id - 1);
 
+   pragma Compile_Time_Error
+     (Max_Level /= PLIC_PRIORITY1_PRIORITY,
+      "System.PLIC_Map is for another number of priority bits");
+
+   Word_Bytes : constant := 4;
+
    type Priority_Table is array (1 .. Sources) of Unsigned_32
      with Volatile_Components;
-   type Enable_Words is array (0 .. 31) of Unsigned_32
+   type Enable_Words is array
+     (0 .. (PLIC_ENABLE_H1_M0 - PLIC_ENABLE_H0_M0) / Word_Bytes - 1)
+     of Unsigned_32
      with Volatile_Components;
    type Enable_Table is array (Context_Id) of Enable_Words
      with Volatile_Components;
 
-   type Control_Words is array (0 .. 1023) of Unsigned_32
+   type Control_Words is array
+     (0 .. (PLIC_THRESHOLD_H1_M - PLIC_THRESHOLD_H0_M) / Word_Bytes - 1)
+     of Unsigned_32
      with Volatile_Components;
    type Control_Table is array (Context_Id) of Control_Words
      with Volatile_Components;
    Threshold      : constant := 0;        --  index of Control_Words
-   Claim_Complete : constant := 1;
+   Claim_Complete : constant :=
+     (PLIC_CLAIM_COMPLETE_H0_M - PLIC_THRESHOLD_H0_M) / Word_Bytes;
 
    Priorities : Priority_Table
-     with Import, Address => To_Address (Board.PLIC_Base_Address + 4);
+     with Import, Address => To_Address (PLIC_PRIORITY1);
    Enables    : Enable_Table
-     with Import, Address => To_Address (Board.PLIC_Base_Address + 16#2000#);
+     with Import, Address => To_Address (PLIC_ENABLE_H0_M0);
    Control    : Control_Table
-     with Import,
-          Address => To_Address (Board.PLIC_Base_Address + 16#20_0000#);
+     with Import, Address => To_Address (PLIC_THRESHOLD_H0_M);
 
    ----------------
    -- Initialize --
@@ -111,7 +124,7 @@ package body System.BB.Interrupt_Controller is
      (Interrupt : BBI.Interrupt_ID) return Any_Priority
    is
      (if Interrupt = Timer_ID then Interrupt_Priority'Last
-      else To_Priority (Priorities (Interrupt) and Max_Level,
+      else To_Priority (Priorities (Interrupt) and PLIC_PRIORITY1_PRIORITY,
                         Interrupt_Priority'First));
 
    ----------------------------

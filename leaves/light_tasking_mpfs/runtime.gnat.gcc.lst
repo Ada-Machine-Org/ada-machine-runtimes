@@ -108,6 +108,7 @@ s-cautns.adb
 s-cautns.ads
 s-chires.adb
 s-chires.ads
+s-chrere.ads
 s-conblo.ads
 s-conrin.adb
 s-conrin.ads
@@ -228,6 +229,7 @@ s-memory.ads
 s-memset.adb
 s-memset.ads
 s-memtyp.ads
+s-mpclre.ads
 s-mpfclo.adb
 s-mpfclo.ads
 s-pack03.adb

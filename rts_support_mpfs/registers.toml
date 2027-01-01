@@ -1,0 +1,16 @@
+#  What the units of this crate use. tools/gen_registers.py writes the files.
+#
+#  The FU540 has none of these registers: the units do nothing there.
+
+[[package]]
+unit = "System.MPFS_Clock.Registers"
+file = "src/s-mpclre.ads"
+part_of = "Hardware"
+svd = ["mpfs"]
+items = ["SYSREG.RTC_CLOCK_CR{PERIOD,ENABLE}"]
+
+[[package]]
+unit = "System.Chip_Reset.Registers"
+file = "src/s-chrere.ads"
+svd = ["mpfs"]
+items = ["SYSREG.MSS_RESET_CR{}"]

@@ -2,14 +2,13 @@
 --
 --  System.Chip_Reset for PolarFire SoC: resets all harts and peripherals
 
-with Interfaces;              use Interfaces;
 with System.BB.Board_Parameters;
-with System.Storage_Elements; use System.Storage_Elements;
+with System.Chip_Reset.Registers;
 
 package body System.Chip_Reset with SPARK_Mode => Off is
 
-   MSS_RESET_CR : Unsigned_32
-     with Volatile, Import, Address => To_Address (16#2000_2018#);
+   Key : constant := 16#DEAD#;
+   --  The value that resets; the SVD has no name for it
 
    -------------
    -- Request --
@@ -18,7 +17,7 @@ package body System.Chip_Reset with SPARK_Mode => Off is
    procedure Request is
    begin
       if System.BB.Board_Parameters.Is_PolarFire then
-         MSS_RESET_CR := 16#DEAD#;
+         Registers.SYSREG_MSS_RESET_CR := Key;
       end if;
    end Request;
 

@@ -1,8 +1,8 @@
 --  SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
 --
 --  System.BB.Board_Parameters for the U54 harts of PolarFire SoC and FU540.
---  Sources: Hart Software Services, commit 5e3f869 (mss_plic.h, mss_sysreg.h,
---  mss_clint.h); SiFive FU540-C000 manual, chapters 8 to 10.
+--  Sources: Hart Software Services, commit 5e3f869 (mss_plic.h); SiFive
+--  FU540-C000 manual, chapters 8 to 10.
 
 pragma Restrictions (No_Elaboration_Code);
 
@@ -20,9 +20,6 @@ package System.BB.Board_Parameters is
 
    Owns_Chip : constant Boolean := Cfg.Boot_Role = Cfg.Primary;
    --  This program is the first to run and nobody else needs the chip
-
-   CLINT_Base_Address : constant := 16#0200_0000#;
-   PLIC_Base_Address  : constant := 16#0C00_0000#;
 
    PLIC_Nbr_Of_Harts   : constant := 5;
    PLIC_Hart_Id        : constant := Cfg.Hart;

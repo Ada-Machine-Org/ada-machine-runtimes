@@ -22,6 +22,7 @@ a-taster.ads
 context_switch.S
 s-bbalar.adb
 s-bbalar.ads
+s-bbalre.ads
 s-bbbosu.adb
 s-bbbosu.ads
 s-bbcppr.adb
@@ -48,6 +49,7 @@ s-bbtime.adb
 s-bbtime.ads
 s-bcprmu.adb
 s-bcprmu.ads
+s-bicore.ads
 s-interr.adb
 s-interr.ads
 s-maidon.adb

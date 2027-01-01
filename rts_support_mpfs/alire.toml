@@ -3,7 +3,7 @@
 name = "rts_support_mpfs"
 description = "Start, timer and linker scripts for PolarFire SoC runtimes"
 version = "16.1.0-dev"
-licenses = "GPL-3.0-or-later WITH GCC-exception-3.1"
+licenses = "GPL-3.0-or-later WITH GCC-exception-3.1 AND CC-BY-4.0"
 authors = ["AdaCore", "Ada-Machine contributors"]
 maintainers-logins = ["thymythos"]
 tags = ["embedded", "runtime"]
