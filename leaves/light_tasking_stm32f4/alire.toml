@@ -8,8 +8,8 @@ description = "STM32F4 runtime, light-tasking profile"
 long-description = """
 The Ada runtime for STM32F401, F405, F407, F411 and F446, profile `light-tasking`: Jorvik tasking, only local exception handling.
 
-For GNAT-LLVM. README.md and docs/chips of the repository say how to use it,
-docs/STATUS.md what has been tested on a board.
+For GNAT-LLVM, or GNAT with GCC. README.md and docs/chips of the repository say
+how to use it, docs/STATUS.md what has been tested on a board.
 """
 version = "16.1.0-dev"
 licenses = "GPL-3.0-or-later WITH GCC-exception-3.1 AND Apache-2.0 WITH LLVM-exception AND Apache-2.0"
@@ -137,10 +137,16 @@ default = 0
 type = "Boolean"
 default = false
 
+#  The project of the application names the crate of its compiler: "gnat" alone
+#  gives the native one. The values are for gnat_llvm and for the crate of GNAT
+#  for this target.
+[gpr-externals]
+RTS_COMPILER = ["llvm", "gcc"]
+
 [[depends-on]]
-gnat_llvm = "^16.1.7"
+gnat = "^16.1.0"
 rts_sources = "*"
-rts_builtins = "*"
+rts_llvm_builtins = "*"
 rts_core_cortexm = "*"
 rts_support_stm32f4 = "*"
 
@@ -155,6 +161,6 @@ command = ["sh", "gen-ada-source-path.sh", "pre-build"]
 
 [[pins]]
 rts_sources = { path = "../../rts_sources" }
-rts_builtins = { path = "../../rts_builtins" }
+rts_llvm_builtins = { path = "../../rts_llvm_builtins" }
 rts_core_cortexm = { path = "../../rts_core_cortexm" }
 rts_support_stm32f4 = { path = "../../rts_support_stm32f4" }

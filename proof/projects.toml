@@ -103,7 +103,7 @@ variants = [
 
 [esp32c3]
 leaf = "light_tasking_esp32c3"
-units = ["s-espclo.adb", "s-chires.adb", "s-closta.ads", "s-synval.ads"]
+units = ["s-espclo.adb", "s-chires.adb", "s-closta.ads", "s-synext.ads", "s-synval.ads"]
 level = 1
 variants = [
   { CPU_MHz = 160 },
@@ -134,20 +134,20 @@ units = ["s-espclo.adb", "s-closta.ads"]
 level = 1
 variants = [ {}, { CPU_MHz = 80 } ]
 
-[teensy4]
-leaf = "light_teensy4"
+[imxrt1062]
+leaf = "light_imxrt1062"
 units = ["s-imxclo.adb", "s-imxmpu.adb", "s-imxtem.adb", "s-chista.adb", "s-closta.ads"]
 level = 1
 #  Not with Temperature_Limit 0: the sensor is then left out, and "In_Out" is
 #  no longer true
 variants = [
-  { Device = "teensy41" },
-  { Device = "teensy40", ITCM_KB = 288, CPU_MHz = 396, OCRAM_Cached = false },
-  { Device = "teensy_micromod", ITCM_KB = 480, Code_Memory = "ocram", CPU_MHz = 84, Temperature_Limit = 40 },
+  { Board = "teensy41" },
+  { Board = "teensy40", ITCM_KB = 288, CPU_MHz = 396, OCRAM_Cached = false },
+  { Board = "teensy_micromod", ITCM_KB = 480, Code_Memory = "ocram", CPU_MHz = 84, Temperature_Limit = 40 },
 ]
 
-[teensy32]
-leaf = "light_teensy32"
+[mk20]
+leaf = "light_mk20"
 units = ["s-kinclo.adb", "s-closta.ads"]
 level = 1
 variants = [
@@ -155,18 +155,18 @@ variants = [
   { CPU_MHz = 24 },
 ]
 
-[teensy3x]
-leaf = "light_teensy3x"
+[mk6x]
+leaf = "light_mk6x"
 units = ["s-kinclo.adb", "s-closta.ads"]
 level = 1
 variants = [
-  { Device = "teensy36", CPU_MHz = 120 },
-  { Device = "teensy36", CPU_MHz = 180 },
-  { Device = "teensy35", CPU_MHz = 60 },
+  { Device = "mk66fx1m0", CPU_MHz = 120 },
+  { Device = "mk66fx1m0", CPU_MHz = 180 },
+  { Device = "mk64fx512", CPU_MHz = 60 },
 ]
 
-[teensylc]
-leaf = "light_teensylc"
+[mkl26]
+leaf = "light_mkl26"
 units = ["s-kinclo.adb", "s-closta.ads"]
 level = 1
 variants = [

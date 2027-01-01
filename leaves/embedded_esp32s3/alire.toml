@@ -8,8 +8,8 @@ description = "ESP32-S3 runtime, embedded profile"
 long-description = """
 The Ada runtime for ESP32-S3, one processor of two, without radio, profile `embedded`: Jorvik tasking, exception propagation, controlled types.
 
-For GNAT-LLVM. README.md and docs/chips of the repository say how to use it,
-docs/STATUS.md what has been tested on a board.
+For GNAT-LLVM only. README.md and docs/chips of the repository say
+how to use it, docs/STATUS.md what has been tested on a board.
 """
 version = "16.1.0-dev"
 licenses = "GPL-3.0-or-later WITH GCC-exception-3.1 AND Apache-2.0 WITH LLVM-exception AND Apache-2.0 AND MIT"
@@ -123,8 +123,8 @@ default = false
 [[depends-on]]
 gnat_llvm = "^16.1.7"
 rts_sources = "*"
-rts_builtins = "*"
-rts_unwind = "*"
+rts_llvm_builtins = "*"
+rts_llvm_unwind = "*"
 rts_core_xtensa = "*"
 rts_support_esp32s3 = "*"
 
@@ -139,7 +139,7 @@ command = ["sh", "gen-ada-source-path.sh", "pre-build"]
 
 [[pins]]
 rts_sources = { path = "../../rts_sources" }
-rts_builtins = { path = "../../rts_builtins" }
-rts_unwind = { path = "../../rts_unwind" }
+rts_llvm_builtins = { path = "../../rts_llvm_builtins" }
+rts_llvm_unwind = { path = "../../rts_llvm_unwind" }
 rts_core_xtensa = { path = "../../rts_core_xtensa" }
 rts_support_esp32s3 = { path = "../../rts_support_esp32s3" }

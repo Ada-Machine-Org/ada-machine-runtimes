@@ -4,6 +4,7 @@ identity
 nothing after the raise
 information
 traceback
+traceback begins where it was raised
 saved, reraised
 reraise
 elaboration of a package

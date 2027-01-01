@@ -39,7 +39,8 @@ with System.BB.Parameters;
 package System.BB.CPU_Primitives is
    pragma Preelaborate;
 
-   type Word is mod 2**System.Word_Size;
+   type Word is mod 2**Standard'Address_Size;
+   --  Not System.Word_Size: it is 8 with GCC
    pragma Provide_Shift_Operators (Word);
 
    ------------------------
@@ -136,7 +137,7 @@ package System.BB.CPU_Primitives is
 
 private
    Context_Buffer_Size : constant :=
-     Parameters.Context_Buffer_Capacity * System.Word_Size;
+     Parameters.Context_Buffer_Capacity * Standard'Address_Size;
 
    type Context_Buffer is array (Context_Id) of System.Address;
    for Context_Buffer'Size use Context_Buffer_Size;

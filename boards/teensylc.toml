@@ -1,5 +1,5 @@
 title = "Teensy LC"
-family = "teensylc"
+family = "mkl26"
 profiles = ["light", "light_tasking"]
 without = ["contracts_numerics"]     #  too large
 note = "The orange LED, pin 13."

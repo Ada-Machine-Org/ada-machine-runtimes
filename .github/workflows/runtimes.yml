@@ -1,7 +1,8 @@
 #  Are the generated crates current, does every runtime build and pass its
 #  tests in the simulators, and is what GNATprove has proved still proved?
 #
-#  The compiler is the release that families/compiler.toml names.
+#  The compilers are the releases that compilers/*/compiler.toml name. GNAT-LLVM
+#  is the default. What GNAT with GCC can compile is tested with it, too.
 name: runtimes
 
 on:
@@ -51,8 +52,16 @@ jobs:
         run: tools/provenance.py
       - id: families
         run: |
-          python3 -c 'import sys, json; sys.path.insert(0, "tools"); import gen_leaves
-          print("list=" + json.dumps(gen_leaves.family_names()))' >> "$GITHUB_OUTPUT"
+          python3 - >> "$GITHUB_OUTPUT" <<'END'
+          import json, sys
+          sys.path.insert(0, "tools")
+          import gen_leaves
+          families = gen_leaves.family_names()
+          print("list=" + json.dumps(
+              [{"family": f, "compiler": "llvm"} for f in families]
+              + [{"family": f, "compiler": "gcc"} for f in families
+                 if gen_leaves.load(f"families/{f}.toml")["arch"] in gen_leaves.GCC]))
+          END
 
   test:
     needs: checks
@@ -61,11 +70,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        family: ${{ fromJSON(needs.checks.outputs.families) }}
-    name: ${{ matrix.family }}
+        include: ${{ fromJSON(needs.checks.outputs.families) }}
+    name: ${{ matrix.family }} ${{ matrix.compiler }}
     steps:
       - uses: actions/checkout@v4
-      - run: ci/fetch-compiler.sh ~/gnat-llvm
+      #  Also for GCC: the tools look at the images with llvm-nm and others
+      - run: ci/fetch-compiler.sh llvm ~/gnat-llvm
+      - if: matrix.compiler == 'gcc'
+        run: |
+          ci/fetch-compiler.sh gcc ~/gnat-gcc ${{ matrix.family }}
+          echo ~/gnat-gcc/bin >> "$GITHUB_PATH"
+          echo RTS_COMPILER=gcc >> "$GITHUB_ENV"
       - name: Install simulators and gprbuild
         run: |
           sudo apt-get update
@@ -112,7 +127,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.family }}
+          name: ${{ matrix.family }}-${{ matrix.compiler }}
           path: |
             out/*/*/*.elf
             out/*/*/*.map
@@ -124,9 +139,19 @@ jobs:
     needs: checks
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [llvm, gcc]
+    name: avr_chips ${{ matrix.compiler }}
     steps:
       - uses: actions/checkout@v4
-      - run: ci/fetch-compiler.sh ~/gnat-llvm
+      - run: ci/fetch-compiler.sh llvm ~/gnat-llvm
+      - if: matrix.compiler == 'gcc'
+        run: |
+          ci/fetch-compiler.sh gcc ~/gnat-gcc avr
+          echo ~/gnat-gcc/bin >> "$GITHUB_PATH"
+          echo RTS_COMPILER=gcc >> "$GITHUB_ENV"
       - run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends simavr qemu-system-misc
@@ -142,7 +167,7 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - run: ci/fetch-compiler.sh ~/gnat-llvm
+      - run: ci/fetch-compiler.sh llvm ~/gnat-llvm
       - run: |
           ci/fetch.sh "$FSF/$GPRBUILD" "$GPRBUILD_SHA" ~/gprbuild
           PATH=~/gnat-llvm/bin:~/gprbuild/bin:$PATH tools/board.py --out ~/boards
@@ -157,7 +182,7 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - run: ci/fetch-compiler.sh ~/gnat-llvm
+      - run: ci/fetch-compiler.sh llvm ~/gnat-llvm
       - run: |
           ci/fetch.sh "$FSF/$GPRBUILD" "$GPRBUILD_SHA" ~/gprbuild
           ci/fetch.sh "$FSF/$GNATPROVE" "$GNATPROVE_SHA" ~/gnatprove

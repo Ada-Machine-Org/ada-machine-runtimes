@@ -12,11 +12,12 @@ Before that it checks what a board needs to start, and what could lock it:
                the boot ROM reads
     both       the first stack pointer and entry, and the size
 
-llvm-objcopy, from PATH, writes the file; then it is read again and compared
-with the program. Prints the command for teensy_loader_cli.
+llvm-objcopy or arm-eabi-objcopy, from PATH, writes the file; then it is read
+again and compared with the program. Prints the command for teensy_loader_cli.
 """
 import argparse
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -165,11 +166,14 @@ def main():
         fail(f'{image.end() - first} bytes, but {board} has {size}')
     (check_teensy4 if teensy4 else check_teensy3)(image, board)
 
-    subprocess.run(['llvm-objcopy', '-O', 'ihex', args.elf, target], check=True)
+    objcopy = shutil.which('llvm-objcopy') or shutil.which('arm-eabi-objcopy')
+    if not objcopy:
+        fail('llvm-objcopy or arm-eabi-objcopy must be in PATH')
+    subprocess.run([objcopy, '-O', 'ihex', args.elf, target], check=True)
     wanted = {a + i: b for a, d in image.parts for i, b in enumerate(d)}
     if read_hex(target) != wanted:
         os.remove(target)
-        fail('llvm-objcopy wrote something else than the program')
+        fail(f'{objcopy} wrote something else than the program')
     print(f'{target}: {len(wanted)} bytes, {100 * (image.end() - first) // size} % of {board}')
     print(f'teensy_loader_cli --mcu={board.upper()} -w -v {target}')
 

@@ -44,7 +44,7 @@ procedure Tiny_Test is
 
    Has_16_Registers : constant Boolean := AVR_Device.RAM_Start = 16#40#;
    --  ATtiny4 to 40, 102 and 104: no 32-bit multiplication, and no check of a
-   --  16-bit one, which "mod" has too (rts_builtins/avr/integer/mulsi3.S)
+   --  16-bit one, which "mod" has too (rts_llvm_builtins/avr/integer/mulsi3.S)
 
 begin
    Signal.Started;

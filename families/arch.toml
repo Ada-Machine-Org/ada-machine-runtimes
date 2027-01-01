@@ -1,183 +1,105 @@
-#  One table per instruction set and ABI. Every object of an image, Ada, C or
-#  assembler, runtime or application, has to agree on these switches; the leaf
-#  crates export them (Target_Options).
+#  One table per instruction set and ABI: what the sources have to know. The
+#  switches are in compilers/<compiler>/arch.toml, under the same names.
 #
-#    triple      LLVM target
-#    ada         switches of llvm-gcc
-#    c           switches of clang, for C and assembler
 #    bits        size of an address
 #    sqrt_sp/dp  "hard" if the processor has the square root instruction
 #    fma         "fma" if it has fused multiply-add, else "no_fma"
 #    unwind      "arm" (EHABI), "dwarf", or "none"
-#    builtins    table of rts_builtins/sets.toml
 #    properties  file of this directory with the sizes and alignments of the
 #                types, for GNATprove (-gnateT), which knows only those of the
-#                host. The compiler has written it: llvm-gcc -gnatet=FILE
-#    compiler_properties
-#                true if the compiler has to read it as well, because it is
-#                wrong about them
-#    link        more switches for the linker
+#                host. The compiler has written it: -gnatet=FILE
 #    atomic_primitives
 #                false if the compiler must not use atomic instructions for
 #                its own purposes; default true
-#    rts_c       more switches for the C files of the runtime itself
 #    sources     bits of the machines whose units fit (gnat/word32, param32),
 #                if there are none for its own size
 
 [thumbv6m]
-triple = "thumbv6m-none-eabi"
 properties = "arm.atp"
-ada = ["-mcpu=cortex-m0plus", "-matomics-32"]
-c = ["-mcpu=cortex-m0plus", "-mfloat-abi=soft", "-Xclang", "-target-feature", "-Xclang", "+atomics-32"]
 bits = 32
 sqrt_sp = "soft"
 sqrt_dp = "soft"
 fma = "no_fma"
 unwind = "arm"
-builtins = "armv6m"
 
 [thumbv7em_soft]
-#  "eabi" chooses only how parameters are passed: without -mno-fpregs the
-#  compiler would still compute with the FPU registers
-triple = "thumbv7em-none-eabi"
 properties = "arm.atp"
-ada = ["-mcpu=cortex-m4", "-mno-fpregs"]
-c = ["-mcpu=cortex-m4", "-mfloat-abi=soft"]
 bits = 32
 sqrt_sp = "soft"
 sqrt_dp = "soft"
 fma = "no_fma"
 unwind = "arm"
-builtins = "armv7m"
 
 [thumbv7em_sp]
-triple = "thumbv7em-none-eabihf"
 properties = "arm.atp"
-ada = ["-mcpu=cortex-m4"]
-c = ["-mcpu=cortex-m4", "-mfpu=fpv4-sp-d16", "-mfloat-abi=hard", "-DCOMPILER_RT_ARMHF_TARGET"]
 bits = 32
 sqrt_sp = "hard"
 sqrt_dp = "soft"
 fma = "no_fma"
 unwind = "arm"
-builtins = "armv7m"
 
 [thumbv7em_dp]
-triple = "thumbv7em-none-eabihf"
 properties = "arm.atp"
-ada = ["-mcpu=cortex-m7"]
-c = ["-mcpu=cortex-m7", "-mfpu=fpv5-d16", "-mfloat-abi=hard", "-DCOMPILER_RT_ARMHF_TARGET"]
 bits = 32
 sqrt_sp = "hard"
 sqrt_dp = "hard"
 fma = "no_fma"
 unwind = "arm"
-builtins = "armv7m"
 
 [thumbv8m_sp]
-triple = "thumbv8m.main-none-eabihf"
 properties = "arm.atp"
-ada = ["-mcpu=cortex-m33"]
-c = ["-mcpu=cortex-m33", "-mfpu=fpv5-sp-d16", "-mfloat-abi=hard", "-DCOMPILER_RT_ARMHF_TARGET"]
 bits = 32
 sqrt_sp = "hard"
 sqrt_dp = "soft"
 fma = "no_fma"
 unwind = "arm"
-builtins = "armv7m"
 
-#  -mcpu/-mmcu come from the variable Device (key "mcu" of the family). double
-#  has 32 bits as Long_Float has; the C files of the runtime are the routines
-#  for the 64 bits of Long_Long_Float.
 [avr]
-triple = "avr"
 properties = "avr.atp"
-ada = []
-c = []
-rts_c = ["-mdouble=64"]
-link = ["-Qunused-arguments"]   #  clang has no start files for AVR to leave out
 bits = 16
 sources = 32
 sqrt_sp = "soft"
 sqrt_dp = "soft"
 fma = "no_fma"
 unwind = "none"
-builtins = "avr"
 atomic_primitives = false
 
 [rv64gc]
-triple = "riscv64-none-elf"
 properties = "riscv64.atp"
-ada = ["-march=rv64gc", "-mabi=lp64d", "-mcmodel=medany"]
-c = ["-march=rv64gc", "-mabi=lp64d", "-mcmodel=medany"]
 bits = 64
 sqrt_sp = "hard"
 sqrt_dp = "hard"
 fma = "fma"
 unwind = "dwarf"
-builtins = "riscv64"
 
 [rv32imc]
-triple = "riscv32-none-elf"
 properties = "riscv32.atp"
-ada = ["-march=rv32imc_zicsr", "-mabi=ilp32", "-mforced-atomics"]
-c = ["-march=rv32imc_zicsr", "-mabi=ilp32", "-Xclang", "-target-feature", "-Xclang", "+forced-atomics"]
 bits = 32
 sqrt_sp = "soft"
 sqrt_dp = "soft"
 fma = "no_fma"
 unwind = "dwarf"
-builtins = "riscv32"
-
-#  Xtensa. The compiler believes that no object needs an alignment above 4 and
-#  then rejects Long_Float in system.ads; hence compiler_properties. Square
-#  root is a call of the library function, never an instruction.
-#
-#  Clang 21 compiles for Xtensa but refuses to call the linker ("unknown target
-#  triple"), because it has no name for the emulation. The linker needs none: it
-#  takes the machine from the object files. Of the targets that Clang knows, AVR
-#  is the one for which it passes on nothing but our own switches; hence "link".
 
 [lx7_esp32s3]
-triple = "xtensa-none-elf"
-ada = ["-mcpu=esp32s3"]
-c = ["-mcpu=esp32s3"]
 bits = 32
 sqrt_sp = "soft"
 sqrt_dp = "soft"
 fma = "no_fma"
 unwind = "dwarf"
-builtins = "xtensa"
 properties = "xtensa.atp"
-compiler_properties = true
-link = ["--target=avr", "-Wno-avr-rtlib-linking-quirks", "-Qunused-arguments"]
 
 [lx6_esp32]
-triple = "xtensa-none-elf"
-ada = ["-mcpu=esp32"]
-c = ["-mcpu=esp32"]
 bits = 32
 sqrt_sp = "soft"
 sqrt_dp = "soft"
 fma = "no_fma"
 unwind = "dwarf"
-builtins = "xtensa"
 properties = "xtensa.atp"
-compiler_properties = true
-link = ["--target=avr", "-Wno-avr-rtlib-linking-quirks", "-Qunused-arguments"]
 
-#  No atomic instruction: a read-modify-write is a call of __sync_*, which
-#  rts_core_xtensa supplies
 [lx106_esp8266]
-triple = "xtensa-none-elf"
-ada = ["-mcpu=esp8266", "-mforced-atomics"]
-c = ["-mcpu=esp8266", "-Xclang", "-target-feature", "-Xclang", "+forced-atomics"]
 bits = 32
 sqrt_sp = "soft"
 sqrt_dp = "soft"
 fma = "no_fma"
 unwind = "dwarf"
-builtins = "xtensa"
 properties = "xtensa.atp"
-compiler_properties = true
-link = ["--target=avr", "-Wno-avr-rtlib-linking-quirks", "-Qunused-arguments"]

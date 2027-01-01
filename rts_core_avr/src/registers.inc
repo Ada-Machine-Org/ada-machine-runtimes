@@ -3,7 +3,10 @@
  * Differences between the AVR architectures, for our assembler files.
  * Addresses of registers are those of the data space (device.inc).
  */
-#include "avr_macros.h"
+#include "device.inc"
+#ifdef __clang__
+#include "avr_macros.h"	/* what GCC predefines */
+#endif
 
 #ifdef __AVR_HAVE_JMP_CALL__
 #  define XCALL call

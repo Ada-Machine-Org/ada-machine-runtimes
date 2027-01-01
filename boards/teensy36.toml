@@ -1,5 +1,5 @@
 title = "Teensy 3.6"
-family = "teensy3x"
+family = "mk6x"
 profiles = ["light", "light_tasking", "embedded"]
 note = "The orange LED, pin 13."
 flash = '''
@@ -13,7 +13,7 @@ Or open the image in the Teensy Loader and press the button. The board restarts 
 '''
 
 [settings]
-Device = "teensy36"
+Device = "mk66fx1m0"
 
 #  Pin 13 is PTC5
 [led]

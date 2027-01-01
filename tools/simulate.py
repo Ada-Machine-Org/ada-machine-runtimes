@@ -175,10 +175,12 @@ def excluded(simulator, spec):
 
 def run(elf, simulator, settings, spec, timeout):
     """-> {"console": text, "simulator": name} or {"skip": reason}"""
+    compiler = os.environ.get('RTS_COMPILER', 'llvm')
     if isinstance(simulator, list):
         known = [s for s in simulator
                  if all(settings[n] in v for n, v in s.get('only', {}).items())
                  and not excluded(s, spec)
+                 and compiler in s.get('compilers', [compiler])
                  and os.environ.get('RTS_SIMULATOR', s.get('kind', 'qemu')) == s.get('kind', 'qemu')]
         simulator = known[0] if known else None
     if not simulator:
@@ -407,11 +409,12 @@ def run_rp2(elf, simulator, settings, spec, timeout):
     if not shutil.which('node') or not os.path.isdir(f'{packages}/{chip}js'):
         return {'skip': f'node or {chip}js is missing: see tools/rp2sim'}
     end = spec.get('end', r'^(DONE|FAILED)')
-    try:     # "timeout" is simulated time, which may pass faster or slower
+    try:     # "timeout" is simulated time, which may pass faster or slower. The
+             # longest test takes more than a minute on a slow computer.
         r = subprocess.run(['node', f'{here}/run.cjs', packages, chip, elf, str(timeout), end,
-                            str(settings['XOSC_Hz'] / 1e6)], capture_output=True, text=True, timeout=90)
+                            str(settings['XOSC_Hz'] / 1e6)], capture_output=True, text=True, timeout=400)
     except subprocess.TimeoutExpired:
-        return {'console': 'FAILED simulator: no end after 90 s', 'simulator': f'{chip}js'}
+        return {'console': 'FAILED simulator: no end after 400 s', 'simulator': f'{chip}js'}
     with open(f'{elf[:-4]}.simulator.log', 'w') as f:
         f.write(r.stdout + r.stderr)
     if r.returncode:
@@ -495,11 +498,17 @@ def run_simavr(elf, simulator, settings, spec, timeout):
     try:
         gdb = Gdb(port)
         console = reader(gdb.memory, elf, spec, 2, gdb.store)
+        pause, before = 0.1, ''
         while time.time() < end:
             gdb.send('c')
-            time.sleep(0.1)
+            time.sleep(pause)
             gdb.sock.sendall(b'\x03')
-            gdb.receive()
+            state = gdb.receive()       # flags, stack pointer, program counter
+            #  If simavr is stopped in a "sleep", it starts the whole wait
+            #  again. It never gets to the end of a wait that is longer than
+            #  our pause, so the pause grows while the processor stays there
+            pause = min(2 * pause, 1.6) if state == before else 0.1
+            before = state
             console.poll()
             text = console.text.decode('latin-1')
             if re.search(spec.get('end', r'^(DONE|FAILED)'), text, re.M):

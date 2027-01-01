@@ -12,6 +12,9 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gen_leaves  # noqa: E402
+
 #  Supplied by the linker script, by the binder, or by the application
 ALLOWED = re.compile(r'^(main|__\w*(start|end|load|size|reserve)|_end|__data_load|'
                      r'__vectors|__gnat_ada_main_program_name|adainit|adafinal)$')
@@ -28,6 +31,22 @@ def linker_symbols():
         for script in glob.glob(f'{root}/{crate.lower()}/{folder}/*.ld'):
             names |= set(re.findall(r'^\s*(?:PROVIDE\()?([\w$]+)\s*=', open(script).read(), re.M))
     return names
+
+
+def compiler_libraries():
+    """With GCC, its libraries have the support routines. GNAT-LLVM has none."""
+    if os.environ.get('RTS_COMPILER') != 'gcc':
+        return []
+    text = open(f'{lib}/../alire.toml').read()
+    family = gen_leaves.load('families/%s.toml' % re.search(r'^#  families/(\w+)\.toml', text, re.M)[1])
+    gcc = gen_leaves.GCC[family['arch']]
+    cmd = [f'{gcc["target"]}-gcc', *gcc['switches']]
+    if 'mcu' in family:
+        config = open(glob.glob(f'{lib}/../gnat_config/*.gpr')[0]).read()
+        cmd.append(gcc['device'] + re.search(rf'^ *{family["mcu"]} .*:= "(.*)";', config, re.M)[1])
+    names = [f'lib{x[2:]}.a' for x in gcc.get('libs', ['-lgcc'])]
+    return [subprocess.run([*cmd, f'-print-file-name={n}'], capture_output=True, text=True,
+                           check=True).stdout.strip() for n in names]
 
 
 from_linker = linker_symbols()
@@ -53,6 +72,10 @@ for a in sorted(glob.glob(f'{lib}/lib*.a')):
             undefined[m[3]].add(m[1])
         elif m[2] not in 'vw':
             defined.add(m[3])
+for a in compiler_libraries():
+    out = subprocess.run(['llvm-nm', '--defined-only', a], capture_output=True,
+                         text=True).stdout
+    defined |= {line.split()[-1] for line in out.splitlines() if len(line.split()) == 3}
 bad = 0
 for u, by in sorted(lost.items()):
     bad += 1

@@ -29,6 +29,8 @@
 with System.BB.Parameters;
 with System.BB.Protection;
 
+with System.Interrupt_Lock;
+
 with System.Multiprocessors;
 with System.Multiprocessors.Fair_Locks;
 with System.Multiprocessors.Spin_Locks;
@@ -206,7 +208,19 @@ package body System.BB.Execution_Time is
       L  : Word;
       H2 : Word;
 
+      Before : Interrupt_Lock.Previous;
+
    begin
+      --  The parts are not atomic on a processor of 8 bits
+
+      if Standard'Address_Size < 32 then
+         Interrupt_Lock.Acquire (Before);
+         H2 := Th.Execution_Time.High;
+         L  := Th.Execution_Time.Low;
+         Interrupt_Lock.Release (Before);
+         return Time.Time (H2) * 2 ** 32 + Time.Time (L);
+      end if;
+
       --  Read parts in that order
 
       H1 := Th.Execution_Time.High;

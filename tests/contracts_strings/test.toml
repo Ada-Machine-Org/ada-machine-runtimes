@@ -9,5 +9,5 @@ timeout = 120
 #  Strings of 256 characters: more than the small stacks of these have room for
 [settings_for]
 samd21 = ["Main_Stack_Size=3072", "Secondary_Stack_Size=1024"]
-teensylc = ["Main_Stack_Size=3072", "Secondary_Stack_Size=1024"]
+mkl26 = ["Main_Stack_Size=3072", "Secondary_Stack_Size=1024"]
 test_armv6m = ["Main_Stack_Size=3072", "Secondary_Stack_Size=1024"]

@@ -2,7 +2,7 @@
 #  that they leave the interrupt mask alone
 main = "atomics_c_test"
 languages = ["Ada", "C"]
-families = ["rp2040", "rp2350", "samd21", "teensylc", "test_armv6m", "test_armv8m", "esp8266", "esp32", "esp32s3", "test_lx106"]
+families = ["avr", "esp32c3", "rp2040", "rp2350", "samd21", "mkl26", "test_armv6m", "test_armv8m", "esp8266", "esp32", "esp32s3", "test_lx106"]
 expect = ['^DONE']
 refuse = ['FAILED']
 timeout = 20

@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TABLE = f'{ROOT}/provenance.csv'
 FIELDS = ['path', 'class', 'origin', 'commit', 'upstream_path', 'git_blob',
           'licence', 'note']
-SKIP = ('compiler-rt',)     # one origin for all: see rts_builtins/README.md
+SKIP = ('compiler-rt',)     # one origin for all: see rts_llvm_builtins/README.md
 
 
 def files():

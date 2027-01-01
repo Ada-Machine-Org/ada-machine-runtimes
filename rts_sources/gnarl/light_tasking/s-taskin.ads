@@ -321,12 +321,14 @@ package System.Tasking is
       --
       --  Protection: Only written by Self, accessed by anyone
 
-      Protected_Action_Nesting : Natural;
-      pragma Atomic (Protected_Action_Nesting);
+      Protected_Action_Nesting : Natural
+      with Atomic => Standard'Address_Size >= 32, Volatile;
       --  The dynamic level of protected action nesting for this task. This
       --  field is needed for checking whether potentially blocking operations
       --  are invoked from protected actions. pragma Atomic is used because it
-      --  can be read/written from protected interrupt handlers.
+      --  can be read/written from protected interrupt handlers. On a
+      --  processor of 8 bits it is only volatile: a handler leaves the value
+      --  that it has found.
 
       LL : aliased Task_Primitives.Private_Data;
       --  Control block used by underlying low-level tasking service (GNULLI)

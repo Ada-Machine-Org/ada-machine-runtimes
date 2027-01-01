@@ -111,7 +111,7 @@ is
    type double      is new Standard.Long_Float;
    type long_double is new Standard.Long_Float;
    --  32 bits, as double and long double have in Clang and in GCC before
-   --  version 10. Later versions of GCC need -mlong-double=32 for that.
+   --  version 10. Later versions of GCC have -mlong-double=32 for that.
 
    ----------------------------
    -- Characters and Strings --

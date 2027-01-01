@@ -1,0 +1,57 @@
+#  The switches of GNAT with GCC, for each table of families/arch.toml that it
+#  can compile for. A family without a table here is for GNAT-LLVM only. Those
+#  for Xtensa are: GNAT with GCC exists for the ESP32, but GPRbuild does not know
+#  how to make a library for its target.
+#
+#    target        name that the tools of this compiler begin with
+#    switches      processor and ABI, for Ada, C and assembler
+#    c             more switches for C
+#    device        switch for the variable that chooses the processor (key
+#                  "mcu" of the family)
+#    strict_align  switches for a family with strict_align = true
+#    atomics       true if the processor has no atomic instructions: the
+#                  compiler then calls functions (rts_sources/gcc_atomics)
+#    libs          libraries of the compiler: support routines, unwinder
+
+#  Assembler in Ada and C is in the unified syntax, as clang wants it
+[thumbv6m]
+target = "arm-eabi"
+switches = ["-mcpu=cortex-m0plus", "-mthumb", "-mfloat-abi=soft", "-masm-syntax-unified"]
+atomics = true
+
+[thumbv7em_soft]
+target = "arm-eabi"
+switches = ["-mcpu=cortex-m4", "-mthumb", "-mfloat-abi=soft"]
+strict_align = ["-mno-unaligned-access"]
+
+[thumbv7em_sp]
+target = "arm-eabi"
+switches = ["-mcpu=cortex-m4", "-mthumb", "-mfpu=fpv4-sp-d16", "-mfloat-abi=hard"]
+strict_align = ["-mno-unaligned-access"]
+
+[thumbv7em_dp]
+target = "arm-eabi"
+switches = ["-mcpu=cortex-m7", "-mthumb", "-mfpu=fpv5-d16", "-mfloat-abi=hard"]
+
+[thumbv8m_sp]
+target = "arm-eabi"
+switches = ["-mcpu=cortex-m33", "-mthumb", "-mfpu=fpv5-sp-d16", "-mfloat-abi=hard"]
+
+#  The libraries of avr-libc supply the functions of Float and copies of memory.
+#  Interfaces.C.long_double has 32 bits, as "long double" has for clang.
+[avr]
+target = "avr"
+switches = []
+c = ["-mlong-double=32"]
+device = "-mmcu="
+atomics = true
+libs = ["-lm", "-lc", "-lgcc"]
+
+[rv64gc]
+target = "riscv64-elf"
+switches = ["-march=rv64gc", "-mabi=lp64d", "-mcmodel=medany"]
+
+[rv32imc]
+target = "riscv64-elf"
+switches = ["-march=rv32imc_zicsr", "-mabi=ilp32"]
+atomics = true

@@ -2,8 +2,8 @@
 #  report says which one. On the ESP32 and ESP32-S3 it has a level that
 #  System.Interrupt_Lock does not mask: it must not come again and again.
 main = "own_fault_handler_line_test"
-families = ["nrf52", "rp2040", "rp2350", "samd21", "samd51", "stm32f4", "teensy32", "teensy3x", "teensy4",
-            "teensylc", "test_armv6m", "test_armv7em_dp", "test_armv7em_soft", "test_armv8m",
+families = ["nrf52", "rp2040", "rp2350", "samd21", "samd51", "stm32f4", "mk20", "mk6x", "imxrt1062",
+            "mkl26", "test_armv6m", "test_armv7em_dp", "test_armv7em_soft", "test_armv8m",
             "esp32", "esp32s3", "esp8266", "test_lx106"]
 profiles = ["light"]
 not_in = ["rp2"]

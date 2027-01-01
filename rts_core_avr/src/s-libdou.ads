@@ -1,8 +1,9 @@
 --  SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
 --
---  System.Libm_Double for AVR: the functions of avr-libc (rts_builtins/avr),
---  written in assembler for Long_Float, which has 32 bits here. avr-libc has no
---  inverse hyperbolic functions; those are in the body.
+--  System.Libm_Double for AVR: the functions of avr-libc (for GNAT-LLVM they
+--  are in rts_llvm_builtins/avr), written in assembler for Long_Float, which
+--  has 32 bits here. avr-libc has no inverse hyperbolic functions; those are
+--  in the body.
 
 package System.Libm_Double is
    pragma Pure;

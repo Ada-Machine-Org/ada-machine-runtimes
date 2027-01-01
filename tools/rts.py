@@ -11,7 +11,10 @@ one of tests/. The tool does what Alire does before a build (it writes
 gnat_config/ and ada_source_path), but in a copy of the crate, so that the
 checkout stays clean and several builds can run at the same time.
 
-The compiler (llvm-gnat1, clang, lld) and gprbuild are taken from PATH.
+The compiler and gprbuild are taken from PATH. RTS_COMPILER=gcc in the
+environment builds with GNAT with GCC (arm-eabi-gcc, avr-gcc, riscv64-elf-gcc)
+instead of GNAT-LLVM. The tools that look at the result
+are those of LLVM (llvm-nm, llvm-readelf, llvm-objcopy) in both cases.
 """
 import argparse
 import os
@@ -25,6 +28,7 @@ sys.path.insert(0, HERE)
 import simulate  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
+COMPILER = os.environ.get('RTS_COMPILER', 'llvm')
 OUT = os.environ.get('RTS_OUT', os.path.join(ROOT, 'out'))
 
 
@@ -133,7 +137,7 @@ with "runtime_build.gpr";
 {withs}with "target_options.gpr";
 project Test_App is
    for Languages use ({langs});
-   for Target use Runtime_Build'Target;
+   for Target use Target_Options.Target_Name;
    for Runtime ("Ada") use Runtime_Build'Runtime ("Ada");
    for Source_Dirs use ({dirs});
    for Object_Dir use "obj";
@@ -160,7 +164,9 @@ end Test_App;
 
 
 def gprbuild(project, env, jobs, verbose):
-    cmd = ['gprbuild', '-p', '--target=llvm', f'-j{jobs}', '-P', project]
+    cmd = ['gprbuild', '-p', f'-j{jobs}', '-P', project]
+    if COMPILER == 'llvm':
+        cmd.insert(2, '--target=llvm')      # else GPRbuild warns about assembler
     if not verbose:
         cmd.insert(1, '-q')
     r = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -215,7 +221,7 @@ def main():
         else:
             words.append(a)
     tag = args.name or '-'.join([args.leaf] + [f'{k}_{v}' for k, v in sorted(settings.items())]
-                                + ([os.environ['RTS_BUILD']] if 'RTS_BUILD' in os.environ else []))
+                                + [os.environ[x] for x in ('RTS_BUILD', 'RTS_COMPILER') if x in os.environ])
     work = f'{OUT}/{tag}/runtime'
     env, variables = prepare(args.leaf, settings, work)
     if args.command == 'lib':
@@ -254,7 +260,8 @@ def main():
     write(f'{app}/test_app.gpr', APP.format(
         withs='with "ravenscar_build.gpr";\n' if tasking else '',
         dirs=', '.join(f'"{d}"' for d in dirs), main=spec['main'],
-        opt=spec.get('optimize', '-O2'),
+        opt='", "'.join(spec.get(f'optimize_{COMPILER}', {}).get(
+            family, spec.get('optimize', '-O2')).split()),
         langs=', '.join(f'"{x}"' for x in spec.get('languages', ['Ada'])),
         bind=', '.join(f'"{x}"' for x in spec.get('binder', [])) or '',
         link=''.join(f', "{x}"' for x in spec.get('linker', []))))

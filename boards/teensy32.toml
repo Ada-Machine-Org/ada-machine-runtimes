@@ -1,5 +1,5 @@
 title = "Teensy 3.1 and 3.2"
-family = "teensy32"
+family = "mk20"
 profiles = ["light", "light_tasking", "embedded"]
 note = "The orange LED, pin 13."
 flash = '''

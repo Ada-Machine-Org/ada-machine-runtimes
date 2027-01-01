@@ -1,9 +1,11 @@
-with Ada.Exceptions; use Ada.Exceptions;
+with Ada.Exceptions;           use Ada.Exceptions;
+with Ada.Exceptions.Traceback; use Ada.Exceptions.Traceback;
 with Ada.IO_Exceptions;
-with Checks;         use Checks;
-with Raisers;        use Raisers;
+with Checks;                   use Checks;
+with Raisers;                  use Raisers;
 with Raising_Tasks;
 with Shared;
+with System.Storage_Elements;  use System.Storage_Elements;
 
 procedure Exceptions_Test is
 
@@ -41,6 +43,10 @@ procedure Exceptions_Test is
                     "raised RAISERS.LOCAL_ERROR : value-7"),
             "information");
          Check (Contains (Exception_Information (E), "0x"), "traceback");
+         Check
+           (To_Integer (Tracebacks (E) (1)) - To_Integer (Deep'Code_Address)
+              in 0 .. 511,
+            "traceback begins where it was raised");
          Save_Occurrence (Copy, E);
          begin
             Reraise_Occurrence (Copy);

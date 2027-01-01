@@ -31,15 +31,21 @@
 -- Real-Time Systems Group at the Technical University of Madrid.           --
 --                                                                          --
 ------------------------------------------------------------------------------
+
+with System.Interrupt_Lock;
+
 package body System.Tracing_Hooks with
   Preelaborate
 is
 
+   --  A processor of 8 bits cannot read or write an address atomically.
+   --  So the interrupts are blocked for the access.
+
    type Interrupt_Hook_Array is array (Interrupt_Event) of Interrupt_Hook
-   with Atomic_Components;
+   with Atomic_Components => Standard'Address_Size >= 32, Volatile_Components;
 
    type Task_Hook_Array is array (Task_Event) of Task_Hook
-   with Atomic_Components;
+   with Atomic_Components => Standard'Address_Size >= 32, Volatile_Components;
 
    Interrupt_Hooks : Interrupt_Hook_Array := (others => null);
    Task_Hooks      : Task_Hook_Array      := (others => null);
@@ -52,9 +58,12 @@ is
      (Event : Interrupt_Event;
       Hook  : Interrupt_Hook)
    is
+      Before : Interrupt_Lock.Previous;
    begin
       if Tracing_Enabled then
+         Interrupt_Lock.Acquire (Before);
          Interrupt_Hooks (Event) := Hook;
+         Interrupt_Lock.Release (Before);
       end if;
    end Install_Interrupt_Hook;
 
@@ -66,10 +75,13 @@ is
      (Event : Interrupt_Event;
       ID    : Integer)
    is
-      Hook : Interrupt_Hook;
+      Before : Interrupt_Lock.Previous;
+      Hook   : Interrupt_Hook;
    begin
       if Tracing_Enabled then
+         Interrupt_Lock.Acquire (Before);
          Hook := Interrupt_Hooks (Event);
+         Interrupt_Lock.Release (Before);
 
          if Hook /= null then
             Hook.all (ID);
@@ -85,9 +97,12 @@ is
      (Event : Task_Event;
       Hook  : Task_Hook)
    is
+      Before : Interrupt_Lock.Previous;
    begin
       if Tracing_Enabled then
+         Interrupt_Lock.Acquire (Before);
          Task_Hooks (Event) := Hook;
+         Interrupt_Lock.Release (Before);
       end if;
    end Install_Task_Hook;
 
@@ -99,10 +114,13 @@ is
      (Event : Task_Event;
       ID    : Task_ID)
    is
-      Hook : Task_Hook;
+      Before : Interrupt_Lock.Previous;
+      Hook   : Task_Hook;
    begin
       if Tracing_Enabled then
+         Interrupt_Lock.Acquire (Before);
          Hook := Task_Hooks (Event);
+         Interrupt_Lock.Release (Before);
 
          if Hook /= null then
             Hook.all (ID);

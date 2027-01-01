@@ -8,8 +8,8 @@ description = "ESP8266 runtime, light profile"
 long-description = """
 The Ada runtime for ESP8266, without radio, profile `light`: no tasking, only local exception handling.
 
-For GNAT-LLVM. README.md and docs/chips of the repository say how to use it,
-docs/STATUS.md what has been tested on a board.
+For GNAT-LLVM only. README.md and docs/chips of the repository say
+how to use it, docs/STATUS.md what has been tested on a board.
 """
 version = "16.1.0-dev"
 licenses = "GPL-3.0-or-later WITH GCC-exception-3.1 AND Apache-2.0 WITH LLVM-exception AND Apache-2.0"
@@ -93,7 +93,7 @@ default = false
 [[depends-on]]
 gnat_llvm = "^16.1.7"
 rts_sources = "*"
-rts_builtins = "*"
+rts_llvm_builtins = "*"
 rts_core_xtensa = "*"
 rts_support_esp8266 = "*"
 
@@ -108,6 +108,6 @@ command = ["sh", "gen-ada-source-path.sh", "pre-build"]
 
 [[pins]]
 rts_sources = { path = "../../rts_sources" }
-rts_builtins = { path = "../../rts_builtins" }
+rts_llvm_builtins = { path = "../../rts_llvm_builtins" }
 rts_core_xtensa = { path = "../../rts_core_xtensa" }
 rts_support_esp8266 = { path = "../../rts_support_esp8266" }

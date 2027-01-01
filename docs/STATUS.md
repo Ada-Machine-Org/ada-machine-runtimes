@@ -1,59 +1,77 @@
 # What has been tested
 
-*Built*: the runtime and the test programs compile and link. *Simulator*: they pass in the named simulator. *Board*: they pass on the hardware. Only the last makes a runtime ready for production; [boards/](../boards/) has the images for it.
+The table has three columns for the tests:
+
+- *Built*: the runtime and the test programs compile and link.
+- *Simulator*: the test programs pass in the simulator that the table names.
+- *Board*: the test programs pass on the hardware. Only this makes a runtime ready for production. [boards/](../boards/) has the images for it.
+
+The table is for GNAT-LLVM, the default compiler.
 
 | Runtime | Built | Simulator | Board |
 |---|---|---|---|
-| `light_avr` | all 203 chips | `tools/avr_sim.py`, all chips. QEMU: ATmega168, 328P, 1280, 2560. simavr: 33 more or the same | [Uno](#on-boards), ATmega328P only |
-| `light_tasking_avr` | all 40 chips | `tools/avr_sim.py`, all chips. QEMU: ATmega1280, 2560. simavr: ATmega128, 128RFA1, 128RFR2, 644, 644P, 1281, 1284, 1284P | no |
-| `light_rp2040`, `light_tasking_rp2040`, `embedded_rp2040` | yes | rp2040js with our clock and reset model; [no faults](#what-the-simulators-cannot-show) | [Pico](#on-boards) |
-| `light_rp2350`, `light_tasking_rp2350`, `embedded_rp2350` | yes | rp2350js with our clock and reset model; [no faults](#what-the-simulators-cannot-show) | no |
-| `light_stm32f4`, `light_tasking_stm32f4`, `embedded_stm32f4` | yes | QEMU `netduinoplus2` (F405, F407), which has no clock controller: the clock set-up has not been tested. F401, F411 and F446 only built | no |
-| `light_nrf52`, `light_tasking_nrf52`, `embedded_nrf52` | yes | Renode (nRF52840) with our model of the RTC. It has no errata, no UICR and no crystal that fails: what the start-up does about these has not been tested. nRF52832 and nRF52833 only built | no |
-| `light_samd51`, `light_tasking_samd51`, `embedded_samd51` | yes | Renode (SAMD51x19 at 120 MHz), which has no clock controller: the clock set-up has not been tested. x18, x20 and other settings only built | no |
-| `light_samd21`, `light_tasking_samd21` | x17 and x18 | Renode (SAMD21x18), which has no clock controller: the clock set-up has not been tested. x17 and the setting for a crystal only built | no |
-| `light_mpfs`, `light_tasking_mpfs`, `embedded_mpfs` | yes | QEMU `microchip-icicle-kit` (harts 1 to 4; `lim`, `envm`, `ddr`) and `sifive_u` (FU540). They have no clock controller: the set-up of the divider for `mtime` has not been tested. The scratchpad settings only built | no |
-| `light_esp32c3`, `light_tasking_esp32c3`, `embedded_esp32c3` | yes | Espressif's QEMU `esp32c3`, esp-develop-9.2.2-20260417 (`ram` and `flash`); it has no PLL, so the set-up of the clock has not been tested. `containers` does not fit into `ram` | no |
-| `light_esp32`, `light_tasking_esp32`, `embedded_esp32` | yes, but `allocation`, `containers`, `library` and `contracts_numerics_embedded` do not fit with `Run_From = "ram"` | QEMU `esp32` of Espressif, from the ROM on. It has no clocks. A crystal of 26 MHz and 16 MB of flash only built | [ESP32-CAM](#on-boards) |
-| `light_esp32s3`, `light_tasking_esp32s3`, `embedded_esp32s3` | yes | QEMU `esp32s3` of Espressif, from the ROM on. It has no clocks: the set-up of clock and voltage has not been tested. 8 MB of flash only built | no |
-| `light_esp8266`, `light_tasking_esp8266`, `embedded_esp8266` | yes, but `allocation`, `containers`, `library` and `contracts_numerics_embedded` do not fit | QEMU with [our machine `esp8266`](chips/esp8266.md#how-it-is-tested), from the boot ROM on | [ESP-F DevKit](#on-boards) |
-| `light_teensylc`, `light_tasking_teensylc` | yes | Renode with our clock, watchdog and timer models | no |
-| `light_teensy32`, `light_tasking_teensy32`, `embedded_teensy32` | yes | Renode with our clock, watchdog and timer models | [Teensy 3.2](#on-boards) |
-| `light_teensy3x`, `light_tasking_teensy3x`, `embedded_teensy3x` | yes | Renode with our clock, watchdog and timer models (Teensy 3.5, 3.6) | no |
-| `light_teensy4`, `light_tasking_teensy4`, `embedded_teensy4` | yes | Renode with our clock, voltage, memory and watchdog models | no |
+| `light_avr` | all 203 chips | `tools/avr_sim.py`: all chips. QEMU: ATmega168, 328P, 1280, 2560. simavr: 33 chips, some of them the same as in QEMU | [Uno](#on-boards), only ATmega328P |
+| `light_tasking_avr` | all 40 chips | `tools/avr_sim.py`: all chips. QEMU: ATmega1280, 2560. simavr: ATmega128, 128RFA1, 128RFR2, 644, 644P, 1281, 1284, 1284P | no |
+| `light_rp2040`, `light_tasking_rp2040`, `embedded_rp2040` | yes | rp2040js with our model of clocks and resets; [no faults](#what-the-simulators-cannot-show) | [Pico](#on-boards) |
+| `light_rp2350`, `light_tasking_rp2350`, `embedded_rp2350` | yes | rp2350js with our model of clocks and resets; [no faults](#what-the-simulators-cannot-show) | no |
+| `light_stm32f4`, `light_tasking_stm32f4`, `embedded_stm32f4` | yes | QEMU `netduinoplus2` (F405, F407). It has no clock controller, so the clock set-up is not tested. F401, F411 and F446 are only built | no |
+| `light_nrf52`, `light_tasking_nrf52`, `embedded_nrf52` | yes | Renode (nRF52840) with our model of the RTC, the timer of the kernel. It does not simulate the errata of the chip (known hardware bugs), its UICR (registers for the chip configuration) or a crystal that fails. What the start-up code does about these is not tested. nRF52832 and nRF52833 are only built | no |
+| `light_samd51`, `light_tasking_samd51`, `embedded_samd51` | yes | Renode (SAMD51x19 at 120 MHz). It has no clock controller, so the clock set-up is not tested. x18, x20 and other settings are only built | no |
+| `light_samd21`, `light_tasking_samd21` | x17 and x18 | Renode (SAMD21x18). It has no clock controller, so the clock set-up is not tested. x17 and the setting for a crystal are only built | no |
+| `light_mpfs`, `light_tasking_mpfs`, `embedded_mpfs` | yes | QEMU `microchip-icicle-kit` (harts, that is cores, 1 to 4; `lim`, `envm`, `ddr`) and `sifive_u` (FU540). They have no clock controller, so the set-up of the divider for `mtime` is not tested. The settings for the scratchpad (cache that is used as memory) are only built | no |
+| `light_esp32c3`, `light_tasking_esp32c3`, `embedded_esp32c3` | yes | QEMU `esp32c3` of Espressif, esp-develop-9.2.2-20260417 (`ram` and `flash`). It has no PLL (the circuit that makes the fast clock), so the clock set-up is not tested. `containers` does not fit into `ram` | no |
+| `light_esp32`, `light_tasking_esp32`, `embedded_esp32` | yes, but `allocation`, `containers`, `library` and `contracts_numerics_embedded` do not fit with `Run_From = "ram"` | QEMU `esp32` of Espressif, starting in the ROM. It has no clocks. The settings for a crystal of 26 MHz and for 16 MB of flash are only built | [ESP32-CAM](#on-boards) |
+| `light_esp32s3`, `light_tasking_esp32s3`, `embedded_esp32s3` | yes | QEMU `esp32s3` of Espressif, starting in the ROM. It has no clocks, so the set-up of clock and voltage is not tested. The setting for 8 MB of flash is only built | no |
+| `light_esp8266`, `light_tasking_esp8266`, `embedded_esp8266` | yes, but `allocation`, `containers`, `library` and `contracts_numerics_embedded` do not fit | QEMU with [our machine `esp8266`](chips/esp8266.md#how-it-is-tested), starting in the boot ROM | [ESP-F DevKit](#on-boards) |
+| `light_mkl26`, `light_tasking_mkl26` | yes | Renode with our models of clock, watchdog and timer | no |
+| `light_mk20`, `light_tasking_mk20`, `embedded_mk20` | yes | Renode with our models of clock, watchdog and timer | [Teensy 3.2](#on-boards) |
+| `light_mk6x`, `light_tasking_mk6x`, `embedded_mk6x` | yes | Renode with our models of clock, watchdog and timer (Teensy 3.5, 3.6) | no |
+| `light_imxrt1062`, `light_tasking_imxrt1062`, `embedded_imxrt1062` | yes | Renode with our models of clock, voltage, memory and watchdog | no |
 
-The families `test_*` are QEMU boards for our tests of a processor core. They are not runtimes for a product.
+The families `test_*` are QEMU boards. We use them to test a processor core. They are not runtimes for a product.
+
+## GNAT with GCC
+
+CI also builds the runtimes for AVR, Arm and RISC-V with GNAT with GCC 16.1. It runs the same tests in the same simulators, except `allocation_size` and `avr_atomic_objects`, and for AVR it does not use QEMU. The list below says why. No image from GCC has run on a board yet.
+
+What is different with GCC:
+
+- **ESP8266, ESP32, ESP32-S3**: not possible. GPRbuild cannot make a library for the GCC of the ESP32. For the other two chips there is no GNAT with GCC.
+- **AVR, aspect `Atomic`**: GCC allows it only for objects of 8 bits. For 16 and 32 bits you have two ways. You can import the intrinsic functions `__atomic_load_n` and `__atomic_store_n`; [tests/avr_interrupt](../tests/avr_interrupt) shows this. Or you can use a protected object.
+- **Size of an object that no address can express**: GCC checks this for arrays, but not for a record that contains an array of variable length. For such a record there is no `Storage_Error`, and the program writes over other memory.
+- **AVR, QEMU**: sometimes an instruction skips the `ret` instruction after it. QEMU 8.2 executes some of these `ret` instructions, which is wrong. GCC writes such code, LLVM does not. So images from GCC run only in simavr and `tools/avr_sim.py`.
 
 ## What the simulators cannot show
 
-The emulators of RP2040 and RP2350 know no processor faults. The tests of the fault handler and of the overflow of the main stack run for these processors as `test_armv6m` and `test_armv8m` in QEMU. `Restart_On_Fault = true` restarts these two chips with their watchdog; that has not been tested, neither in a simulator nor on a board.
+**RP2040 and RP2350**: the simulators have no processor faults. So the tests of the fault handler and of an overflow of the main stack run in QEMU, as `test_armv6m` and `test_armv8m`. With `Restart_On_Fault = true` these two chips restart with their watchdog, a timer that can reset the chip. This is not tested, neither in a simulator nor on a board.
 
-The chips tested in Renode: `Restart_On_Fault = true` is only built for them, because Renode cannot show the restart. It is a reset by the processor core, the same code for all of these chips, and runs in QEMU as `test_armv6m`, `test_armv7em_soft` and `test_armv7em_dp`.
+**Chips that are tested in Renode**: `Restart_On_Fault = true` is only built, because Renode cannot show the restart. The processor core does this reset, with the same code for all of these chips. The code runs in QEMU as `test_armv6m`, `test_armv7em_soft` and `test_armv7em_dp`.
 
-PolarFire SoC: `Restart_On_Fault = true` is only built, because QEMU does not have its reset register.
+**PolarFire SoC**: `Restart_On_Fault = true` is only built, because QEMU does not have the reset register of the chip.
 
 ## On boards
 
-The images that [boards/](../boards/) made for these boards at the commit in the table have all passed, on 2026-12-30. There are more now. One board of each kind was used, with the default settings of its file in `boards/`; other settings, clocks and memory sizes have not run.
+On 2026-12-30, all images that [boards/](../boards/) made for these boards passed. The runtimes have changed since then, and there are more images now. The new images have not run on a board. We used one board of each kind, with the default settings of its file in `boards/`. Other settings, clocks and memory sizes have not run.
 
-| Board | Images | Built from | How the result was read |
-|---|---|---|---|
-| Arduino Uno | 4: `light` | [`adbf57d` of ada-machine](https://github.com/Ada-Machine-Org/ada-machine/commit/adbf57dbf94c55a367124476da9b7573fc98ec45) | LED |
-| Raspberry Pi Pico | 31: `light`, `light_tasking`, `embedded` | the same | Text of the test, read from the memory after a reset into the boot loader |
-| Teensy 3.2 | 30: `light` 4, `light_tasking` 9, `embedded` 17 | [`e024eb7` of ada-machine](https://github.com/Ada-Machine-Org/ada-machine/commit/e024eb7) | `light-console` by the LED. All of them with three instructions changed, so that a pass, and only that, brings the boot loader back |
-| ESP-F DevKit v4 (ESP8266), images `esp8266_nodemcu` | 27: `light` 4, `light_tasking` 8, `embedded` 15 | [`e024eb7` of ada-machine](https://github.com/Ada-Machine-Org/ada-machine/commit/e024eb7b66326040b666e26530d32831e8032775) | `light-console` by the LED. All of them with the code for the LED changed, so that the serial line follows the LED; a computer measured the flashes |
-| ESP32-CAM on its USB adapter, images `esp32_devkit` | 33: `light` 5, `light_tasking` 10, `embedded` 18 | [`b33631b` of ada-machine](https://github.com/Ada-Machine-Org/ada-machine/commit/b33631b12c6d8a9488bf8a76131d7621499f6888), not by CI | As on the ESP8266; the board has no LED at GPIO 2 |
+| Board | Images | How the result was read |
+|---|---|---|
+| Arduino Uno | 4: `light` | LED |
+| Raspberry Pi Pico | 31: `light`, `light_tasking`, `embedded` | The text of the test, read from the memory after a reset into the boot loader |
+| Teensy 3.2 | 30: `light` 4, `light_tasking` 9, `embedded` 17 | `light-console` by the LED. All images also with three changed instructions: the board goes back to the boot loader only if the test passes |
+| ESP-F DevKit v4 (ESP8266), images `esp8266_nodemcu` | 27: `light` 4, `light_tasking` 8, `embedded` 15 | `light-console` by the LED. All images also with changed code for the LED: the serial line follows the LED, and a computer measured the flashes |
+| ESP32-CAM on its USB adapter, images `esp32_devkit` | 33: `light` 5, `light_tasking` 10, `embedded` 18 | As on the ESP8266. The board has no LED at GPIO 2 |
 
-- **Counter-checks**: on the Uno an image with a wrong initial value makes the LED show check 1. On the Teensy a crash instead of the pass does not bring the boot loader back. On the ESP8266 an image with a wrong expected value in check 4 was read as "check 4 failed", and so was one on the ESP32.
-- **Pico, not among the 31 images**: `wake_up`, `own_fault_handler` and its variants `_event`, `_instruction`, `_line`, `_raise` and `_task`, 15 runs in the three profiles, built outside of CI from an earlier state of the fault handler, before its last corrections. With the old context switch a wake-up was late until the next alarm, up to 2 s.
-- **ESP8266, clock**: in `light_tasking` and `embedded` the flashes came 1.00 s apart, measured with the clock of the computer over a few seconds. So the processor runs at its 160 MHz.
-- **ESP8266, `exceptions_deep`** takes 11 minutes, with the LED on all the time; the Teensy needs 20 s. One task interrupts the other after a fixed time, so a slow chip has hardly any time left for the other one.
-- **ESP32, found on the board**: up to [`e2711b4` of ada-machine](https://github.com/Ada-Machine-Org/ada-machine/commit/e2711b450977d0b0146eb7638756da963addbe72) every program with tasking stopped at its first delay, because the chip takes the alarm "never" for one that has passed. QEMU does not. The images of `light` were not affected. The 33 images that passed have the correction, with a limit of 2 ** 62 ticks for the alarm. QEMU needs a lower one, so it is 2 ** 50 since then, which has not run on the board. The images were built with a GNAT-LLVM 16.1.8-dev on macOS, not with the compiler of CI.
-- **Not run on any board**: the other fault handler tests, and the images `contracts_*`, which are newer than these runs. The images ran only until their result was read, most of them for less than a minute.
+- **Images with an error on purpose**: we used them to check that a failure is visible. On the Uno, the LED shows check 1 for an image with a wrong initial value. On the Teensy, a crash in place of the pass does not bring the boot loader back. On the ESP8266 and the ESP32, an image with a wrong expected value in check 4 was read as "check 4 failed".
+- **Pico, more tests**: `wake_up`, and `own_fault_handler` with its variants `_event`, `_instruction`, `_line`, `_raise` and `_task`, are not part of the 31 images. There were 15 runs of them in the three profiles. They were built outside of CI, from an earlier state of the fault handler, before its last corrections. With the old context switch, a task woke up too late: only at the next alarm, up to 2 s later.
+- **ESP8266, clock**: in `light_tasking` and `embedded` the time between two flashes was 1.00 s. The clock of the computer measured this over a few seconds. So the processor runs at its 160 MHz.
+- **ESP8266, `exceptions_deep`**: this test takes 11 minutes, and the LED is on all the time. The Teensy needs 20 s. In this test, one task interrupts the other after a fixed time. On a slow chip, the other task has almost no time left.
+- **ESP32, an error that only the board showed**: in an earlier version, every program with tasking stopped at its first delay. The reason: for the chip, the alarm "never" is an alarm in the past. For QEMU it is not. The images of `light` did not have this error.
+- **ESP32, the correction**: the 33 images that passed have a limit of 2 ** 62 ticks for the alarm. QEMU needs a lower limit, so the limit is now 2 ** 50. This value has not run on the board. The images were built with a GNAT-LLVM 16.1.8-dev on macOS, not with the compiler of CI.
+- **Not run on any board**: the other tests of the fault handler, and the images `contracts_*`, which are newer than these runs. Each image ran only until its result was read, most of them for less than a minute.
 
 ## Size
 
-`tests/console` for the STM32F407 with the default settings, built with `gnat_llvm` 16.1.7+am.1, in bytes. The stacks are for the main program and, in `embedded`, 4 KB for interrupts.
+This is the size of `tests/console` for the STM32F407 in bytes, with the default settings and `gnat_llvm` 16.1.7+am.1. *data* is for variables with an initial value, *bss* is for variables that start with zero. *Stacks* is for the main program and, in `embedded`, also 4 KB for interrupts.
 
 | Runtime | Code, constants and tables for exceptions | data | bss | Stacks |
 |---|---|---|---|---|

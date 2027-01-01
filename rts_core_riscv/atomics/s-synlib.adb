@@ -2,6 +2,7 @@
 
 with Interfaces;            use Interfaces;
 with System.Interrupt_Lock; use System.Interrupt_Lock;
+with System.Sync_Extension; use System.Sync_Extension;
 with System.Sync_Values;    use System.Sync_Values;
 
 package body System.Sync_Library is

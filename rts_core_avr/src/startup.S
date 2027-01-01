@@ -165,7 +165,7 @@ _start_rom:
 	XJMP	__gnat_main_done
 	.size	_start_rom, . - _start_rom
 
-	/* Objects of LLVM ask for these two routines of libgcc */
+	/* Objects of both compilers ask for these two routines of libgcc */
 	.global	__do_copy_data, __do_clear_bss
 	.set	__do_copy_data, _start_rom
 	.set	__do_clear_bss, _start_rom

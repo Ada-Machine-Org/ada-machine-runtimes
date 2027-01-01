@@ -35,9 +35,13 @@ def load(name):
 
 ARCHES = load('families/arch.toml')
 COMMON = load('families/common.toml')
-COMPILER = load('families/compiler.toml')
-SETS = load('rts_builtins/sets.toml')
-UNWIND = load('rts_unwind/sets.toml') if os.path.isdir(f'{ROOT}/rts_unwind') else {}
+LLVM = load('compilers/llvm/arch.toml')
+GCC = load('compilers/gcc/arch.toml')
+COMPILERS = {c: load(f'compilers/{c}/compiler.toml') for c in ('llvm', 'gcc')}
+VERSION = COMPILERS['llvm']['runtime_version']
+#  What LLVM lacks; GCC has the same in libgcc
+SETS = load('rts_llvm_builtins/sets.toml')
+UNWIND = load('rts_llvm_unwind/sets.toml') if os.path.isdir(f'{ROOT}/rts_llvm_unwind') else {}
 
 
 def licences(crates, more):
@@ -106,6 +110,9 @@ class Leaf:
         self.profile = profile
         self.arch = ARCHES[family['arch']]
         self.tasking = profile != 'light'
+        self.llvm = LLVM[family['arch']]
+        self.gcc = GCC.get(family['arch'])      # None: for GNAT-LLVM only
+        self.compilers = ['llvm'] + (['gcc'] if self.gcc else [])
         self.unwind = UNWIND[self.arch['unwind']] if profile == 'embedded' else None
         self.crate = f'{profile}_{family["name"]}'
         self.cfg = ada_name(self.crate) + '_Config'
@@ -176,10 +183,13 @@ class Leaf:
             add('rts_sources', ['gnarl/' + g for g in gnarl], 'gnarl')
         self.dirs = [x for x in d if os.path.isdir(self.place(x[0], x[1]))]
         missing = [x for x in d if x not in self.dirs]
+        #  llvm and gcc in a directory hold what differs between the compilers
+        self.split = [x for x in self.dirs
+                      if x[1] != 'src' and os.path.isdir(f'{self.place(x[0], x[1])}/llvm')]
         optional = {'gnat/no_fma', 'gnat/fma', 'machine_embedded'}
         for x in missing:
             assert x[1] in optional, f'{self.crate}: no directory {x[0]}/{x[1]}'
-        self.builtin_set = f.get('builtins', a['builtins'])
+        self.builtin_set = f.get('builtins', self.llvm['builtins'])
 
     def place(self, crate, sub):
         """The directory in this checkout; {Variable} stands for its default. The
@@ -210,6 +220,12 @@ class Leaf:
                     #  The compiler uses what it can see, listed or not
                     sys.exit(f'{self.crate}: {crate}/{sub}/{f} is visible but not listed')
                 found.setdefault(f, (crate, sub, lib))
+        for crate, sub, lib in self.split:
+            files = [sorted(f for f in os.listdir(f'{self.place(crate, sub)}/{c}'))
+                     for c in ('llvm', 'gcc')]
+            assert files[0] == files[1] and not set(files[0]) & set(found), (crate, sub)
+            wanted |= set(files[0])
+            found.update((f, (crate, sub + '/llvm', lib)) for f in files[0])
         #  The leaf itself
         for f in ('system.ads', 'rts_config.ads'):
             wanted.add(f)
@@ -232,12 +248,23 @@ class Leaf:
             assert not twice, f'{self.builtin_set}: {twice}'
             self.builtin_dirs = s['dirs']
             for f in files:
-                assert any(os.path.exists(f'{ROOT}/rts_builtins/{d}/{f}')
+                assert any(os.path.exists(f'{ROOT}/rts_llvm_builtins/{d}/{f}')
                            for d in s['dirs']), (self.builtin_set, f)
             clash = {os.path.splitext(f)[0] for f in self.lib['gnat']} & set(base)
             assert not clash, f'{self.crate}: {clash}'
             self.builtin_files = files
         self.unwind_files = self.unwind['files'] if self.unwind else []
+        #  For GCC only: C and assembler, so that ada_source_path does not
+        #  depend on the compiler
+        self.gcc_dirs, self.gcc_files = [], []
+        if self.gcc:
+            self.gcc_dirs += ['gcc_atomics'] if self.gcc.get('atomics') else []
+            self.gcc_dirs += ['gcc_unwind'] if self.unwind else []
+            self.gcc_dirs += ['gcc_dwarf'] if self.gcc_dwarf() else []
+        for sub in self.gcc_dirs:
+            names = os.listdir(f'{ROOT}/rts_sources/{sub}')
+            assert all(f.endswith(('.c', '.h')) and f not in found for f in names), (self.crate, sub)
+            self.gcc_files += sorted(f for f in names if f.endswith('.c'))
         #  Objects are named after their sources
         names = [os.path.splitext(f)[0] for f in self.builtin_files + self.unwind_files]
         assert len(names) == len(set(names)), self.crate
@@ -265,7 +292,7 @@ class Leaf:
 
     def gen_alire(self):
         f = self.fam
-        crates = ['rts_sources', 'rts_builtins'] + (['rts_unwind'] if self.unwind else [])
+        crates = ['rts_sources', 'rts_llvm_builtins'] + (['rts_llvm_unwind'] if self.unwind else [])
         crates += dict.fromkeys(f['crates'].values())
         t = self.head('#  ')
         p = PROFILES[self.profile]
@@ -276,10 +303,10 @@ description = "{(f['title'] + ' runtime, ' + profile + ' profile')[:72]}"
 long-description = """
 The Ada runtime for {f['description']}, profile `{profile}`: {p['text']}.
 
-For GNAT-LLVM. README.md and docs/chips of the repository say how to use it,
-docs/STATUS.md what has been tested on a board.
+{'For GNAT-LLVM, or GNAT with GCC.' if self.gcc else 'For GNAT-LLVM only.'} README.md and docs/chips of the repository say
+how to use it, docs/STATUS.md what has been tested on a board.
 """
-version = "{COMPILER['runtime_version']}"
+version = "{VERSION}"
 licenses = "{licences(dict.fromkeys(f['crates'].values()), f.get('licenses', ''))}"
 authors = ["AdaCore", "Free Software Foundation", "Ada-Machine contributors"]
 maintainers-logins = ["thymythos"]
@@ -305,9 +332,21 @@ generate_c = false
                     t += f'{k} = {v[k]}\n'
             d = v['default']
             t += f'default = {"true" if d is True else "false" if d is False else d if isinstance(d, int) else chr(34) + d + chr(34)}\n'
-        t += f'''
+        if self.gcc:
+            t += f'''
+#  The project of the application names the crate of its compiler: "gnat" alone
+#  gives the native one. The values are for gnat_llvm and for the crate of GNAT
+#  for this target.
+[gpr-externals]
+RTS_COMPILER = ["llvm", "gcc"]
+
 [[depends-on]]
-{COMPILER['crate']} = "{COMPILER['crate_version']}"
+{COMPILERS['gcc']['crate']} = "{COMPILERS['gcc']['crate_version']}"
+'''
+        else:
+            t += f'''
+[[depends-on]]
+{COMPILERS['llvm']['crate']} = "{COMPILERS['llvm']['crate_version']}"
 '''
         t += ''.join(f'{c} = "*"\n' for c in crates)
         t += '''
@@ -415,7 +454,6 @@ package Rts_Config is
         asm = f.get('asm', {})
         defs = [f'-D{k}={v}' for k, v in asm.get('defines', {}).items()]
         defs += [f'-DRTS_TASKING={int(self.tasking)}', f'-DRTS_UNWIND={int(full)}']
-        triple = f'--target={a["triple"]}'
         opt = f.get('optimize', '-O2')
         t = self.head() + f'''--
 --  Switches that every object of an image has to share, whether it belongs to
@@ -435,13 +473,12 @@ abstract project Target_Options is
    --  "checked" with run-time checks and assertions
 
 '''
-        t += self.gen_mcu(triple)
+        t += self.gen_compiler()
         t += '''   Section_Switches := ("-ffunction-sections", "-fdata-sections");
 '''
         self.write('ada_target_properties', open(f'{ROOT}/families/{a["properties"]}').read())
         properties = '("-gnateT=" & Project\'Project_Dir & "ada_target_properties")'
-        t += f'''   Ada_Switches := Target_Ada & Section_Switches''' + (
-            f'\n     & {properties}' if a.get('compiler_properties') else '') + f''';
+        t += f'''   Ada_Switches := Target_Ada & Section_Switches;
 
    --  GNATprove accepts no switches for the code. But it has to know the sizes
    --  and alignments of the chip's types instead of those of the host.
@@ -466,8 +503,8 @@ abstract project Target_Options is
 
    Rts_Ada_Switches := Ada_Switches & Optimize & Checks
      & ("-gnatg", "-gnatyN", "-gnatws", "-nostdinc");
-   Rts_C_Switches   := C_Switches & Optimize
-     & ({"".join(f'"{x}", ' for x in a.get("rts_c", []))}"-fno-builtin", "-fomit-frame-pointer", "-std=c11",
+   Rts_C_Switches   := C_Switches & Optimize & Rts_C
+     & ("-fno-builtin", "-fomit-frame-pointer", "-std=c11",
         "-fvisibility=hidden", "-DVISIBILITY_HIDDEN",
         "-DIN_RTS", "-Dinhibit_libc");
    Rts_Asm_Switches := Target_C & ("-g")
@@ -479,15 +516,15 @@ abstract project Target_Options is
       for Global_Compilation_Switches ("Asm_Cpp") use Target_C;
    end Builder;
 
-   --  GPRbuild has no description of clang for this target
+   --  GPRbuild has no description of clang for these targets
 
    package Compiler is
-      for Driver ("C") use "clang";
+      for Driver ("C") use C_Driver;
       for Leading_Required_Switches ("C") use ("-c");
       for Object_File_Suffix ("C") use ".o";
       for Object_File_Switches ("C") use ("-o", "");
       for Dependency_Switches ("C") use ("-MMD", "-MF", "");
-      for Driver ("Asm_Cpp") use "clang";
+      for Driver ("Asm_Cpp") use C_Driver;
       for Leading_Required_Switches ("Asm_Cpp") use
         ("-c", "-x", "assembler-with-cpp");
       for Object_File_Suffix ("Asm_Cpp") use ".o";
@@ -498,21 +535,77 @@ abstract project Target_Options is
         t += self.gen_linker() + '\nend Target_Options;\n'
         self.write('target_options.gpr', t)
 
-    def gen_mcu(self, triple):
-        """Target_Ada and Target_C; both may depend on a variable (AVR)."""
-        a, f = self.arch, self.fam
-        ada, c = a['ada'] + f.get('ada_switches', []), a['c'] + f.get('c_switches', [])
+    def gen_compiler(self):
+        """What depends on the compiler: its names, and the switches"""
+        f, llvm, gcc = self.fam, self.llvm, self.gcc
+        strict = f.get('strict_align', False)
         t = ''
-        mcu = f.get('mcu')
-        if mcu:      # {"variable": ..., "ada": "-mcpu=", "c": "-mmcu="}
-            t += f'   Mcu := {self.cfg}.{mcu["variable"]};\n\n'
+        if 'mcu' in f:      # the variable that chooses the processor
+            t += f'   Mcu := {self.cfg}.{f["mcu"]};\n\n'
         used = {v for _, s, _ in self.dirs for v in split_variables(s)[1::2]}
         t += ''.join(f'   {v} := {self.cfg}.{v};\n' for v in sorted(used)) + ('\n' if used else '')
-        t += f'   Target_Ada :=\n     {gpr_list([triple] + ada, 5)}'
-        t += f'\n     & ("{mcu["ada"]}" & Mcu);\n' if mcu else ';\n'
-        t += f'   Target_C :=\n     {gpr_list([triple] + c, 5)}'
-        t += f'\n     & ("{mcu["c"]}" & Mcu);\n\n' if mcu else ';\n\n'
-        return t
+        kinds = ', '.join(f'"{c}"' for c in self.compilers)
+        t += f'''   type Compiler_Kind is ({kinds});
+   Compiler_Name : Compiler_Kind := external ("RTS_COMPILER", "llvm");
+   --  ''' + ('GNAT-LLVM, or GNAT with GCC' if gcc else 'GNAT-LLVM only') + '''
+
+   Target_Name := "";    --  as GPRbuild calls it
+   C_Driver    := "";
+   Target_Ada  := ();
+   Target_C    := ();
+   Target_Link := ();
+   Rts_C       := ();    --  more for the C files of the runtime
+   No_Calls    := ();    --  a loop must not become a call of memcpy
+   Link        := ();
+   Libraries   := ();    --  of the compiler
+
+   case Compiler_Name is
+'''
+
+        def device(key, table):
+            return f'\n           & ("{table[key]}" & Mcu)' if 'mcu' in f else ''
+
+        def names(items):
+            return gpr_list(items, 11)
+
+        ada = [f'--target={llvm["triple"]}'] + llvm['ada'] + (llvm['ada_strict_align'] if strict else [])
+        c = [f'--target={llvm["triple"]}'] + llvm['c'] + (llvm['c_strict_align'] if strict else [])
+        link = ['-fuse-ld=lld'] + llvm.get('link', []) + (self.unwind['link'] if self.unwind else [])
+        properties = ''
+        if llvm.get('compiler_properties'):
+            properties = '\n           & ("-gnateT=" & Project\'Project_Dir & "ada_target_properties")'
+        t += f'''      when "llvm" =>
+         Target_Name := "llvm";
+         C_Driver    := "clang";
+         Target_Ada  :=
+           {names(ada)}{device('ada_device', llvm)}{properties};
+         Target_C    :=
+           {names(c)}{device('c_device', llvm)};
+         Target_Link := Target_C;
+         Rts_C       := {names(llvm.get('rts_c', []))};
+         No_Calls    := ("-fno-builtin");
+         Link        :=
+           {names(link)};
+'''
+        if gcc:
+            sw = gcc['switches'] + (gcc['strict_align'] if strict else [])
+            #  _Unwind_Find_FDE: take ours before the linker sees that of libgcc
+            link = ['-Wl,-T,eh-frame-symbols.ld', '-Wl,-u,_Unwind_Find_FDE'] if self.gcc_dwarf() else []
+            t += f'''      when "gcc" =>
+         Target_Name := "{gcc['target']}";
+         C_Driver    := "{gcc['target']}-gcc";
+         Target_Ada  :=
+           {names(sw)}{device('device', gcc)};
+         Target_C    := Target_Ada{' & ' + names(gcc['c']) if 'c' in gcc else ''};
+         Target_Link := Target_Ada;
+         No_Calls    := ("-fno-tree-loop-distribute-patterns");
+         Link        := {names(link)};
+         Libraries   := {names(gcc.get('libs', ['-lgcc']))};
+'''
+        return t + '   end case;\n\n'
+
+    def gcc_dwarf(self):
+        return self.profile == 'embedded' and self.arch['unwind'] == 'dwarf'
 
     def ld_dirs(self):
         """Where linker scripts are: pairs of crate and directory"""
@@ -521,15 +614,15 @@ abstract project Target_Options is
                 for d in ('ld', 'ld/unwind' if self.unwind else 'ld/no_unwind')
                 if os.path.isdir(f'{ROOT}/{c}/{d}')]
         if self.unwind and self.arch['unwind'] == 'dwarf':
-            dirs.append(('rts_unwind', 'ld'))
+            dirs.append(('rts_sources', 'ld'))
         return dirs
 
     def withs(self, ld=False):
         if ld:
             crates = {c for c, _ in self.ld_dirs()}
         else:
-            crates = {c for c, _, _ in self.dirs} | {'rts_builtins'}
-            crates |= {'rts_unwind'} if self.unwind else set()
+            crates = {c for c, _, _ in self.dirs} | {'rts_llvm_builtins'}
+            crates |= {'rts_llvm_unwind'} if self.unwind else set()
         return ''.join(f'with "{c}.gpr";\n' for c in sorted(crates))
 
     def dir_expr(self, crate, sub):
@@ -540,29 +633,44 @@ abstract project Target_Options is
 
     def source_dirs(self, lib):
         d = [f'{self.dir_expr(c, s)}' for c, s, l in self.dirs if l == lib]
-        if lib == 'gnat':
-            d += [self.dir_expr('rts_builtins', s) for s in self.builtin_dirs]
-            if self.unwind:
-                d.append(self.dir_expr('rts_unwind', 'libunwind/src'))
+        d += [self.dir_expr(c, s + '/{Compiler_Name}') for c, s, l in self.split if l == lib]
+        return d
+
+    def llvm_dirs(self):
+        d = [self.dir_expr('rts_llvm_builtins', s) for s in self.builtin_dirs]
+        if self.unwind:
+            d.append(self.dir_expr('rts_llvm_unwind', 'libunwind/src'))
         return d
 
     def gen_runtime_build(self):
         f = self.fam
         dirs = ['"gnat_config"', '"src"'] + self.source_dirs('gnat')
-        inc = ['"-I" & ' + self.dir_expr('rts_builtins', s) for s in self.builtin_dirs]
-        inc += ['"-I" & ' + self.dir_expr(c, s) for c, s, l in self.dirs
-                if any(x.endswith(('.h', '.inc')) for x in os.listdir(self.place(c, s)))]
-        inc += ['"-I" & ' + self.dir_expr(c, s) for c, s in f.get('include', [])]
+        inc = ['"-I" & ' + self.dir_expr(c, s) for c, s, l in self.dirs
+               if any(x.endswith(('.h', '.inc')) for x in os.listdir(self.place(c, s)))]
+        more = SETS[self.builtin_set].get('include', []) if self.builtin_set else []
+        llvm_inc = ['"-I" & ' + self.dir_expr('rts_llvm_builtins', s) for s in self.builtin_dirs + more]
+        llvm_inc += ['"-I" & ' + self.dir_expr('rts_llvm_unwind', 'gnat')] if self.unwind else []
+        gcc_inc = ['"-I" & ' + self.dir_expr('rts_sources', 'gcc_unwind')] if self.unwind else []
+
+        def several(items, indent):
+            return '(' + (',' + chr(10) + ' ' * (indent + 1)).join(items) + ')' if items else '()'
+        gcc_case = '''      when "gcc" =>
+         for Source_Dirs use Dirs%s;
+         for Source_List_File use "runtime.gnat.gcc.lst";
+%s''' % ((chr(10) + '           & ' + several([self.dir_expr('rts_sources', s) for s in self.gcc_dirs], 13))
+         if self.gcc_dirs else '',
+         f'         Includes := Includes & {several(gcc_inc, 31)};' + chr(10) if gcc_inc else '') if self.gcc else ''
         t = self.head() + f'''--
---  libgnat: the units without tasking, the compiler support routines and the
---  start-up code. Applications "with" this project{' and ravenscar_build.gpr' if self.tasking else ''}.
+--  libgnat: the units without tasking and the start-up code; with GNAT-LLVM
+--  also the support routines of the compiler.
+--  Applications "with" this project{' and ravenscar_build.gpr' if self.tasking else ''}.
 
 {self.withs()}with "target_options.gpr";
 
 project Runtime_Build is
 
    for Languages use ("Ada", "C", "Asm_Cpp");
-   for Target use "llvm";
+   for Target use Target_Options.Target_Name;
    for Runtime ("Ada") use Project'Project_Dir;
    for Library_Name use "gnat";
    for Library_Kind use "static";
@@ -570,10 +678,20 @@ project Runtime_Build is
    for Object_Dir use "obj/gnat";
 
    --  In search order: the chip, its processor, then what all have in common.
-   --  ada_source_path.in has to name the same directories.
-   for Source_Dirs use
-     ({(',' + chr(10) + '      ').join(dirs)});
-   for Source_List_File use "runtime.gnat.lst";
+   --  ada_source_path.in has to name the same directories, except those of one
+   --  compiler.
+   Dirs :=
+     {several(dirs, 5)};
+   Includes := {several(inc, 15)};
+   case Target_Options.Compiler_Name is
+      when "llvm" =>
+         --  LLVM has no library of support routines
+         for Source_Dirs use Dirs
+           & {several(self.llvm_dirs(), 13)};
+         for Source_List_File use "runtime.gnat.llvm.lst";
+         Includes := Includes
+           & {several(llvm_inc, 13)};
+{gcc_case}   end case;
 
    --  An application that proves itself must not analyse the runtime again
    case external ("GPR_TOOL", "") is
@@ -590,19 +708,20 @@ project Runtime_Build is
             t += f'''
    --  Not the language C++: applications would be linked with a C++ compiler
    package Naming is
-      for Implementation_Exceptions ("C") use
-        {gpr_list(cpp, 8)};
+      case Target_Options.Compiler_Name is
+         when "llvm" =>
+            for Implementation_Exceptions ("C") use
+              {gpr_list(cpp, 14)};
+         when others => null;
+      end case;
    end Naming;
-'''
-        t += f'''
-   Includes :=
-     ({(',' + chr(10) + '      ').join(inc)});
 '''
         if self.unwind:
             t += f'''
-   --  The unwinder. Its unwind.h differs from that of clang.
+   --  The unwinder of LLVM. Its unwind.h differs from that of clang.
    Unwind_Includes :=
-     ({(',' + chr(10) + '      ').join('"-I" & ' + self.dir_expr('rts_unwind', s) for s in UNWIND['include'])});
+     ({(',' + chr(10) + '      ').join(['"-I" & ' + self.dir_expr('rts_sources', 'c_shims')]
+                                      + ['"-I" & ' + self.dir_expr('rts_llvm_unwind', s) for s in UNWIND['include']])});
    Unwind_Switches := Unwind_Includes
      & {gpr_list(UNWIND['switches'], 7)};
 '''
@@ -624,15 +743,17 @@ project Runtime_Build is
             if unit in self.lib['gnat']:
                 base = {'.c': 'C', '.S': 'Asm'}.get(os.path.splitext(unit)[1], 'Ada')
                 tail = '' if base == 'Ada' else ' & Includes'
+                sw = 'Target_Options.No_Calls' if sw == ['no_calls'] else gpr_list(sw, 10)
                 t += f'''      for Switches ("{unit}") use Target_Options.Rts_{base}_Switches{tail}
-        & {gpr_list(sw, 10)};
+        & {sw};
 '''
         if self.unwind:
             t += f'''
       --  GNAT's personality routine
       for Switches ("raise-gcc.c") use Target_Options.Rts_C_Switches
-        & ("-fexceptions", "-funwind-tables", "-std=gnu11")
-        & ("-I" & {self.dir_expr('rts_unwind', 'shims')}) & Includes;
+        & ("-fexceptions", "-funwind-tables", "-std=gnu11",
+           "-DGXX_EH_INTEROP=0")
+        & ("-I" & {self.dir_expr('rts_sources', 'c_shims')}) & Includes;
 '''
             for u in self.unwind['files']:
                 kind = os.path.splitext(u)[1]
@@ -643,13 +764,17 @@ project Runtime_Build is
         Target_Options.{base};
 '''
         t += '''   end Compiler;
-
+'''
+        if not self.tasking:
+            t += self.gen_libraries()
+        t += '''
 end Runtime_Build;
 '''
         self.write('runtime_build.gpr', t)
-        self.write('runtime.gnat.lst', '\n'.join(sorted(
-            self.lib['gnat'] + self.builtin_files + self.unwind_files
-            + [f'{self.crate}_config.ads'])))
+        names = self.lib['gnat'] + [f'{self.crate}_config.ads']
+        self.write('runtime.gnat.llvm.lst', '\n'.join(sorted(names + self.builtin_files + self.unwind_files)))
+        if self.gcc:
+            self.write('runtime.gnat.gcc.lst', '\n'.join(sorted(names + self.gcc_files)))
 
     def gen_linker(self):
         """The linker switches with the sizes that follow from the settings."""
@@ -704,9 +829,6 @@ end Runtime_Build;
             script = script['table'][f['variables'][script['from']]['default']]
         ld = self.ld_dirs()
         extra = list(by_profile(f['linker'].get('switches', []), self.profile) or [])
-        extra += ARCHES[f['arch']].get('link', [])
-        if self.unwind:
-            extra += self.unwind['link']
         t += '   Script := "%s";\n' % (script if isinstance(script, str) else next(iter(script['table'].values())))
         if not isinstance(script, str):
             t += f'   case {cfg}.{script["from"]} is\n'
@@ -714,19 +836,44 @@ end Runtime_Build;
                 t += f'      when "{k}" => Script := "{v}";\n'
             t += '      when others => null;\n   end case;\n'
         lines = [f'"-L" & {ada_name(c)}.Dir & "{s}"' for c, s in ld]
+        #  ld/llvm and ld/gcc hold what differs between the linkers
+        lines += [f'"-L" & {ada_name(c)}.Dir & "ld/" & Compiler_Name'
+                  for c, s in ld if s == 'ld' and os.path.isdir(f'{ROOT}/{c}/ld/llvm')]
         lines += ['"-Wl,-T," & Script']
         lines += [f'"-Wl,--defsym={s}=" & {e}' for s, e in syms]
         lines += [f'"{x}"' for x in extra]
         t += f'''
-   Linker_Switches := Target_C
-     & ("-nostdlib", "-nostartfiles", "-fuse-ld=lld", "-Wl,--gc-sections",
-        {(',' + chr(10) + '        ').join(lines)});
+   Linker_Switches := Target_Link
+     & ("-nostdlib", "-nostartfiles", "-Wl,--gc-sections",
+        {(',' + chr(10) + '        ').join(lines)})
+     & Link;
 
    package Linker is
       for Default_Switches ("Ada") use Linker_Switches;
    end Linker;
 '''
         return t
+
+    def gen_libraries(self):
+        """GCC: what follows the program in the command of the linker"""
+        if not self.gcc:
+            return ''
+        libs = ['gnarl', 'gnat'] if self.tasking else ['gnat']
+        libs = ''.join(f'               Project\'Project_Dir & "adalib/lib{x}.a",\n' for x in libs)
+        return f'''
+   --  GNU ld reads each library once, and these need each other: the start-up
+   --  code calls the kernel, and libgcc calls routines such as memcpy
+   package Linker is
+      case Target_Options.Compiler_Name is
+         when "gcc" =>
+            for Linker_Options use
+              ("-Wl,--start-group",
+{libs.rstrip()[:-1]})
+              & Target_Options.Libraries & ("-Wl,--end-group");
+         when others => null;
+      end case;
+   end Linker;
+'''
 
     def gen_ravenscar_build(self):
         dirs = self.source_dirs('gnarl')
@@ -742,7 +889,7 @@ with "runtime_build.gpr";
 project Ravenscar_Build is
 
    for Languages use ({'"Ada", "Asm_Cpp"' if has_asm else '"Ada"'});
-   for Target use Runtime_Build'Target;
+   for Target use Target_Options.Target_Name;
    for Runtime ("Ada") use Runtime_Build'Runtime ("Ada");
    for Library_Name use "gnarl";
    for Library_Kind use "static";
@@ -774,7 +921,7 @@ project Ravenscar_Build is
         & {gpr_list(sw, 10)};
 '''
         t += '''   end Compiler;
-
+''' + self.gen_libraries() + '''
 end Ravenscar_Build;
 '''
         self.write('ravenscar_build.gpr', t)
@@ -809,7 +956,7 @@ def wrap_toml(values):
 
 def family_names():
     return sorted(f[:-5] for f in os.listdir(f'{ROOT}/families')
-                  if f.endswith('.toml') and f not in ('arch.toml', 'common.toml', 'compiler.toml'))
+                  if f.endswith('.toml') and f not in ('arch.toml', 'common.toml'))
 
 
 def main():
@@ -840,6 +987,12 @@ def main():
                 with open(path, 'w') as f:
                     f.write(text)
                 os.chmod(path, mode)
+            there = {os.path.relpath(f'{folder}/{f}', target) for folder, _, names in os.walk(target) for f in names}
+            for name in sorted(there - set(files)):
+                if name.split('/')[0] in ('ada_source_path', 'adalib', 'obj', 'gnat_config', 'alire', 'config'):
+                    continue
+                print(f'leaves/{leaf.crate}/{name} is not generated: remove it')
+                different += 1
             if not args.check:
                 print(f'{leaf.crate}: {len(leaf.lib["gnat"])} + {len(leaf.lib["gnarl"])} units, '
                       f'{len(leaf.builtin_files)} support routines')

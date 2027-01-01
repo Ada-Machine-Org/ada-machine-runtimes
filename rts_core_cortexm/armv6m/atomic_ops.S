@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
  *
  * Atomic read-modify-write for Armv6-M, which has no exclusive instructions.
- * With the switch +atomics-32 the compiler uses plain loads and stores for
- * objects up to 4 bytes and calls the routines below for the rest:
+ * LLVM, with the switch +atomics-32, uses plain loads and stores for objects up
+ * to 4 bytes and calls the routines below for the rest. GCC calls __atomic_*,
+ * which are made of these (rts_sources/gcc_atomics):
  *
  *   T __sync_lock_test_and_set_N     (T *object, T value)
  *   T __sync_val_compare_and_swap_N  (T *object, T expected, T value)

@@ -1,10 +1,11 @@
 #  A task leaves its stack, after some switches with and without floating-point
-#  registers in use
+#  registers in use. It is a usage fault (6), or a hard fault (3) if the stack
+#  ends while an interrupt saves registers there: that depends on the compiler.
 main = "overflow_task"
 profiles = ["light_tasking"]
 families = ["rp2350", "test_armv8m"]
 board = false
-expect = ['^start', '^fault 00000006 .* stack overflow$']
+expect = ['^start', '^fault 0000000[36] .* stack overflow$']
 refuse = ['still running']
 end = 'stack overflow|still running'
 timeout = 10

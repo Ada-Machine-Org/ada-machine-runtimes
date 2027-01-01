@@ -80,7 +80,7 @@ Run_From = "flash"
 [[variants]]
 Run_From = "ram"
 CPU_MHz = 160
-without = ["allocation", "containers", "contracts_numerics_embedded", "library"]      #  more than 128 KB of code
+without = ["allocation", "allocation_size", "containers", "contracts_numerics_embedded", "library"]      #  more than 128 KB of code
 
 [[variants]]
 Run_From = "flash"

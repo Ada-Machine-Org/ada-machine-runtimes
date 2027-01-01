@@ -59,15 +59,16 @@ private
       --  Thread descriptor associated to the ATCB to which it belongs
 
       Thread : aliased System.OS_Interface.Thread_Id :=
-                 System.OS_Interface.Null_Thread_Id;
+                 System.OS_Interface.Null_Thread_Id
+      with Atomic => Standard'Address_Size >= 32, Volatile;
       --  Thread Id associated to the ATCB to which it belongs, mostly used by
       --  GDB.
-      pragma Atomic (Thread);
       --  Thread field may be updated by two different threads of control.
       --  (See, Enter_Task and Create_Task in s-taprop.adb).
       --  They put the same value (thr_self value). We do not want to
       --  use lock on those operations and the only thing we have to
-      --  make sure is that they are updated in atomic fashion.
+      --  make sure is that they are updated in atomic fashion. A processor
+      --  of 8 bits writes two halves; each is the same in both values.
 
       Lwp : aliased System.Address := System.Null_Address;
       --  This element duplicates the Thread element. It is read by gdb when

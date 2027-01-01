@@ -11,6 +11,7 @@ A variant may name tests that do not fit into its memory: "without"; and the
 only "profile" it is for. A test may have "settings" for the runtime, and more
 of them for some families: "settings_for".
 
+A test with the key "compilers" runs only with these compilers.
 A test with the key "compiler_fault" is expected to fail; if it passes, that is
 an error, so that the key gets removed when the compiler is corrected.
 
@@ -33,7 +34,7 @@ import gen_leaves  # noqa: E402
 import rts  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
-CHECKED = ('allocation', 'calendar', 'console', 'contracts_interfaces', 'contracts_numerics',
+CHECKED = ('allocation', 'allocation_size', 'calendar', 'console', 'contracts_interfaces', 'contracts_numerics',
            'contracts_own', 'contracts_strings', 'contracts_strings_embedded',
            'contracts_tasking', 'contracts_tasking_embedded', 'float_value', 'heap',
            'heap_light', 'library', 'tasking')
@@ -55,9 +56,13 @@ def main():
     families = args.families or gen_leaves.family_names()
     tests = sorted(t for t in os.listdir(f'{ROOT}/tests')
                    if os.path.exists(f'{ROOT}/tests/{t}/test.toml'))
+    compiler = os.environ.get('RTS_COMPILER', 'llvm')
     rows, bad = [], 0
     for name in families:
         family = gen_leaves.load(f'families/{name}.toml')
+        if os.environ.get('RTS_COMPILER') == 'gcc' and family['arch'] not in gen_leaves.GCC:
+            print(f'{name}: not for GCC')
+            continue
         for profile in family['profiles']:
             leaf = f'{profile}_{name}'
             variants = [(v, False) for v in family.get('variants', [{}])]
@@ -70,7 +75,8 @@ def main():
                 code, text = call(f'{HERE}/rts.py', 'lib', leaf, *settings, '-j', args.jobs,
                                   checked=checked)
                 tag = '-'.join([leaf] + [s.replace('=', '_') for s in sorted(settings)]
-                               + ['checked'] * checked)
+                               + ['checked'] * checked
+                               + [os.environ[x] for x in ('RTS_COMPILER',) if x in os.environ])
                 if not code:
                     code, text = call(f'{HERE}/check_closure.py', f'{rts.OUT}/{tag}/runtime/adalib')
                 result = {'runtime': 'FAIL' if code else 'ok'}
@@ -81,6 +87,7 @@ def main():
                     spec = gen_leaves.load(f'tests/{t}/test.toml')
                     if code or profile not in spec.get('profiles', gen_leaves.PROFILES) \
                             or name in spec.get('not_for', []) \
+                            or compiler not in spec.get('compilers', [compiler]) \
                             or t in variant.get('without', []) \
                             or checked and t not in CHECKED \
                             or name not in spec.get('families', [name]):

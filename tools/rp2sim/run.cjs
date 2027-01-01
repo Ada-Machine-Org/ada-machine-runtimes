@@ -41,6 +41,7 @@ const notes = new Set();
 //   A return from a nested interrupt was a fault as long as that save was due.
 // - VMAXNM, VMINNM, and what rounds to an integer, were taken for VSEL. The last
 //   ones are an undefined instruction now.
+// - ADR.W took the PC as it is; the processor rounds it down to a word.
 // - Loads and stores of bytes and half words with acquire or release accessed a
 //   word.
 //
@@ -52,6 +53,7 @@ const notes = new Set();
 const STM = ['            // Write back\n            if (!(registers & (1 << Rn))) {\n                this.registers[Rn] = address;\n            }\n        }\n        // STR (immediate)',
   '            this.registers[Rn] = address;\n        }\n        // STR (immediate)', 1];
 const M33 = [
+  ['const base = rn === 15 ? regs.pc : regs.r[rn];', 'const base = rn === 15 ? (regs.pc & ~3) >>> 0 : regs.r[rn];', 2],
   ['regs.C = a >>> 0 >= b >>> 0;', 'regs.C = a >>> 0 >= (b > 0xffffffff ? b : b >>> 0);', 2],
   ['addSubFlags(core, rnVal, imm + (regs.C ? 0 : 1), false, sBit)', 'sbc(core, rnVal, imm, sBit)', 1],
   ['addSubFlags(core, rnVal, shifted + (regs.C ? 0 : 1), false, setFlags)',

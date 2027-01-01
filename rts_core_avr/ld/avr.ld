@@ -29,29 +29,39 @@ SECTIONS
     /* Tables for LPM, which reaches the first 64 KB; then ELPM */
     *(.progmem .progmem.*)
     . = ALIGN(2);
+    /* Jumps to code above 128 KB, for pointers of 16 bits (from GNU ld) */
+    *(.trampolines)
     *(.lowtext .lowtext.*)
     *(.text .text.*)
     *(.progmemx .progmemx.*)
     . = ALIGN(2);
+    /* Tables of avr-gcc for "case" */
+    *(.jumptables .jumptables.*)
     __text_end = .;
   } > flash
 
-  .rodata (__flash_window != 0 ? 0x800000 + __flash_window + __text_end : 0x800000 + __ram_start) : AT(__text_end) SUBALIGN(1)
+  /* .data is the first in memory: avr-gcc puts it there with a switch of its
+   * own (-Tdata), whatever this script says. */
+  .data (0x800000 + __ram_start) : AT(__flash_window != 0 ? __text_end + SIZEOF(.rodata) : __text_end) SUBALIGN(1)
+  {
+    *(.data .data.*)
+  } > data
+
+  .rodata (__flash_window != 0 ? 0x800000 + __flash_window + __text_end : ADDR(.data) + SIZEOF(.data)) : AT(__flash_window != 0 ? __text_end : __text_end + SIZEOF(.data)) SUBALIGN(1)
   {
     __rodata_start = .;
     *(.rodata .rodata.*)
     __rodata_end = .;
   } > constants
 
-  .data (__flash_window != 0 ? 0x800000 + __ram_start : __rodata_end) : AT(__text_end + SIZEOF(.rodata)) SUBALIGN(1)
-  {
-    *(.data .data.*)
-    __data_end = .;
-  } > data
-  __data_start = __flash_window != 0 ? ADDR(.data) : __rodata_start;
-  __data_load = __flash_window != 0 ? LOADADDR(.data) : __text_end;
+  /* What the start-up code copies from the flash to the memory */
+  __data_start = ADDR(.data);
+  __data_load = LOADADDR(.data);
+  __data_end = ADDR(.data) + SIZEOF(.data) + (__flash_window != 0 ? 0 : SIZEOF(.rodata));
 
-  .bss (NOLOAD) : SUBALIGN(1)
+  /* Their own load addresses: GNU ld would give them some in the flash, where
+   * a simulator then clears the bytes. */
+  .bss __data_end (NOLOAD) : AT(ADDR(.bss)) SUBALIGN(1)
   {
     __bss_start = .;
     *(.bss .bss.* COMMON)
@@ -59,7 +69,7 @@ SECTIONS
   } > data
 
   /* Not cleared at start: survives a reset */
-  .noinit (NOLOAD) : { *(.noinit .noinit.*) } > data
+  .noinit (NOLOAD) : AT(ADDR(.noinit)) { *(.noinit .noinit.*) } > data
 
   /* The stack of the main program begins at the end of the memory and may use
    * what the heap leaves. An overflow is not detected: below the memory are
@@ -72,7 +82,7 @@ SECTIONS
   _end = __heap_start;
   ASSERT(__heap_start + __heap_reserve <= __heap_end, "not enough memory: reduce the stacks, the heap reserve or the variables")
   __image_start = 0;
-  __image_end = LOADADDR(.data) + SIZEOF(.data);
+  __image_end = __text_end + SIZEOF(.data) + SIZEOF(.rodata);
   ASSERT(__image_end <= __flash_size, "the program is larger than the flash")
   ASSERT(__flash_window == 0 || __image_end <= 0x10000 - __flash_window, "the program is larger than the part of the flash that can be read as data")
 

@@ -1,6 +1,6 @@
 # Runtimes
 
-These are the Ada runtimes of [Ada Machine](https://github.com/Ada-Machine-Org/ada-machine). They are made for the compiler [gnat-llvm](https://github.com/Ada-Machine-Org/gnat-llvm), which has no runtimes of its own. A runtime has everything that an Ada program needs on a chip: the Ada library, the tasking kernel, support routines for the compiler, start-up code and linker scripts.
+These are the Ada runtimes of [Ada Machine](https://github.com/Ada-Machine-Org/ada-machine). The default compiler is [gnat-llvm](https://github.com/Ada-Machine-Org/gnat-llvm), which has no runtimes of its own. Most runtimes also work with [GNAT with GCC](#use-gnat-with-gcc). A runtime has everything that an Ada program needs on a chip: the Ada library, the tasking kernel, support routines for the compiler, start-up code and linker scripts.
 
 | Document | What it tells you |
 |---|---|
@@ -29,14 +29,16 @@ The **family** is a group of similar chips:
 |---|---|
 | `avr` | ATmega and ATtiny; no `embedded` |
 | `esp8266`, `esp32`, `esp32s3`, `esp32c3` | the Espressif chip with this name |
+| `imxrt1062` | NXP i.MX RT1062, as on the Teensy 4.0, 4.1 and MicroMod |
+| `mk20` | NXP MK20DX256, as on the Teensy 3.1 and 3.2 |
+| `mk6x` | NXP MK64FX512 and MK66FX1M0, as on the Teensy 3.5 and 3.6 |
+| `mkl26` | NXP MKL26Z64, as on the Teensy LC; no `embedded` |
 | `mpfs` | PolarFire SoC and SiFive FU540 |
 | `nrf52` | nRF52832, nRF52833, nRF52840 |
 | `rp2040`, `rp2350` | the Raspberry Pi chip with this name |
 | `samd21` | SAMD21; no `embedded` |
 | `samd51` | SAMD51 and SAME5x |
 | `stm32f4` | STM32F401, F405, F407, F411, F446 |
-| `teensylc` | Teensy LC; no `embedded` |
-| `teensy32`, `teensy3x`, `teensy4` | Teensy 3.2; Teensy 3.5 and 3.6; Teensy 4.0 and 4.1 |
 
 `light_tasking_avr` is only for ATmega chips with at least 4 KB of RAM; [docs/chips/avr.md](docs/chips/avr.md) lists them. The `test_*` crates are only for our own tests in simulators.
 
@@ -56,6 +58,7 @@ The index is empty until its [first pull request](https://github.com/Ada-Machine
 
 ```toml
 [[depends-on]]
+gnat_llvm = "^16.1.7"
 light_tasking_avr = "*"
 
 [[pins]]
@@ -86,6 +89,31 @@ project Blinky is
 end Blinky;
 ```
 
+### Use GNAT with GCC
+
+The runtimes for AVR, Arm and RISC-V chips also work with GNAT with GCC, version 16. The runtimes for `esp8266`, `esp32` and `esp32s3` work only with gnat-llvm.
+
+Use one of these crates from the normal index of Alire:
+
+| Chips | Crate of the compiler |
+|---|---|
+| ATmega, ATtiny | `gnat_avr_elf` |
+| Arm: NXP, nRF52, RP2040, RP2350, SAMD, STM32 | `gnat_arm_elf` |
+| RISC-V: ESP32-C3, PolarFire SoC, FU540 | `gnat_riscv64_elf` |
+
+In the `alire.toml` of your project, name this crate in place of `gnat_llvm`, and set `RTS_COMPILER`:
+
+```toml
+[[depends-on]]
+gnat_avr_elf = "^16.1.0"
+light_tasking_avr = "*"
+
+[gpr-set-externals]
+RTS_COMPILER = "gcc"
+```
+
+The project file is the same for both compilers. Where a page names `llvm-objcopy` or another `llvm-` program, use the program of your compiler: `avr-objcopy`, `arm-eabi-objcopy` or `riscv64-elf-objcopy`. [docs/STATUS.md](docs/STATUS.md#gnat-with-gcc) says what was tested with GCC, and what is different.
+
 ## Text output: no default UART
 
 `Ada.Text_IO` does not use a UART. It writes the text to a buffer in memory. This is the main difference from other GNAT runtimes. There are two ways to get the text:
@@ -107,8 +135,9 @@ If nobody handles an exception, or if the processor reports a fault, the runtime
 | `rts_support_<family>` | code for one chip family, or for several similar ones: memory, clocks, timers, interrupts |
 | `rts_core_<processor>` | code for one kind of processor: interrupt vectors, start-up, context switch |
 | `rts_sources` | the Ada library, the tasking kernel, the text buffer |
-| `rts_builtins` | routines that the compiler calls, for example for division (from LLVM, and for AVR from libgcc and avr-libc) |
-| `rts_unwind` | code that finds the handler of an exception in a caller (from LLVM) |
+| `rts_llvm_builtins` | only for gnat-llvm: routines that the compiler calls, for example for division (from LLVM, and for AVR from libgcc and avr-libc) |
+| `rts_llvm_unwind` | only for gnat-llvm: code that finds the handler of an exception in a caller (from LLVM) |
+| `compilers/` | the version and the switches of each compiler |
 | `families/*.toml` | the description of each family, input for the tool that writes `leaves/` |
 | `tests/`, `boards/` | test programs, and the boards that can run them |
 | `proof/`, `proof_clients/` | what GNATprove checks |
@@ -120,14 +149,14 @@ Only the crates in `leaves/` are compiled. They take their source files from the
 | Tool | What it does |
 |---|---|
 | `tools/rts.py run LEAF TEST` | builds a runtime with one program from `tests/`, runs it in a simulator and checks the output |
-| `tools/test_all.py [FAMILY...]` | does the same for all runtimes and tests of a family. CI uses it |
+| `tools/test_all.py [FAMILY...]` | does the same for all runtimes and tests of a family. CI uses it. With `RTS_COMPILER=gcc` in the environment, both tools use GNAT with GCC. They need gnat-llvm in `PATH` for this too, because they use its `llvm-nm`, `llvm-readelf` and `llvm-objcopy` |
 | `tools/board.py [BOARD...]` | builds the tests for real boards. The LED shows the result, see [boards/](boards/) |
 | `tools/avr_all.py [DEVICE...]` | builds and tests the runtimes for every AVR chip |
 | `tools/avr_sim.py --device DEVICE ELF` | runs a program in our own AVR simulator |
 | `tools/prove.py` | runs GNATprove. `proof/unproved.txt` lists the checks that are not proved yet |
 | `tools/gen_leaves.py [--check]` | writes `leaves/`. Run it after a change in `families/` and after you add or remove a source file |
 | `tools/gen_registers.py [--check] [CRATE...]` | writes the register definitions. They come from the release of [ada-machine-svd](https://github.com/Ada-Machine-Org/ada-machine-svd) that `tools/svd.toml` names. The file `registers.toml` of a crate lists the registers it needs |
-| `tools/gen_avr_devices.py [--check]` | writes the files for each AVR chip, from the same release. It needs the `clang` of the compiler |
+| `tools/gen_avr_devices.py [--check]` | writes the files for each AVR chip, from the same release. It needs the `clang` of gnat-llvm |
 | `tools/gen_boot2.py [--check]` | writes the second boot stage for the RP2040 |
 | `tools/gen_irq_names.py` | writes `Ada.Interrupts.Names` from the header files of the chip vendor |
 | `tools/uf2.py ELF` | makes a UF2 file for the boot loader of RP2040 and RP2350 |
@@ -146,8 +175,8 @@ Some parts have other licences:
 
 | Part | Licence | Must your program include the notice? |
 |---|---|---|
-| `rts_unwind`, and the routines from LLVM in `rts_builtins` | Apache 2.0 with the LLVM exception | no |
-| the routines from avr-libc in `rts_builtins`, for AVR | [modified BSD](rts_builtins/avr/LICENSE.avr-libc) | yes |
+| with gnat-llvm: `rts_llvm_unwind`, and the routines from LLVM in `rts_llvm_builtins` | Apache 2.0 with the LLVM exception | no |
+| for AVR: the routines from avr-libc, with gnat-llvm in `rts_llvm_builtins`, with GCC from the compiler | [modified BSD](rts_llvm_builtins/avr/LICENSE.avr-libc) | yes |
 | the [second boot stage](rts_support_rp2/boot2/LICENSE.TXT) in every program for the RP2040, from the pico-sdk | BSD, Raspberry Pi | yes |
 | the [window vectors](rts_core_xtensa/windowed/window_vectors.S) in every program for ESP32 and ESP32-S3, from Cadence | MIT | yes |
 | the register definitions | Apache 2.0 or BSD, see the first lines of each file | they contain only names, addresses and bits |

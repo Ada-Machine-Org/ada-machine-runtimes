@@ -1,11 +1,13 @@
 --  SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
 --
 --  System.Sync_Library: the atomic operations of a RISC-V without the
---  extension A. The compiler calls them (-mforced-atomics); loads and stores
---  of up to 32 bits need no call. On one core, masking interrupts is enough.
+--  extension A. LLVM calls them (-mforced-atomics); loads and stores of up to
+--  32 bits need no call. GCC calls __atomic_*, which are made of these
+--  (rts_sources/gcc_atomics). On one core, masking interrupts is enough.
 --
---  The names __sync_* are those of GCC. The compiler expects results of 8 and
---  16 bits with the sign extended to the whole register, and compares them so.
+--  The names __sync_* are those of GCC. Each compiler expects results of 8 and
+--  16 bits with its own extension to the whole register, and compares them so
+--  (System.Sync_Extension).
 --  The names __atomic_*_8 are those of libatomic; the memory order is the
 --  strongest in any case and the parameter is ignored.
 

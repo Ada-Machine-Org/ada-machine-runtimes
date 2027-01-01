@@ -21,11 +21,47 @@ abstract project Target_Options is
    --  How the runtime itself is compiled: "debug" without optimization,
    --  "checked" with run-time checks and assertions
 
-   Target_Ada :=
-     ("--target=thumbv8m.main-none-eabihf", "-mcpu=cortex-m33");
-   Target_C :=
-     ("--target=thumbv8m.main-none-eabihf", "-mcpu=cortex-m33",
-      "-mfpu=fpv5-sp-d16", "-mfloat-abi=hard", "-DCOMPILER_RT_ARMHF_TARGET");
+   type Compiler_Kind is ("llvm", "gcc");
+   Compiler_Name : Compiler_Kind := external ("RTS_COMPILER", "llvm");
+   --  GNAT-LLVM, or GNAT with GCC
+
+   Target_Name := "";    --  as GPRbuild calls it
+   C_Driver    := "";
+   Target_Ada  := ();
+   Target_C    := ();
+   Target_Link := ();
+   Rts_C       := ();    --  more for the C files of the runtime
+   No_Calls    := ();    --  a loop must not become a call of memcpy
+   Link        := ();
+   Libraries   := ();    --  of the compiler
+
+   case Compiler_Name is
+      when "llvm" =>
+         Target_Name := "llvm";
+         C_Driver    := "clang";
+         Target_Ada  :=
+           ("--target=thumbv8m.main-none-eabihf", "-mcpu=cortex-m33");
+         Target_C    :=
+           ("--target=thumbv8m.main-none-eabihf", "-mcpu=cortex-m33",
+            "-mfpu=fpv5-sp-d16", "-mfloat-abi=hard",
+            "-DCOMPILER_RT_ARMHF_TARGET");
+         Target_Link := Target_C;
+         Rts_C       := ();
+         No_Calls    := ("-fno-builtin");
+         Link        :=
+           ("-fuse-ld=lld");
+      when "gcc" =>
+         Target_Name := "arm-eabi";
+         C_Driver    := "arm-eabi-gcc";
+         Target_Ada  :=
+           ("-mcpu=cortex-m33", "-mthumb", "-mfpu=fpv5-sp-d16",
+            "-mfloat-abi=hard");
+         Target_C    := Target_Ada;
+         Target_Link := Target_Ada;
+         No_Calls    := ("-fno-tree-loop-distribute-patterns");
+         Link        := ();
+         Libraries   := ("-lgcc");
+   end case;
 
    Section_Switches := ("-ffunction-sections", "-fdata-sections");
    Ada_Switches := Target_Ada & Section_Switches;
@@ -52,7 +88,7 @@ abstract project Target_Options is
 
    Rts_Ada_Switches := Ada_Switches & Optimize & Checks
      & ("-gnatg", "-gnatyN", "-gnatws", "-nostdinc");
-   Rts_C_Switches   := C_Switches & Optimize
+   Rts_C_Switches   := C_Switches & Optimize & Rts_C
      & ("-fno-builtin", "-fomit-frame-pointer", "-std=c11",
         "-fvisibility=hidden", "-DVISIBILITY_HIDDEN",
         "-DIN_RTS", "-Dinhibit_libc");
@@ -65,15 +101,15 @@ abstract project Target_Options is
       for Global_Compilation_Switches ("Asm_Cpp") use Target_C;
    end Builder;
 
-   --  GPRbuild has no description of clang for this target
+   --  GPRbuild has no description of clang for these targets
 
    package Compiler is
-      for Driver ("C") use "clang";
+      for Driver ("C") use C_Driver;
       for Leading_Required_Switches ("C") use ("-c");
       for Object_File_Suffix ("C") use ".o";
       for Object_File_Switches ("C") use ("-o", "");
       for Dependency_Switches ("C") use ("-MMD", "-MF", "");
-      for Driver ("Asm_Cpp") use "clang";
+      for Driver ("Asm_Cpp") use C_Driver;
       for Leading_Required_Switches ("Asm_Cpp") use
         ("-c", "-x", "assembler-with-cpp");
       for Object_File_Suffix ("Asm_Cpp") use ".o";
@@ -84,14 +120,15 @@ abstract project Target_Options is
 
    Script := "rp2350.ld";
 
-   Linker_Switches := Target_C
-     & ("-nostdlib", "-nostartfiles", "-fuse-ld=lld", "-Wl,--gc-sections",
+   Linker_Switches := Target_Link
+     & ("-nostdlib", "-nostartfiles", "-Wl,--gc-sections",
         "-L" & Rts_Core_Cortexm.Dir & "ld",
         "-L" & Rts_Support_Rp2.Dir & "ld",
         "-Wl,-T," & Script,
         "-Wl,--defsym=__stack_size=" & Light_Tasking_Rp2350_Config.Main_Stack_Size,
         "-Wl,--defsym=__heap_reserve=" & Light_Tasking_Rp2350_Config.Heap_Reserve,
-        "-Wl,--defsym=__flash_size=" & Light_Tasking_Rp2350_Config.Flash_KB & "K");
+        "-Wl,--defsym=__flash_size=" & Light_Tasking_Rp2350_Config.Flash_KB & "K")
+     & Link;
 
    package Linker is
       for Default_Switches ("Ada") use Linker_Switches;

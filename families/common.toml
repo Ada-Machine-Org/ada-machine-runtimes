@@ -91,9 +91,10 @@ variable = "Heap_Reserve"
 [switches]
 #  It counts the frames of its callers
 "s-traceb.adb" = ["-O1", "-fno-inline"]
-#  A loop that copies memory must not become a call of itself
-"s-memcom.adb" = ["-fno-builtin"]
-"s-memcop.adb" = ["-fno-builtin"]
-"s-memmov.adb" = ["-fno-builtin"]
-"s-memset.adb" = ["-fno-builtin"]
-"s-memlen.adb" = ["-fno-builtin"]
+#  A loop that copies memory must not become a call of itself. "no_calls" is the
+#  switch of each compiler against that (Target_Options.No_Calls).
+"s-memcom.adb" = ["no_calls"]
+"s-memcop.adb" = ["no_calls"]
+"s-memmov.adb" = ["no_calls"]
+"s-memset.adb" = ["no_calls"]
+"s-memlen.adb" = ["no_calls"]

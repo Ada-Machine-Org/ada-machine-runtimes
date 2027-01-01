@@ -24,12 +24,47 @@ abstract project Target_Options is
 
    Device := Light_Avr_Config.Device;
 
-   Target_Ada :=
-     ("--target=avr")
-     & ("-mcpu=" & Mcu);
-   Target_C :=
-     ("--target=avr")
-     & ("-mmcu=" & Mcu);
+   type Compiler_Kind is ("llvm", "gcc");
+   Compiler_Name : Compiler_Kind := external ("RTS_COMPILER", "llvm");
+   --  GNAT-LLVM, or GNAT with GCC
+
+   Target_Name := "";    --  as GPRbuild calls it
+   C_Driver    := "";
+   Target_Ada  := ();
+   Target_C    := ();
+   Target_Link := ();
+   Rts_C       := ();    --  more for the C files of the runtime
+   No_Calls    := ();    --  a loop must not become a call of memcpy
+   Link        := ();
+   Libraries   := ();    --  of the compiler
+
+   case Compiler_Name is
+      when "llvm" =>
+         Target_Name := "llvm";
+         C_Driver    := "clang";
+         Target_Ada  :=
+           ("--target=avr")
+           & ("-mcpu=" & Mcu);
+         Target_C    :=
+           ("--target=avr")
+           & ("-mmcu=" & Mcu);
+         Target_Link := Target_C;
+         Rts_C       := ("-mdouble=64");
+         No_Calls    := ("-fno-builtin");
+         Link        :=
+           ("-fuse-ld=lld", "-Qunused-arguments");
+      when "gcc" =>
+         Target_Name := "avr";
+         C_Driver    := "avr-gcc";
+         Target_Ada  :=
+           ()
+           & ("-mmcu=" & Mcu);
+         Target_C    := Target_Ada & ("-mlong-double=32");
+         Target_Link := Target_Ada;
+         No_Calls    := ("-fno-tree-loop-distribute-patterns");
+         Link        := ();
+         Libraries   := ("-lm", "-lc", "-lgcc");
+   end case;
 
    Section_Switches := ("-ffunction-sections", "-fdata-sections");
    Ada_Switches := Target_Ada & Section_Switches;
@@ -56,8 +91,8 @@ abstract project Target_Options is
 
    Rts_Ada_Switches := Ada_Switches & Optimize & Checks
      & ("-gnatg", "-gnatyN", "-gnatws", "-nostdinc");
-   Rts_C_Switches   := C_Switches & Optimize
-     & ("-mdouble=64", "-fno-builtin", "-fomit-frame-pointer", "-std=c11",
+   Rts_C_Switches   := C_Switches & Optimize & Rts_C
+     & ("-fno-builtin", "-fomit-frame-pointer", "-std=c11",
         "-fvisibility=hidden", "-DVISIBILITY_HIDDEN",
         "-DIN_RTS", "-Dinhibit_libc");
    Rts_Asm_Switches := Target_C & ("-g")
@@ -69,15 +104,15 @@ abstract project Target_Options is
       for Global_Compilation_Switches ("Asm_Cpp") use Target_C;
    end Builder;
 
-   --  GPRbuild has no description of clang for this target
+   --  GPRbuild has no description of clang for these targets
 
    package Compiler is
-      for Driver ("C") use "clang";
+      for Driver ("C") use C_Driver;
       for Leading_Required_Switches ("C") use ("-c");
       for Object_File_Suffix ("C") use ".o";
       for Object_File_Switches ("C") use ("-o", "");
       for Dependency_Switches ("C") use ("-MMD", "-MF", "");
-      for Driver ("Asm_Cpp") use "clang";
+      for Driver ("Asm_Cpp") use C_Driver;
       for Leading_Required_Switches ("Asm_Cpp") use
         ("-c", "-x", "assembler-with-cpp");
       for Object_File_Suffix ("Asm_Cpp") use ".o";
@@ -88,13 +123,13 @@ abstract project Target_Options is
 
    Script := "avr.ld";
 
-   Linker_Switches := Target_C
-     & ("-nostdlib", "-nostartfiles", "-fuse-ld=lld", "-Wl,--gc-sections",
+   Linker_Switches := Target_Link
+     & ("-nostdlib", "-nostartfiles", "-Wl,--gc-sections",
         "-L" & Rts_Core_Avr.Dir & "ld",
         "-Wl,-T," & Script,
         "-Wl,--defsym=__stack_size=" & Light_Avr_Config.Main_Stack_Size,
-        "-Wl,--defsym=__heap_reserve=" & Light_Avr_Config.Heap_Reserve,
-        "-Qunused-arguments");
+        "-Wl,--defsym=__heap_reserve=" & Light_Avr_Config.Heap_Reserve)
+     & Link;
 
    package Linker is
       for Default_Switches ("Ada") use Linker_Switches;

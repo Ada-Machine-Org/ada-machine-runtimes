@@ -2,7 +2,8 @@
  *
  * Variables with the aspect Atomic, and locks. LLVM uses plain instructions
  * for objects of 1 and 2 bytes, and these routines to exchange or compare them
- * and for all objects of 4 bytes:
+ * and for all objects of 4 bytes. GCC calls __atomic_*, which are made of these
+ * (rts_sources/gcc_atomics).
  *
  *   T __sync_lock_test_and_set_N     (T *object, T value)
  *   T __sync_val_compare_and_swap_N  (T *object, T expected, T value)

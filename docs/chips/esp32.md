@@ -1,53 +1,68 @@
 # ESP32 and ESP32-S3
 
-Bare metal: no ESP-IDF, no FreeRTOS, no second-stage boot loader of Espressif. The boot loader in the ROM of the chip starts our own start code. There is no radio (WiFi, Bluetooth), because Espressif ships it only as a binary library for ESP-IDF.
+These runtimes do not use ESP-IDF, FreeRTOS or the second-stage boot loader of Espressif. The boot loader in the ROM of the chip starts our own start-up code. There is no radio (WiFi, Bluetooth), because Espressif gives it out only as a binary library for ESP-IDF.
 
-| Runtime | Chip | Tasking |
+| Runtime | Chip | Tasks |
 |---|---|---|
 | `light_esp32` | ESP32 (WROOM, WROVER, PICO, all revisions) | no |
-| `light_tasking_esp32` | ESP32 | Jorvik |
-| `embedded_esp32` | ESP32 | Jorvik, with [exceptions and a heap](../embedded.md) |
+| `light_tasking_esp32` | ESP32 | yes, with the rules of the Jorvik profile |
+| `embedded_esp32` | ESP32 | yes, with the rules of the Jorvik profile. Also [exceptions and a heap](../embedded.md) |
 | `light_esp32s3` | ESP32-S3 | no |
-| `light_tasking_esp32s3` | ESP32-S3 | Jorvik |
-| `embedded_esp32s3` | ESP32-S3 | Jorvik, with exceptions and a heap |
+| `light_tasking_esp32s3` | ESP32-S3 | yes, with the rules of the Jorvik profile |
+| `embedded_esp32s3` | ESP32-S3 | yes, with the rules of the Jorvik profile. Also exceptions and a heap |
 
-They do not fit the ESP32-S2 or the chips with a RISC-V processor (C3, C6, H2, P4). Those for the ESP32 have passed the tests on an ESP32-CAM, those for the ESP32-S3 have not run on a board yet: see [STATUS.md](../STATUS.md#on-boards).
+They do not work on the ESP32-S2 or on the chips with a RISC-V processor (C3, C6, H2, P4).
+
+The runtimes for the ESP32 have passed the tests on an ESP32-CAM. The runtimes for the ESP32-S3 have not run on a board yet. See [STATUS.md](../STATUS.md#on-boards).
 
 ## Settings for a board
 
-| Variable | Meaning |
+| Setting | Meaning |
 |---|---|
-| `CPU_MHz` | 80, 160 or 240; 0, the default, is 240 |
-| `XTAL_MHz` | ESP32 only: the crystal, 24, 26 or 40 (default). The ESP32-S3 always has 40 |
-| `Flash_MB` | Size of the flash, default 4 |
-| `Run_From` | `flash` (default), or `ram`: the ROM copies the whole program to memory at reset. At most 128 KB of code on the ESP32; about 400 KB of code and data together on the ESP32-S3 |
+| `CPU_MHz` | 80, 160 or 240. The default is 0, which means 240 |
+| `XTAL_MHz` | ESP32 only: the frequency of the crystal, 24, 26 or 40 (default). The ESP32-S3 always has 40 |
+| `Flash_MB` | Size of the flash in MB. The default is 4 |
+| `Run_From` | `flash` (default) or `ram`. With `ram` the ROM copies the whole program to memory at reset. The limit is 128 KB of code on the ESP32, and about 400 KB of code and data together on the ESP32-S3 |
 
-`esptool flash-id` prints the crystal and the size of the flash of a board that is connected. The defaults are right for the common ESP32 boards with a WROOM-32 module. With a wrong `XTAL_MHz` the program runs, but too fast or too slow, and possibly beyond what the chip can do.
+The defaults are right for the common ESP32 boards with a WROOM-32 module. For other boards, connect the board and run `esptool flash-id`. It shows the frequency of the crystal and the size of the flash.
 
-Examples: `light_tasking_esp32s3.Flash_MB = 8` for a module N8; `light_esp32.XTAL_MHz = 26` for a board with that crystal.
+With a wrong `XTAL_MHz` the program runs, but too fast or too slow. The clock may also be higher than the chip allows.
+
+Examples:
+
+- a module N8: `light_tasking_esp32s3.Flash_MB = 8`
+- an ESP32 board with a crystal of 26 MHz: `light_esp32.XTAL_MHz = 26`
 
 ## Writing it to the board
+
+**1. Make the image:**
 
 ```bash
 tools/esp_image.py --chip esp32s3 blinky.elf blinky.bin
 ```
 
+**2. Write it to the flash:**
+
 ```bash
 esptool --chip esp32s3 write-flash 0 blinky.bin
 ```
 
-The image contains everything from address 0 on, so it replaces what was there: boot loader, partition table and program of ESP-IDF or Arduino. Writing one of those again brings them back. The ROM cannot be damaged. If esptool finds no chip, hold BOOT, press RESET, release BOOT.
+For an ESP32, use `--chip esp32` in both commands. If esptool finds no chip, hold BOOT, press RESET, then release BOOT.
 
-The header asks for the slowest way to read the flash (DIO, 40 MHz), which works with every board. Do not let esptool change it (`--flash-mode qio`, `--flash-freq 80m`): four lines need the Quad Enable bit in the flash, and 80 MHz need a higher core voltage on the ESP32. The boot loader of ESP-IDF sets both, this runtime does not.
+The image contains everything from address 0 on. It replaces the boot loader, the partition table and the program of ESP-IDF or Arduino. To get them back, write one of those programs again. You cannot damage the ROM.
 
-With a debug probe or the USB port of the ESP32-S3, OpenOCD of Espressif writes the same file: `program_esp blinky.bin 0x0 verify reset exit`.
+**Do not let esptool change how the chip reads the flash** (`--flash-mode qio`, `--flash-freq 80m`). The image asks for a slow way (DIO, 40 MHz), which works with every board. The faster ways need more set-up: four data lines need the Quad Enable bit in the flash, and 80 MHz needs a higher core voltage on the ESP32. The boot loader of ESP-IDF sets both, this runtime does not.
+
+With a debug probe or the USB port of the ESP32-S3, the OpenOCD of Espressif can write the same file: `program_esp blinky.bin 0x0 verify reset exit`.
 
 ## Reading the console
 
-`Ada.Text_IO` writes to a buffer in memory (layout of SEGGER RTT), not to a UART: `esptool`, a serial monitor or the USB socket of an ESP32 board show only what the ROM prints. Two ways lead to the text:
+`Ada.Text_IO` does not use a UART. It writes the text to a buffer in memory, in the format of SEGGER RTT. So `esptool`, a serial monitor or the USB socket of an ESP32 board show only the text of the ROM. There are two ways to get the text of your program:
 
-- The application takes it from `Console_FIFO` and sends it over a UART or USB itself. That is the only way for an ESP32 board without a debug probe.
-- A debugger. The ESP32-S3 has one built in, behind its USB pins; the ESP32 needs a JTAG adapter at GPIO 12 to 15. OpenOCD can read the memory of these processors only while they are halted, so do not use `rtt start` there. In a debugger, halt the program and look at `__console_up_data`:
+- **With your own code.** Read the text from `Console_FIFO` and send it over a UART or USB. This is the only way for an ESP32 board without a debug probe.
+- **With a debugger.** The ESP32-S3 has a debug probe built in, behind its USB pins. The ESP32 needs a JTAG adapter at GPIO 12 to 15.
+
+OpenOCD can read the memory of these processors only while they are halted, so do not use `rtt start`. Start OpenOCD (here for the ESP32-S3), then halt the program in the debugger and look at `__console_up_data`:
 
 ```bash
 openocd -f board/esp32s3-builtin.cfg
@@ -58,40 +73,70 @@ openocd -f board/esp32s3-builtin.cfg
 (gdb) x/s &__console_up_data
 ```
 
-A processor fault writes a line like `fault 00000009 cause 0000001c pc 4201004e address 00000000 ps ... lr ...`. `fault` is 8 or 9 for an exception, 10 for one inside another, 1 to 7 for an interrupt of that level without a handler; `cause` is EXCCAUSE and `address` EXCVADDR of the processor (0: illegal instruction, 9: unaligned access, 28: read from a forbidden address, 29: write to one). `llvm-symbolizer` finds the place for `pc` and `lr`. The same numbers stay in memory at `__fault_area`.
+### The line after a processor fault
+
+A processor fault writes a line like `fault 00000009 cause 0000001c pc 4201004e address 00000000 ps ... lr ...`:
+
+| Name | Meaning |
+|---|---|
+| `fault` | 8 or 9: an exception of the processor. 10: an exception inside another one. 1 to 7: an interrupt of that level without a handler |
+| `cause` | the register EXCCAUSE. 0: illegal instruction, 9: unaligned access, 28: read from a forbidden address, 29: write to a forbidden address. For an interrupt without a handler it is always 4 |
+| `address` | the register EXCVADDR. For an interrupt without a handler: one bit for each interrupt line that waits and is enabled |
+| `pc`, `lr` | addresses in the code. `llvm-symbolizer`, from the LLVM package of your system, finds the place in your program |
+
+The same numbers stay in memory at `__fault_area`. An interrupt of level 1 to 3 without a handler is different: `pc` and `lr` are 0, and `__fault_area` does not change.
 
 ## What the runtime uses, and what it leaves
 
-- **Clocks**: PLL, processor as set, bus (APB) 80 MHz. `System.Clock_Status.Current` says how it came up. `Reduced`: an ESP32 whose eFuses say that it is not made for 240 MHz runs with 160. `Failed`: the PLL of an ESP32-S3 did not start; the program runs from the crystal. `Ada.Real_Time` is right in both cases.
-- **Timer**: with tasking, SYSTIMER with comparator 0 (ESP32-S3) or the timer LACT of timer group 0 (ESP32). LACT counts in 64 bits. SYSTIMER has 52 bits and counts 16 MHz: on the ESP32-S3 `Ada.Real_Time` is right for 8.9 years after a reset. The timers T0 and T1 of both groups, LEDC and MCPWM are free.
-- **Interrupts**: the names in `Ada.Interrupts.Names` are the interrupt sources of the chip. There are three priorities, `Interrupt_Priority'First` to `'Last`. The runtime connects the source of a handler to a line of the processor by itself; do not write to the interrupt matrix. Each source is level-triggered: the handler has to make the peripheral withdraw its request, or it runs again for ever. For GPIO, UART, SPI and the like that is a write to the "clear" register.
-- **Watchdogs**: the start code stops those that the ROM leaves running. The brown-out detector stays as the ROM has set it.
-- **Code in memory**: subprograms in a section whose name begins with `.iram1.` are in internal memory also with `Run_From = "flash"`. Code that writes to the flash has to be there, with interrupts off, because the flash cannot be read meanwhile.
+- **Clocks**: the runtime starts the PLL, the circuit that makes the fast clock from the crystal. The processor runs as you set it, the bus (APB) at 80 MHz. `System.Clock_Status.Current` shows the result of the start. `Ada.Real_Time` is right in both of these cases:
+  - `Reduced`: an ESP32 that is not made for 240 MHz runs with 160 MHz. The runtime reads this from the eFuses, the memory in the chip that can be written only once.
+  - `Failed`: the PLL of an ESP32-S3 did not start. The program runs with the clock of the crystal.
+- **Timer**: with tasking, the kernel uses SYSTIMER with comparator 0 (ESP32-S3) or the timer LACT of timer group 0 (ESP32). LACT counts with 64 bits. SYSTIMER has 52 bits and counts at 16 MHz, so on the ESP32-S3 `Ada.Real_Time` is right for 8.9 years after a reset. The timers T0 and T1 of both groups, LEDC and MCPWM are free.
+- **Interrupts**: the names in `Ada.Interrupts.Names` are the interrupt sources of the chip. There are three priorities, `Interrupt_Priority'First` to `'Last`. The runtime connects the source of a handler to an interrupt line of the processor. Do not write to the interrupt matrix, the registers for these connections.
+- **Interrupt handlers**: each source is level-triggered: the request stays until the peripheral takes it back. Your handler must make the peripheral do this, or the handler runs again forever. For GPIO, UART, SPI and similar peripherals, write to the "clear" register.
+- **Watchdogs** (timers that reset the chip): the start-up code stops those that the ROM leaves running.
+- **Brown-out detector** (it watches the supply voltage): it stays as the ROM has set it.
+- **Code in memory**: a subprogram in a section whose name begins with `.iram1.` is in internal memory, also with `Run_From = "flash"`. Code that writes to the flash must be there, and interrupts must be off. The chip cannot read the flash during this time.
 
 ## Limits
 
-- **One core.** The second one stays without a clock. `Max_CPUs = 2` does not compile.
-- **Stack**: an interrupt stores all registers on the stack of the task it interrupts: more than 300 bytes, and more again when it leads to a task switch. Allow 600 for small tasks; this number is an estimate. A stack that overflows is not detected; it overwrites what is below.
-- **Local objects** may have any `Alignment`, but above 16 only in a subprogram without parameters in memory (more than six words); the compiler reports an error there.
-- **Vector instructions of the ESP32-S3**: their registers (Q0 to Q7 and the special ones) are not saved. Use them in one task only and in no interrupt handler. The compiler does not generate them by itself.
+- **One core.** The second core stays without a clock. `Max_CPUs = 2` does not compile.
+- **Stack**: an interrupt saves all registers on the stack of the task that it interrupts. This needs more than 300 bytes, and more again if the interrupt leads to a task switch. Plan 600 bytes for this in small tasks. This number is an estimate.
+- **Stack overflow** is not detected. The stack overwrites what is below it.
+- **Local objects** can have any `Alignment`. But above 16, the subprogram must not have parameters in memory, which happens with more than six words of parameters. The compiler then reports an error.
+- **Vector instructions of the ESP32-S3**: the runtime does not save their registers (Q0 to Q7 and the special ones). Use them in one task only, and not in interrupt handlers. The compiler does not generate them by itself.
 - **External memory** (PSRAM) is not set up.
-- **Long_Float** is computed by software; only `Float` uses the FPU. The square root of `Float` is software too.
+- **`Long_Float`** is calculated by software. Only `Float` uses the FPU, but the square root of `Float` is software too.
 - **Flash encryption and secure boot** do not work with these images.
-- **ESP32 errata**: the ones about two cores that use the bus or the cache at the same time cannot occur with one core. The one of PSRAM in revisions before 3 does not matter without PSRAM. No other needs a workaround that we know of.
-- **Sleep modes** are not used. An idle program waits with `waiti`, which stops only the processor.
+- **Errata** (errors in the chip that Espressif has documented). We know of no others that need a workaround:
+  - Some errata of the ESP32 are about two cores that use the bus or the cache at the same time. They cannot occur with one core.
+  - One is about PSRAM, in revisions of the ESP32 before 3. It does not matter without PSRAM.
+  - Erratum 572 of the processor core: a `loop` instruction can fail while its code is in the loop buffer. The start-up code switches this buffer off, on the ESP32 and the ESP32-S3.
+- **Sleep modes** are not used. An idle program waits with the instruction `waiti`, which stops only the processor.
 
 ## How it is tested
 
-QEMU of Espressif has both chips. Version 9.2.2 (`esp-develop-9.2.2-20260417`) runs the ROM, so header, loader, page table and start code are part of the test:
+The QEMU of Espressif has both chips. Version 9.2.2 (`esp-develop-9.2.2-20260417`) runs the code of the ROM. So the tests include the header of the image, the loader, the page table and the start-up code:
 
 ```bash
 RTS_QEMU=<directory>/bin/qemu-system-xtensa tools/test_all.py esp32 esp32s3
 ```
 
-The name is given that way because the QEMU of a Linux distribution has a program of the same name without these chips.
+Give the path of the program as shown. The QEMU of a Linux distribution has a program with the same name, but without these chips.
 
-`tests/exceptions_deep` raises in recursions with more frames than there are register windows, in tasks that interrupt each other while they look for a handler. `tests/preemption` lets tasks and nested interrupts interrupt recursions with `Float`, so that a register, a register window or a stack that is not kept shows up. QEMU does not simulate clocks, voltage, flash timing, caches or the time an access takes. On a board, let the first program run for more than a minute: a watchdog that is still on shows only then.
+Two tests check the register windows. The processor has more registers than a subprogram sees, and each call moves this "window".
+
+- `tests/exceptions_deep` raises exceptions in recursions that are deeper than the number of register windows. The tasks interrupt each other while they look for a handler.
+- In `tests/preemption`, tasks and nested interrupts interrupt recursions with `Float`. The test shows if a register, a register window or a stack is not kept.
+
+QEMU does not simulate clocks, voltage, flash timing, caches or the time of an access. On a board, let the first program run for more than a minute. Only then can you see if a watchdog is still on.
 
 ## A second core later
 
-System.BB.CPU_Primitives and the start code keep the stack table and the nesting counter in one place each. A variant with two cores needs them for each core, the start of core 1 by the registers that `start_chip.S` now uses to stop it, an interrupt from core to core (`FROM_CPU_0`), locks with `s32c1i`, and on the ESP32 the workaround for the bus errata. [docs/porting/espressif.md](https://github.com/Ada-Machine-Org/ada-machine/blob/41073b53e48f94ff795f4460a4e903f9fd0b9c31/runtimes/docs/porting/espressif.md) has more.
+`System.BB.CPU_Primitives` and the start-up code have only one stack table and one nesting counter. A variant with two cores needs:
+
+- a stack table and a nesting counter for each core
+- the start of core 1, with the registers that `start_chip.S` now uses to stop it
+- an interrupt from core to core (`FROM_CPU_0`)
+- locks with `s32c1i`
+- on the ESP32, the workaround for the errata of the bus

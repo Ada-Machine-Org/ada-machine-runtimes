@@ -3,7 +3,7 @@
 #  Only for simulators that skip the time in which nothing happens.
 main = "long_delay"
 profiles = ["light_tasking", "embedded"]
-families = ["rp2040", "rp2350", "nrf52", "teensylc", "teensy32", "teensy3x", "teensy4"]
+families = ["rp2040", "rp2350", "nrf52", "mkl26", "mk20", "mk6x", "imxrt1062"]
 board = false
 expect = ['^DONE']
 refuse = ['FAILED']

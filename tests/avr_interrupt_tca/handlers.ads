@@ -3,8 +3,10 @@ with Interfaces;
 
 package Handlers is
 
-   Count : Interfaces.Unsigned_16 := 0 with Atomic;
-   Large : Interfaces.Unsigned_32 := 16#FFFE# with Atomic;
+   Count : Interfaces.Unsigned_8 := 0 with Atomic;
+   Large : aliased Interfaces.Unsigned_32 := 16#FFFE# with Volatile;
+   --  The main program uses Atomic_Load: only GNAT-LLVM allows Atomic for more
+   --  than 8 bits (tests/avr_atomic_objects).
 
    Runs : Interfaces.Unsigned_16 with Volatile;
    pragma Linker_Section (Runs, ".noinit.runs");

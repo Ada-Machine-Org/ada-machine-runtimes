@@ -157,6 +157,9 @@ package System.BB.Time is
    --  architecture of the runtime, the execution time is always written
    --  atomically (written by the processor executing the task, within the
    --  kernel).
+   --
+   --  A processor of 8 bits cannot read or write a part atomically. There,
+   --  Read_Execution_Time_Atomic blocks the interrupts.
 
    --  The type Composite_Execution_Time is declared here so that s-bbthre
    --  doesn't depend on s-bbtiev. But this type is used by s-bbtiev.
@@ -164,12 +167,10 @@ package System.BB.Time is
    type Word is mod 2 ** 32;
 
    type Composite_Execution_Time is record
-      High : Word;
-      pragma Atomic (High);
+      High : Word with Atomic => Standard'Address_Size >= 32, Volatile;
       --  High part of execution time
 
-      Low : Word;
-      pragma Atomic (Low);
+      Low : Word with Atomic => Standard'Address_Size >= 32, Volatile;
       --  Low part of execution time
    end record;
 

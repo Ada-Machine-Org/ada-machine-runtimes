@@ -164,7 +164,8 @@ package body System.Traceback is
 
    begin
       --  Copy parameters. The unwinder of LLVM begins with Call_Chain, that of
-      --  GCC with itself, for which Skip_Frames had to be larger by one.
+      --  GCC with itself: one frame more. This does no harm, because
+      --  Ada.Exceptions excludes its own frames by their addresses.
 
       Params := (Tracebacks  => To_Tracebacks_Array_Ptr (Traceback'Address),
                  Len         => 0,

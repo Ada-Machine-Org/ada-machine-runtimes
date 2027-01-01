@@ -2,7 +2,7 @@
 #  Armv6-M the second one locks the processor up: docs/PROFILES.md says so.
 main = "own_fault_handler_interrupt_test"
 profiles = ["light_tasking", "embedded"]
-not_for = ["avr", "rp2040", "samd21", "teensylc", "test_armv6m"]
+not_for = ["avr", "rp2040", "samd21", "mkl26", "test_armv6m"]
 not_in = ["rp2"]
 board = false
 expect = ['^fault ', '^own fault handler$', '^fault in the fault handler$']
