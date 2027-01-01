@@ -1,29 +1,74 @@
 # Runtimes
 
-The Ada runtimes of [Ada Machine](https://github.com/Ada-Machine-Org/ada-machine), for [gnat-llvm](https://github.com/Ada-Machine-Org/gnat-llvm). That compiler comes without a runtime for any target, so everything a program needs is here: the Ada library, the tasking kernel, the compiler's support routines, start-up code and linker scripts. [docs/STATUS.md](docs/STATUS.md) says for each runtime what has been tested, and where; [docs/PROFILES.md](docs/PROFILES.md) what each profile has to do; [docs/PROVING.md](docs/PROVING.md) what GNATprove can prove about a program that uses them. Boards, settings and flashing: [docs/chips/](docs/chips/).
+These are the Ada runtimes of [Ada Machine](https://github.com/Ada-Machine-Org/ada-machine). They are made for the compiler [gnat-llvm](https://github.com/Ada-Machine-Org/gnat-llvm), which has no runtimes of its own. A runtime has everything that an Ada program needs on a chip: the Ada library, the tasking kernel, support routines for the compiler, start-up code and linker scripts.
 
-The runtimes come from the branch [`rts` of ada-machine](https://github.com/Ada-Machine-Org/ada-machine/tree/rts/runtimes), where the history of all files is up to the move.
+| Document | What it tells you |
+|---|---|
+| [docs/chips/](docs/chips/) | settings for common boards, how to write a program to a board, how to read its output |
+| [docs/PROFILES.md](docs/PROFILES.md) | what each profile can do |
+| [docs/embedded.md](docs/embedded.md) | more about the `embedded` profile |
+| [docs/STATUS.md](docs/STATUS.md) | what was tested for each runtime, and where: in a simulator or on a board |
+| [docs/PROVING.md](docs/PROVING.md) | how to use GNATprove on a program that uses a runtime |
+| [docs/PORTING.md](docs/PORTING.md) | how to add a chip |
 
-## Using one
+## Choose a runtime
 
-A project depends on one runtime crate, named `<profile>_<chip>`:
+Each runtime is an Alire crate. Its name is `<profile>_<family>`, for example `light_tasking_avr`. Your project needs exactly one of them.
 
-| Profile | Tasking | Exceptions | Controlled types |
+The **profile** says which Ada features you can use:
+
+| Profile | Tasks | Exceptions | Controlled types |
 |---|---|---|---|
-| `light` | no | handled only in the subprogram that raises them | no |
-| `light_tasking` | Jorvik | as in `light` | no |
-| `embedded` | Jorvik | propagated | yes |
+| `light` | no | you can handle an exception only in the subprogram that raises it | no |
+| `light_tasking` | yes, with the rules of the Jorvik profile | same as `light` | no |
+| `embedded` | yes, with the rules of the Jorvik profile | you can also handle an exception in a caller | yes |
 
-The AVR chips, SAMD21 and Teensy LC have no `embedded` runtime; [docs/embedded.md](docs/embedded.md) describes that profile. [docs/chips/](docs/chips/) has the settings for common boards, how to write a program to them and how to read its output.
+The **family** is a group of similar chips:
+
+| Family | Chips |
+|---|---|
+| `avr` | ATmega and ATtiny; no `embedded` |
+| `esp8266`, `esp32`, `esp32s3`, `esp32c3` | the Espressif chip with this name |
+| `mpfs` | PolarFire SoC and SiFive FU540 |
+| `nrf52` | nRF52832, nRF52833, nRF52840 |
+| `rp2040`, `rp2350` | the Raspberry Pi chip with this name |
+| `samd21` | SAMD21; no `embedded` |
+| `samd51` | SAMD51 and SAME5x |
+| `stm32f4` | STM32F401, F405, F407, F411, F446 |
+| `teensylc` | Teensy LC; no `embedded` |
+| `teensy32`, `teensy3x`, `teensy4` | Teensy 3.2; Teensy 3.5 and 3.6; Teensy 4.0 and 4.1 |
+
+`light_tasking_avr` is only for ATmega chips with at least 4 KB of RAM; [docs/chips/avr.md](docs/chips/avr.md) lists them. The `test_*` crates are only for our own tests in simulators.
+
+## Use a runtime
+
+**1. Get the compiler.** It is the crate `gnat_llvm` in the [index of Ada Machine](https://github.com/Ada-Machine-Org/ada-machine-index). Add this index to Alire:
+
+```bash
+alr index --add=git+https://github.com/Ada-Machine-Org/ada-machine-index --name=ada_machine
+```
+
+The index is empty until its [first pull request](https://github.com/Ada-Machine-Org/ada-machine-index/pull/1) is merged. Until then, add `#gnat_llvm-16.1.7+am.1` to the end of the address. This is the branch of that pull request.
+
+**2. Get the runtimes.** They are not in an index yet. Clone this repository next to your project.
+
+**3. Change the `alire.toml` of your project.** Name the runtime, tell Alire where it is, and choose the chip:
 
 ```toml
 [[depends-on]]
 light_tasking_avr = "*"
 
+[[pins]]
+light_tasking_avr = { path = "../ada-machine-runtimes/leaves/light_tasking_avr" }
+
 [configuration.values]
 light_tasking_avr.Device = "atmega2560"
 light_tasking_avr.Console_Size = 256
 ```
+
+The `alire.toml` of each runtime lists all settings and explains them: for example the chip, the clock, and the size of the stacks. If the chip does not support a value, the build stops with an error.
+
+**4. Change the project file:**
 
 ```ada
 with "runtime_build.gpr";
@@ -41,63 +86,70 @@ project Blinky is
 end Blinky;
 ```
 
-The runtime crates are in no index yet. Until they are, take a copy of this repository and tell Alire where it is:
+## Text output: no default UART
 
-```toml
-[[pins]]
-light_tasking_avr = { path = "../ada-machine-runtimes/leaves/light_tasking_avr" }
-```
+`Ada.Text_IO` does not use a UART. It writes the text to a buffer in memory. This is the main difference from other GNAT runtimes. There are two ways to get the text:
 
-The compiler, the crate `gnat_llvm`, comes from the [index of Ada Machine](https://github.com/Ada-Machine-Org/ada-machine-index):
+- **With a debug probe.** The buffer has the format of SEGGER RTT, so a tool for RTT can show the text while the program runs.
+- **With your own code.** Read the text from the package `Console_FIFO` and send it to a UART, to USB or to any other place.
 
-```bash
-alr index --add=git+https://github.com/Ada-Machine-Org/ada-machine-index --name=ada_machine
-```
+Writing never waits. If the buffer is full, new text is lost, and `Console_FIFO.Dropped` counts the lost characters. With `Console_Size = 0` there is no buffer and no output.
 
-The index is empty until its [first pull request](https://github.com/Ada-Machine-Org/ada-machine-index/pull/1) is merged. Until then add `#gnat_llvm-16.1.7+am.1`, the branch of that pull request, to the address.
+## Errors at run time
 
-The `alire.toml` of each crate lists its variables with their meaning: the chip, the clock, the sizes of the stacks and of the console. The runtime is compiled with them, and the compiler or the linker refuses values the chip cannot have.
+If nobody handles an exception, or if the processor reports a fault, the runtime writes one line to the same buffer. Then the program stops. With `Restart_On_Fault = true` the chip restarts instead. You can write your own handler [for exceptions](docs/PROFILES.md#a-handler-of-the-application) and [for processor faults](docs/PROFILES.md#a-handler-for-faults-of-the-processor).
 
-## No default UART
+## What is in this repository
 
-`Ada.Text_IO` writes into a buffer in memory and touches no peripheral. That is the main difference from other GNAT runtimes. The buffer has the layout of SEGGER RTT, so a debug probe that can read the memory shows the text while the program runs. An application that wants the text on a UART or on USB takes it from the package `Console_FIFO` and sends it where it likes. Writing never waits; what does not fit is counted in `Console_FIFO.Dropped`. `Console_Size = 0` removes all of it.
-
-An unhandled exception and a processor fault write a line there too, and then stop the program, or restart it with `Restart_On_Fault = true`. An application can have its own handler for each: [for exceptions](docs/PROFILES.md#a-handler-of-the-application) and [for faults](docs/PROFILES.md#a-handler-for-faults-of-the-processor).
-
-## How it is built
-
-```
-leaves/<profile>_<family>   the crates to depend on; generated, committed
-rts_support_<family>        memory, clocks, timers, interrupts of a chip family
-rts_core_<processor>        vectors, start-up, context switch of a processor family
-                            The linker script is in one of these two
-rts_sources                 the Ada library, the tasking kernel, the console
-rts_builtins                routines the compiler calls (LLVM's compiler-rt)
-rts_unwind                  unwinder for exceptions that propagate (LLVM's libunwind)
-families/*.toml             what the generator needs to know about a family
-```
-
-Only a leaf is compiled; the others are sources. A unit is taken from the first directory that has it, in the order of the list above, so a chip can replace a unit of the common part.
-
-| Tool | Purpose |
+| Directory | Content |
 |---|---|
-| `tools/gen_leaves.py [--check]` | writes `leaves/` from `families/`, after each change there or in the file lists |
-| `tools/rts.py run LEAF TEST` | builds a runtime with a program of `tests/`, runs it in a simulator and checks what it wrote |
-| `tools/test_all.py [FAMILY...]` | the same for all crates and tests of a family; what CI runs |
-| `tools/board.py [BOARD...]` | builds the tests as images for real boards, with the result on the LED; see [boards/](boards/) |
+| `leaves/<profile>_<family>` | the runtime crates that a project uses. A tool writes these files: do not edit them |
+| `rts_support_<family>` | code for one chip family, or for several similar ones: memory, clocks, timers, interrupts |
+| `rts_core_<processor>` | code for one kind of processor: interrupt vectors, start-up, context switch |
+| `rts_sources` | the Ada library, the tasking kernel, the text buffer |
+| `rts_builtins` | routines that the compiler calls, for example for division (from LLVM, and for AVR from libgcc and avr-libc) |
+| `rts_unwind` | code that finds the handler of an exception in a caller (from LLVM) |
+| `families/*.toml` | the description of each family, input for the tool that writes `leaves/` |
+| `tests/`, `boards/` | test programs, and the boards that can run them |
+| `proof/`, `proof_clients/` | what GNATprove checks |
+
+Only the crates in `leaves/` are compiled. They take their source files from the `rts_*` directories. If two of these directories have the same unit, the more special one is used: first `rts_support_*`, then `rts_core_*`, then `rts_sources`.
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `tools/rts.py run LEAF TEST` | builds a runtime with one program from `tests/`, runs it in a simulator and checks the output |
+| `tools/test_all.py [FAMILY...]` | does the same for all runtimes and tests of a family. CI uses it |
+| `tools/board.py [BOARD...]` | builds the tests for real boards. The LED shows the result, see [boards/](boards/) |
 | `tools/avr_all.py [DEVICE...]` | builds and tests the runtimes for every AVR chip |
-| `tools/avr_sim.py --device DEVICE ELF` | runs a program in our own simulator of the AVR chips |
-| `tools/gen_registers.py [--check] [CRATE...]` | writes the register files of the crates, which their `registers.toml` lists, from the release of [ada-machine-svd](https://github.com/Ada-Machine-Org/ada-machine-svd) that `tools/svd.toml` names |
-| `tools/gen_avr_devices.py [--check]` | writes the files for each AVR chip, from the same release. Needs the `clang` of the compiler, which knows the architecture of a chip |
-| `tools/uf2.py ELF` | writes a program as UF2, for the boot loader of RP2040 and RP2350 |
+| `tools/avr_sim.py --device DEVICE ELF` | runs a program in our own AVR simulator |
+| `tools/prove.py` | runs GNATprove. `proof/unproved.txt` lists the checks that are not proved yet |
+| `tools/gen_leaves.py [--check]` | writes `leaves/`. Run it after a change in `families/` and after you add or remove a source file |
+| `tools/gen_registers.py [--check] [CRATE...]` | writes the register definitions. They come from the release of [ada-machine-svd](https://github.com/Ada-Machine-Org/ada-machine-svd) that `tools/svd.toml` names. The file `registers.toml` of a crate lists the registers it needs |
+| `tools/gen_avr_devices.py [--check]` | writes the files for each AVR chip, from the same release. It needs the `clang` of the compiler |
+| `tools/gen_boot2.py [--check]` | writes the second boot stage for the RP2040 |
+| `tools/gen_irq_names.py` | writes `Ada.Interrupts.Names` from the header files of the chip vendor |
+| `tools/uf2.py ELF` | makes a UF2 file for the boot loader of RP2040 and RP2350 |
 | `tools/teensy_hex.py IMAGE` | checks a program for a Teensy board and makes the file for its loader |
-| `tools/esp_image.py --chip CHIP ELF IMAGE` | makes the flash image for a chip of Espressif |
-| `tools/gen_boot2.py [--check]` | writes the second boot stages of the RP2040 |
-| `tools/gen_irq_names.py` | writes `Ada.Interrupts.Names` from the device headers of the vendor |
-| `tools/prove.py` | runs GNATprove on the units of `proof/projects.toml`, and on the small applications in `proof_clients/`; `proof/unproved.txt` lists the checks that are still open |
-| `tools/check_closure.py ADALIB` | finds units and symbols that a runtime lacks |
-| `tools/provenance.py` | checks `provenance.csv`, which names the origin of each file that others wrote |
+| `tools/esp_image.py --chip CHIP ELF IMAGE` | makes the flash image for an Espressif chip |
+| `tools/check_closure.py ADALIB` | finds units and symbols that are missing in a runtime |
+| `tools/provenance.py` | checks `provenance.csv`, the list of all files that come from other projects |
+
+With `--check` a tool changes nothing. It only tells you if a file is out of date.
 
 ## Licence
 
-GPL 3 with the [GCC Runtime Library Exception](COPYING.RUNTIME), so programs may have any licence. Those support routines in `rts_builtins` that come from LLVM, and `rts_unwind`, are under Apache 2.0 with the LLVM exception, those from avr-libc under the [modified BSD licence](rts_builtins/avr/LICENSE.avr-libc). The second boot stage, which is part of every program for the RP2040, comes from the pico-sdk and is under the [BSD licence of Raspberry Pi](rts_support_rp2/boot2/LICENSE.TXT). The [window vectors](rts_core_xtensa/windowed/window_vectors.S), part of every program for ESP32 and ESP32-S3, come from Cadence and are under the MIT licence. The notices of these three have to go with a program that contains the code. The register files have the licence and the copyright notice of the SVD they come from in their first lines: Apache 2.0 or BSD; they hold only names, addresses and bits. The texts are in [LICENSES](LICENSES). Some specifications are those of the Ada Reference Manual, which allows copies if changes are marked. `provenance.csv` has the licence of each file that others wrote.
+The runtimes are under the GPL 3 with the [GCC Runtime Library Exception](COPYING.RUNTIME). With this exception, your program can have any licence.
+
+Some parts have other licences:
+
+| Part | Licence | Must your program include the notice? |
+|---|---|---|
+| `rts_unwind`, and the routines from LLVM in `rts_builtins` | Apache 2.0 with the LLVM exception | no |
+| the routines from avr-libc in `rts_builtins`, for AVR | [modified BSD](rts_builtins/avr/LICENSE.avr-libc) | yes |
+| the [second boot stage](rts_support_rp2/boot2/LICENSE.TXT) in every program for the RP2040, from the pico-sdk | BSD, Raspberry Pi | yes |
+| the [window vectors](rts_core_xtensa/windowed/window_vectors.S) in every program for ESP32 and ESP32-S3, from Cadence | MIT | yes |
+| the register definitions | Apache 2.0 or BSD, see the first lines of each file | they contain only names, addresses and bits |
+
+Some specifications are those of the Ada Reference Manual, which allows copies if changes are marked. The texts of Apache 2.0 and BSD for the register definitions are in [LICENSES](LICENSES). `provenance.csv` has the licence of each file that comes from another project.

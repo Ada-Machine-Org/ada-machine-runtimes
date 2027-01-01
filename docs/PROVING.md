@@ -4,7 +4,7 @@ GNATprove sees only the specification of a runtime unit, so what an application 
 
 ## Running GNATprove
 
-GNATprove runs in the project of the application, with [the packages it takes from `Target_Options`](../README.md#using-one) and the compiler of the runtime in the `PATH`:
+GNATprove runs in the project of the application, with [the packages it takes from `Target_Options`](../README.md#use-a-runtime) and the compiler of the runtime in the `PATH`:
 
 ```sh
 alr exec -- gnatprove -P blinky.gpr --level=1
