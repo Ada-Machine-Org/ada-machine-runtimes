@@ -203,12 +203,7 @@ class Renode:
     gives the same result on a slow and on a fast computer."""
 
     def __init__(self, port):
-        for _ in range(300):
-            try:
-                self.sock = socket.create_connection(('127.0.0.1', port), timeout=120)
-                break
-            except OSError:
-                time.sleep(0.1)
+        self.sock = socket.create_connection(('127.0.0.1', port), timeout=120)
         self.count = 0
         self.command('')
 
@@ -219,7 +214,10 @@ class Renode:
         data = b''
         #  The monitor repeats what it gets; there the mark is in quotes
         while f'\n{end}'.encode() not in data.replace(b'\r', b''):
-            part = self.sock.recv(65536)
+            try:
+                part = self.sock.recv(65536)
+            except TimeoutError:
+                raise TimeoutError(f'no answer to "{text}"') from None
             if not part:
                 raise EOFError
             data += part
@@ -251,6 +249,7 @@ def write_log(process, path):
     with open(path, 'wb') as f:
         while part := process.stdout.read1(65536):
             f.write(part)
+            f.flush()
             if f.tell() > LOG_LIMIT:
                 f.write(b'\n[too much output: simulator stopped]\n')
                 process.kill()
@@ -272,17 +271,44 @@ def forbid_below(simulator):
     return [f'sysbus WriteDoubleWord {address:#x} {value:#x}' for address, value in values]
 
 
+def start_renode(path):
+    """Starts Renode, with its output in the file path. Returns the process, the
+    thread that writes the file, and the port of the monitor.
+
+    Another program can take the port before Renode does, for example the Renode
+    of a test that starts at the same time. Then Renode ends, and a connection
+    would reach the other one, which never answers. So this waits until Renode
+    itself says that it has the port, and else tries another port."""
+    for _ in range(5):
+        with socket.socket() as s:
+            s.bind(('127.0.0.1', 0))
+            port = s.getsockname()[1]
+        cmd = [os.environ.get('RTS_RENODE', 'renode'), '--plain', '--disable-gui', '--port', str(port)]
+        open(path, 'w').close()
+        process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   stdin=subprocess.DEVNULL)
+        log = threading.Thread(target=write_log, args=(process, path))
+        log.start()
+        end = time.monotonic() + 60
+        while process.poll() is None and time.monotonic() < end:
+            with open(path, errors='replace') as f:
+                if re.search(rf'telnet mode on port {port}\b', f.read()):
+                    return process, log, port
+            time.sleep(0.1)
+        process.kill()
+        process.wait()
+        log.join()
+    with open(path, errors='replace') as f:
+        raise OSError('Renode does not start: ' + f.read()[-2000:])
+
+
 def run_renode(elf, simulator, settings, spec, timeout):
     """timeout is in seconds of the simulated chip"""
-    with socket.socket() as s:
-        s.bind(('127.0.0.1', 0))
-        port = s.getsockname()[1]
     machine = f'{os.path.dirname(os.path.abspath(__file__))}/renode/{simulator["machine"]}.repl'
-    cmd = [os.environ.get('RTS_RENODE', 'renode'), '--plain', '--disable-gui', '--port', str(port)]
-    process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                               stdin=subprocess.DEVNULL)
-    log = threading.Thread(target=write_log, args=(process, f'{elf[:-4]}.simulator.log'))
-    log.start()
+    try:
+        process, log, port = start_renode(f'{elf[:-4]}.simulator.log')
+    except OSError as e:
+        return {'console': f'[the simulator stopped] {e}\n', 'simulator': f'Renode {simulator["machine"]}'}
     text, over = '', None
     try:
         renode = Renode(port)
