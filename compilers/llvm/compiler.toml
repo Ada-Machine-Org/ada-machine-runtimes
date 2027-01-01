@@ -5,8 +5,8 @@ crate = "gnat_llvm"
 crate_version = "^16.1.7"
 
 [release]
-version = "16.1.7+am.1"
-url = "https://github.com/Ada-Machine-Org/gnat-llvm/releases/download/v16.1.7+am.1/gnat_llvm-16.1.7+am.1-x86_64-linux.tar.gz"
-sha256 = "e92f10a68f58e52b4f91cd647b6f54e22fa56302d1b4768c3c66c27dd28a9378"
+version = "16.1.7+am.2"
+url = "https://github.com/Ada-Machine-Org/gnat-llvm/releases/download/v16.1.7+am.2/gnat_llvm-16.1.7+am.2-x86_64-linux.tar.gz"
+sha256 = "7e1c2b0988a7c39b6c319ac52e3eb96f8111972740367767b431e0e2c18a66b8"
 gnat = "16.1.0"
 llvm = "21.1.8"

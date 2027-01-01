@@ -68,7 +68,7 @@ On 2026-12-30, all images that [boards/](../boards/) made for these boards passe
 
 ## Size
 
-This is the size of `tests/console` with `stm32f4_rts` for the STM32F407 in bytes, with the default settings and `gnat_llvm` 16.1.7+am.1. *data* is for variables with an initial value, *bss* is for variables that start with zero. *Stacks* is for the main program and, in `embedded`, also 4 KB for interrupts.
+This is the size of `tests/console` with `stm32f4_rts` for the STM32F407 in bytes, with the default settings and `gnat_llvm` 16.1.7+am.2. *data* is for variables with an initial value, *bss* is for variables that start with zero. *Stacks* is for the main program and, in `embedded`, also 4 KB for interrupts.
 
 | Profile | Code, constants and tables for exceptions | data | bss | Stacks |
 |---|---|---|---|---|
