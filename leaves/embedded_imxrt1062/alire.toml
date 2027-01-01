@@ -11,16 +11,18 @@ The Ada runtime for NXP i.MX RT1062, as on the Teensy 4.0, 4.1 and MicroMod, pro
 For GNAT-LLVM, or GNAT with GCC. README.md and docs/chips of the repository say
 how to use it, docs/STATUS.md what has been tested on a board.
 """
-version = "16.1.0-dev"
+version = "2027.1.1"
 licenses = "GPL-3.0-or-later WITH GCC-exception-3.1 AND Apache-2.0 WITH LLVM-exception AND Apache-2.0 AND BSD-3-Clause"
 authors = ["AdaCore", "Free Software Foundation", "Ada-Machine contributors"]
-maintainers-logins = ["thymythos"]
+maintainers = ["Ada Machine Developers <developers@ada-machine.org>"]
+maintainers-logins = ["Ada-Machine-Org", "ThyMYthOS"]
 website = "https://github.com/Ada-Machine-Org/ada-machine-runtimes"
 tags = ["embedded", "runtime", "imxrt1062"]
 project-files = ["runtime_build.gpr", "ravenscar_build.gpr"]
 
-#  1 = light, 2 = light-tasking, 3 = embedded; each has all of the ones before
-provides = ["gnat_rts=3.0.0"]
+#  1 = light, 2 = light-tasking, 3 = embedded; each has all of the ones before.
+#  A library that needs tasks depends on ada_machine_rts = ">=2.0.0"
+provides = ["ada_machine_rts=3.0.0"]
 
 [configuration]
 output_dir = "gnat_config"
@@ -156,11 +158,15 @@ RTS_COMPILER = ["llvm", "gcc"]
 
 [[depends-on]]
 gnat = "^16.1.0"
-rts_sources = "*"
-rts_llvm_builtins = "*"
-rts_llvm_unwind = "*"
-rts_core_cortexm = "*"
-rts_support_imxrt1062 = "*"
+rts_sources = "=2027.1.1"
+rts_llvm_builtins = "=2027.1.1"
+rts_llvm_unwind = "=2027.1.1"
+rts_core_cortexm = "=2027.1.1"
+rts_support_imxrt1062 = "=2027.1.1"
+
+#  A program has one runtime
+[[forbids]]
+ada_machine_rts = "*"
 
 #  The place of the other crates is known only when Alire has fetched them
 [[actions]]
@@ -171,6 +177,7 @@ command = ["sh", "gen-ada-source-path.sh", "post-fetch"]
 type = "pre-build"
 command = ["sh", "gen-ada-source-path.sh", "pre-build"]
 
+#  Only in the repository: a release has no pins
 [[pins]]
 rts_sources = { path = "../../rts_sources" }
 rts_llvm_builtins = { path = "../../rts_llvm_builtins" }

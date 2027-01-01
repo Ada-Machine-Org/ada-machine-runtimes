@@ -5,7 +5,7 @@ Follow the example of the RP2350: [families/rp2350.toml](../families/rp2350.toml
 ## What a family consists of
 
 1. `families/<family>.toml`: the description of the family. It names the architecture, the profiles, the source directories, the variables, the linker symbols and the simulator. The architecture is a table of `families/arch.toml`; its switches are in `compilers/llvm/arch.toml` and `compilers/gcc/arch.toml`. The generator [tools/gen_leaves.py](../tools/gen_leaves.py) makes one crate per profile from this file. The comments in the generator and `families/common.toml` explain the keys.
-2. `rts_support_<family>/`: the code for the chip. `src/` is for all profiles, `tasking/` is for the kernel, `ld/` is for the linker script. `alire.toml` and `<crate>.gpr` are like those of the other crates.
+2. `rts_support_<family>/`: the code for the chip. `src/` is for all profiles, `tasking/` is for the kernel, `ld/` is for the linker script. `alire.toml` and `<crate>.gpr` are like those of the other crates. Copy the lines `version`, `maintainers`, `maintainers-logins` and `website` from another crate: the generator changes them when `release.toml` changes.
 3. `rts_core_<processor>/`, only if the processor is new: start-up, vectors or trap entry, `System.Interrupt_Lock`, `System.Machine_Reset`, `System.Faults`, and `System.BB.CPU_Primitives` for the kernel.
 
 ## What each part has to provide

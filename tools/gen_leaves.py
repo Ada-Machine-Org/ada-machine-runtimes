@@ -3,7 +3,9 @@
 
     gen_leaves.py [--check] [FAMILY...]
 
-The generated crates are committed, so that Alire users need no generator.
+The generated crates are committed, so that Alire users need no generator. It
+also copies version, maintainers and website from release.toml to the alire.toml
+of the other crates.
 --check changes nothing and fails if a committed crate differs from what its
 description says (used in CI).
 
@@ -12,6 +14,8 @@ files, system.ads, the configuration variables, the list of the sources it
 takes from the other crates, and the linker switches.
 """
 import argparse
+import glob
+import json
 import os
 import re
 import sys
@@ -38,7 +42,13 @@ COMMON = load('families/common.toml')
 LLVM = load('compilers/llvm/arch.toml')
 GCC = load('compilers/gcc/arch.toml')
 COMPILERS = {c: load(f'compilers/{c}/compiler.toml') for c in ('llvm', 'gcc')}
-VERSION = COMPILERS['llvm']['runtime_version']
+RELEASE = load('release.toml')
+assert re.fullmatch(r'\d{4}\.(0[1-9]|1[0-2])\.\d{3}', RELEASE['version']), 'release.toml: yyyy.mm.nnn'
+#  Alire writes a version without the zeros in front
+VERSION = '.'.join(str(int(x)) for x in RELEASE['version'].split('.'))
+#  The lines that all crates have
+SHARED = {'version': VERSION, **{k: RELEASE[k] for k in ('maintainers', 'maintainers-logins', 'website')}}
+SHARED = {k: f'{k} = {json.dumps(v, ensure_ascii=False)}' for k, v in SHARED.items()}
 #  What LLVM lacks; GCC has the same in libgcc
 SETS = load('rts_llvm_builtins/sets.toml')
 UNWIND = load('rts_llvm_unwind/sets.toml') if os.path.isdir(f'{ROOT}/rts_llvm_unwind') else {}
@@ -306,16 +316,18 @@ The Ada runtime for {f['description']}, profile `{profile}`: {p['text']}.
 {'For GNAT-LLVM, or GNAT with GCC.' if self.gcc else 'For GNAT-LLVM only.'} README.md and docs/chips of the repository say
 how to use it, docs/STATUS.md what has been tested on a board.
 """
-version = "{VERSION}"
+{SHARED['version']}
 licenses = "{licences(dict.fromkeys(f['crates'].values()), f.get('licenses', ''))}"
 authors = ["AdaCore", "Free Software Foundation", "Ada-Machine contributors"]
-maintainers-logins = ["thymythos"]
-website = "https://github.com/Ada-Machine-Org/ada-machine-runtimes"
+{SHARED['maintainers']}
+{SHARED['maintainers-logins']}
+{SHARED['website']}
 tags = ["embedded", "runtime", "{f['name'].replace('_', '-')}"]
 project-files = [{', '.join('"%s"' % x for x in ['runtime_build.gpr'] + (['ravenscar_build.gpr'] if self.tasking else []))}]
 
-#  1 = light, 2 = light-tasking, 3 = embedded; each has all of the ones before
-provides = ["gnat_rts={p['level']}.0.0"]
+#  1 = light, 2 = light-tasking, 3 = embedded; each has all of the ones before.
+#  A library that needs tasks depends on ada_machine_rts = ">=2.0.0"
+provides = ["ada_machine_rts={p['level']}.0.0"]
 
 [configuration]
 output_dir = "gnat_config"
@@ -348,8 +360,13 @@ RTS_COMPILER = ["llvm", "gcc"]
 [[depends-on]]
 {COMPILERS['llvm']['crate']} = "{COMPILERS['llvm']['crate_version']}"
 '''
-        t += ''.join(f'{c} = "*"\n' for c in crates)
+        #  Exactly this version: the lists of the sources are only right for it
+        t += ''.join(f'{c} = "={VERSION}"\n' for c in crates)
         t += '''
+#  A program has one runtime
+[[forbids]]
+ada_machine_rts = "*"
+
 #  The place of the other crates is known only when Alire has fetched them
 [[actions]]
 type = "post-fetch"
@@ -359,6 +376,7 @@ command = ["sh", "gen-ada-source-path.sh", "post-fetch"]
 type = "pre-build"
 command = ["sh", "gen-ada-source-path.sh", "pre-build"]
 
+#  Only in the repository: a release has no pins
 [[pins]]
 '''
         t += ''.join(f'{c} = {{ path = "../../{c}" }}\n' for c in crates)
@@ -959,6 +977,14 @@ def family_names():
                   if f.endswith('.toml') and f not in ('arch.toml', 'common.toml'))
 
 
+def with_shared_lines(path, text):
+    """The alire.toml of a crate that is not generated, with the values of release.toml"""
+    for key, line in SHARED.items():
+        text, n = re.subn(rf'^{key} = .*$', lambda _: line, text, flags=re.M)
+        assert n == 1, f'{path}: {n} lines with {key}'
+    return text
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -967,6 +993,16 @@ def main():
     args = p.parse_args()
     names = args.families or family_names()
     different = 0
+    for path in sorted(glob.glob(f'{ROOT}/rts_*/alire.toml')):
+        with open(path) as f:
+            old = f.read()
+        if old != (text := with_shared_lines(path, old)):
+            different += 1
+            if args.check:
+                print(f'differs: {os.path.relpath(path, ROOT)}')
+                continue
+            with open(path, 'w') as f:
+                f.write(text)
     for n in names:
         family = load(f'families/{n}.toml')
         assert family['name'] == n

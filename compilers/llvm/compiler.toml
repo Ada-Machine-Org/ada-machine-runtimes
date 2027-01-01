@@ -3,7 +3,6 @@
 
 crate = "gnat_llvm"
 crate_version = "^16.1.7"
-runtime_version = "16.1.0-dev"
 
 [release]
 version = "16.1.7+am.1"

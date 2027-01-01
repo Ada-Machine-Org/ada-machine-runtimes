@@ -2,10 +2,12 @@
 
 name = "rts_core_riscv"
 description = "Start-up and context switch for RISC-V runtimes"
-version = "16.1.0-dev"
+version = "2027.1.1"
 licenses = "GPL-3.0-or-later WITH GCC-exception-3.1"
 authors = ["AdaCore", "Ada-Machine contributors"]
-maintainers-logins = ["thymythos"]
+maintainers = ["Ada Machine Developers <developers@ada-machine.org>"]
+maintainers-logins = ["Ada-Machine-Org", "ThyMYthOS"]
+website = "https://github.com/Ada-Machine-Org/ada-machine-runtimes"
 tags = ["embedded", "runtime"]
 project-files = ["rts_core_riscv.gpr"]
 

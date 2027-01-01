@@ -51,22 +51,28 @@ alr index --add=git+https://github.com/Ada-Machine-Org/ada-machine-index --name=
 
 The index is empty until its [first pull request](https://github.com/Ada-Machine-Org/ada-machine-index/pull/1) is merged. Until then, add `#gnat_llvm-16.1.7+am.1` to the end of the address. This is the branch of that pull request.
 
-**2. Get the runtimes.** They are not in an index yet. Clone this repository next to your project.
-
-**3. Change the `alire.toml` of your project.** Name the runtime, tell Alire where it is, and choose the chip:
+**2. Change the `alire.toml` of your project.** Name the runtime and choose the chip:
 
 ```toml
 [[depends-on]]
 gnat_llvm = "^16.1.7"
-light_tasking_avr = "*"
-
-[[pins]]
-light_tasking_avr = { path = "../ada-machine-runtimes/leaves/light_tasking_avr" }
+light_tasking_avr = "=2027.1.1"
 
 [configuration.values]
 light_tasking_avr.Device = "atmega2560"
 light_tasking_avr.Console_Size = 256
 ```
+
+Write the exact version of a [release](https://github.com/Ada-Machine-Org/ada-machine-runtimes/releases). The normal index of Alire has crates with some of the same names, for example `light_rp2040`. They are other runtimes, from another project.
+
+**3. Get the runtime.** If the release is in the index of Ada Machine, Alire does this for you. If it is not there yet, or if you want to change a runtime, clone this repository next to your project. Then tell Alire where the runtime is:
+
+```toml
+[[pins]]
+light_tasking_avr = { path = "../ada-machine-runtimes/leaves/light_tasking_avr" }
+```
+
+With a pin, write `light_tasking_avr = "*"` in `[[depends-on]]`.
 
 The `alire.toml` of each runtime lists all settings and explains them: for example the chip, the clock, and the size of the stacks. If the chip does not support a value, the build stops with an error.
 
@@ -105,13 +111,24 @@ In the `alire.toml` of your project, name this crate in place of `gnat_llvm`, an
 ```toml
 [[depends-on]]
 gnat_avr_elf = "^16.1.0"
-light_tasking_avr = "*"
+light_tasking_avr = "=2027.1.1"
 
 [gpr-set-externals]
 RTS_COMPILER = "gcc"
 ```
 
 The project file is the same for both compilers. Where a page names `llvm-objcopy` or another `llvm-` program, use the program of your compiler: `avr-objcopy`, `arm-eabi-objcopy` or `riscv64-elf-objcopy`. [docs/STATUS.md](docs/STATUS.md#gnat-with-gcc) says what was tested with GCC, and what is different.
+
+### A library that needs tasks
+
+A library does not choose the runtime. It can only say what it needs. All runtimes also have the name `ada_machine_rts`, and the version of this name says the profile: 1 is `light`, 2 is `light_tasking`, 3 is `embedded`. A library that needs tasks says:
+
+```toml
+[[depends-on]]
+ada_machine_rts = ">=2.0.0"
+```
+
+Alire checks this only for runtimes from an index, not for a runtime with a pin.
 
 ## Text output: no default UART
 
@@ -136,6 +153,7 @@ If nobody handles an exception, or if the processor reports a fault, the runtime
 | `rts_sources` | the Ada library, the tasking kernel, the text buffer |
 | `rts_llvm_builtins` | only for gnat-llvm: routines that the compiler calls, for example for division (from LLVM, and for AVR from libgcc and avr-libc) |
 | `rts_llvm_unwind` | only for gnat-llvm: code that finds the handler of an exception in a caller (from LLVM) |
+| `release.toml` | the version and the maintainer of all crates |
 | `compilers/` | the version and the switches of each compiler |
 | `families/*.toml` | the description of each family, input for the tool that writes `leaves/` |
 | `tests/`, `boards/` | test programs, and the boards that can run them |
@@ -153,7 +171,7 @@ Only the crates in `leaves/` are compiled. They take their source files from the
 | `tools/avr_all.py [DEVICE...]` | builds and tests the runtimes for every AVR chip |
 | `tools/avr_sim.py --device DEVICE ELF` | runs a program in our own AVR simulator |
 | `tools/prove.py` | runs GNATprove. `proof/unproved.txt` lists the checks that are not proved yet |
-| `tools/gen_leaves.py [--check]` | writes `leaves/`. Run it after a change in `families/` and after you add or remove a source file |
+| `tools/gen_leaves.py [--check]` | writes `leaves/`, and the version and the maintainer in all crates. Run it after a change in `families/` or `release.toml`, and after you add or remove a source file |
 | `tools/gen_registers.py [--check] [CRATE...]` | writes the register definitions. They come from the release of [ada-machine-svd](https://github.com/Ada-Machine-Org/ada-machine-svd) that `tools/svd.toml` names. The file `registers.toml` of a crate lists the registers it needs |
 | `tools/gen_avr_devices.py [--check]` | writes the files for each AVR chip, from the same release. It needs the `clang` of gnat-llvm |
 | `tools/gen_boot2.py [--check]` | writes the second boot stage for the RP2040 |
@@ -161,10 +179,24 @@ Only the crates in `leaves/` are compiled. They take their source files from the
 | `tools/uf2.py ELF` | makes a UF2 file for the boot loader of RP2040 and RP2350 |
 | `tools/teensy_hex.py IMAGE` | checks a program for a Teensy board and makes the file for its loader |
 | `tools/esp_image.py --chip CHIP ELF IMAGE` | makes the flash image for an Espressif chip |
+| `tools/release.py OUT INDEX` | makes the files of a release, and the files for the index |
+| `tools/test_release.py OUT INDEX WORK` | builds programs with the files of a release, as a project with Alire does |
 | `tools/check_closure.py ADALIB` | finds units and symbols that are missing in a runtime |
 | `tools/provenance.py` | checks `provenance.csv`, the list of all files that come from other projects |
 
 With `--check` a tool changes nothing. It only tells you if a file is out of date.
+
+## Releases
+
+A version is a date and a number: `yyyy.mm.nnn`, for example `2027.01.001`. The number begins again with each month. Alire writes a version without the zeros in front, so the crates of this release have the version `2027.1.1`. A version says nothing about compatibility. A runtime works only with the `rts_*` crates of the same release.
+
+To make a release:
+
+1. Write the new version in `release.toml` and in the examples of this page. Run `tools/gen_leaves.py`, and commit the result to `main`.
+2. Start the workflow `release` on `main`, with `publish`. It runs all tests, makes an archive of each crate, and builds programs with these crates and Alire. Then it makes the tag and the release. Without `publish` it only makes the files and builds the programs.
+3. Download the artifact `index` of this run. Copy its content to the directory `index` of the [index of Ada Machine](https://github.com/Ada-Machine-Org/ada-machine-index), and open a pull request there.
+
+The `alire.toml` files in this repository have pins: paths to the other crates. In a release there are no pins. Alire gets the other crates from the index.
 
 ## Licence
 
@@ -174,7 +206,7 @@ Some parts have other licences:
 
 | Part | Licence | Must your program include the notice? |
 |---|---|---|
-| with gnat-llvm: `rts_llvm_unwind`, and the routines from LLVM in `rts_llvm_builtins` | Apache 2.0 with the LLVM exception | no |
+| with gnat-llvm: `rts_llvm_unwind` (without `gnat/`), and the routines from LLVM in `rts_llvm_builtins` | Apache 2.0 with the LLVM exception | no |
 | for AVR: the routines from avr-libc, with gnat-llvm in `rts_llvm_builtins`, with GCC from the compiler | [modified BSD](rts_llvm_builtins/avr/LICENSE.avr-libc) | yes |
 | the [second boot stage](rts_support_rp2/boot2/LICENSE.TXT) in every program for the RP2040, from the pico-sdk | BSD, Raspberry Pi | yes |
 | the [window vectors](rts_core_xtensa/windowed/window_vectors.S) in every program for ESP32 and ESP32-S3, from Cadence | MIT | yes |
