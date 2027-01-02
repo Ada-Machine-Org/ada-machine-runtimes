@@ -91,7 +91,7 @@ Assembler files and assembler in Ada have to be right for both compilers. If a t
 
 The example is [families/avr.toml](../families/avr.toml). One crate is for chips with different processors, vectors and memories:
 
-- `mcu` names a variable. The compilers get its value as their processor.
+- `mcu` names a variable. The compilers get its value as their processor. It is also a part of the name of the [directory for the objects](../README.md#where-the-objects-are).
 - `{Device}` in a directory of `sources` stands for the value of that variable. All these directories have files with the same names.
 - `[config.values]` computes a setting from constants of the chip, for example from the size of its memory.
 - `values.<profile>` limits a variable to what the profile supports.

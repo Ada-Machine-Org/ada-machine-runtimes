@@ -714,8 +714,10 @@ command = ["sh", "gen-ada-source-path.sh", "pre-build"]
 --     package Builder renames Target_Options.Builder;
 --     package Compiler extends Target_Options.Compiler is ... end Compiler;
 --     package Linker   renames Target_Options.Linker;
+--     package Clean    renames Target_Options.Clean;
 
-{withs(crates)}with "rts/config/{self.name}_config.gpr";
+{withs(crates)}with "rts/config/rts_clean.gpr";
+with "rts/config/{self.name}_config.gpr";
 
 abstract project Target_Options is
 
@@ -827,11 +829,17 @@ abstract project Target_Options is
 
    type Compiler_Kind is ({', '.join(f'"{c}"' for c in self.any.compilers)});
 {self.gen_compiler_name()}
-   Runtime_Dir := Project'Project_Dir & "rts/" & Profile & "-" & Compiler_Name;
-   --  Of this profile and compiler, with all that is built for them
-
 '''
         used = {v for leaf in self.leaves.values() for _, s, _ in leaf.dirs for v in split_variables(s)[1::2]}
+        #  gen-ada-source-path.sh makes the same directories. It takes the one setting
+        #  that is in ada_source_path.in of each profile
+        for leaf in self.leaves.values():
+            mine = {v for _, s, _ in leaf.dirs for v in split_variables(s)[1::2]}
+            if mine != used or len(used) > 1:
+                sys.exit(f'{self.name}: only one setting can choose source directories, the same one in all '
+                         f'profiles. {leaf.profile} has {sorted(mine)}, all together {sorted(used)}')
+        if 'mcu' in self.fam and self.fam['mcu'] not in used:
+            sys.exit(f'{self.name}: the setting of "mcu", {self.fam["mcu"]}, has to choose a source directory')
         for n in sorted(used):
             values = self.variables[n]['values']
             every = set().union(*values.values())
@@ -847,6 +855,18 @@ end case;
 '''
             t += (f'   {n}_Name := {self.cfg}.{n};\n' + self.case(refuse, subject='Profile')
                   + f'   {n} : {self.cfg}.{n}_Kind := {n}_Name;\n\n')
+        t += f'''   --  For all that is built. The name has each setting that changes the
+   --  switches of all files or the choice of the source files: GPRbuild does
+   --  not always see such a change. For the others it builds again what has to
+   --  be. README.md has this rule.
+   Runtime_Dir := Project'Project_Dir & "rts/";
+   case Build is
+      when "release" => null;
+      when "debug" | "checked" => Runtime_Dir := Runtime_Dir & Build & "/";
+   end case;
+   Runtime_Dir := Runtime_Dir & Profile & "-" & Compiler_Name{''.join(f' & "-" & {n}' for n in sorted(used))};
+
+'''
         return t
 
     def gen_compiler_name(self):
@@ -1007,6 +1027,15 @@ end case;
    package Linker is
       for Default_Switches ("Ada") use Linker_Switches;
    end Linker;
+
+   --  For "alr clean", which calls "gprclean -r". gprclean takes this package
+   --  from the main project, and uses it for all projects. rts_clean.gpr names
+   --  an abstract project in each directory with objects or libraries.
+   package Clean is
+      for Artifacts_In_Object_Dir use
+        ("*.o", "*.ali", "*.d", "*.cswi", "*.stdout", "*.stderr", "*.bexch",
+         "*.lexch", "libgnat.a", "libgnarl.a");
+   end Clean;
 '''
         return t
 

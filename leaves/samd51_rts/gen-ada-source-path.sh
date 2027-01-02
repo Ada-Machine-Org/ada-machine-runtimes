@@ -1,8 +1,8 @@
 #!/bin/sh
 #  gen-ada-source-path.sh -- make the runtime directories of this crate:
 #  rts/<profile>-<compiler>/ with ada_source_path, ada_object_path and adalib/,
-#  for some compilers also runtime.xml,
-#  and rts/config/ with the settings.
+#  the same in rts/debug/ and rts/checked/, and rts/config/ with the settings.
+#  For some compilers there is also runtime.xml.
 #
 #  Run by Alire as this crate's `post-fetch` AND `pre-build` action
 #  (alire.toml [[actions]]); the working directory is the crate root. A project
@@ -23,7 +23,8 @@
 #    a plain line      a directory inside THIS crate, written relative to it
 #    @crate@/subdir    a directory inside dependency <crate>
 #  {Name} in a line is the value of that configuration variable, for sources
-#  that depend on one, such as a directory for each chip.
+#  that depend on one, such as a directory for each chip. The name of the
+#  runtime directory then ends with this value: rts/light-llvm-atmega2560/.
 #  Blank lines and lines starting with '#' are dropped. The template MUST
 #  list exactly the Source_Dirs of the profile, except those of one compiler.
 #  GNAT reads this file at bind time and for subunits at compile time, and
@@ -37,6 +38,14 @@
 #  this crate, and not in one step. A compiler that reads a file at this moment
 #  finds only a part of it. So the project files and the compiler take the copy
 #  in rts/config/: this script waits until a file is complete.
+#
+#  CLEAN. "alr clean" calls gprclean, and that cleans only what the project files
+#  name: the directory of the profile and the compiler that are chosen now. So
+#  rts/config/rts_clean.gpr names an abstract project in each directory for
+#  objects or libraries, also if it is empty now: this script does not see an
+#  option -X of the build. gprclean deletes in the directory of an abstract
+#  project what the package Clean of the main project names. target_options.gpr
+#  has both.
 #
 #  Idempotent, and leaves a file untouched (timestamp too) when the content is
 #  unchanged, so it is safe to run on every build. A new file replaces the old
@@ -58,7 +67,7 @@ esac
 
 mkdir -p rts/config
 new=rts/new.$$
-trap 'rm -f "$new" "$new.object" "$new.copy"' EXIT
+trap 'rm -f "$new" "$new.object" "$new.copy" "$new.all"' EXIT
 
 #  replace FILE NEW: if they are different. All are in the same file system, so
 #  the "mv" is one step
@@ -84,11 +93,14 @@ settings() {
 }
 
 #  paths TEMPLATE: writes $new; $bad counts the directories that are not there,
-#  $other is set if one of them depends on a setting
+#  $other is set if one of them depends on a setting, $part is the value of it,
+#  and $unknown is set if it has no value yet
 paths() {
   : > "$new"
   bad=0
   other=
+  part=
+  unknown=
   while IFS= read -r line || [ -n "$line" ]; do
     chosen=
     case $line in
@@ -100,8 +112,9 @@ paths() {
         value=$(sed -n "s/^ *$name *\(:[^=]*\)\{0,1\}:= *\"\(.*\)\";.*/\2/p" rts/config/*_config.gpr 2>/dev/null | head -n 1)
         if [ -z "$value" ]; then
           [ "$mode" = post-fetch ] || echo "$me: no value for $name in rts/config/ (from '$line')" >&2
-          bad=$((bad + 1)); continue
+          bad=$((bad + 1)); unknown=yes; continue
         fi
+        part=-$value
         line=${line%%'{'*}$value${line#*'}'} ;;
     esac
     case $line in
@@ -140,6 +153,19 @@ for file in gnat_config/*_config.ads gnat_config/*_config.gpr; do
   settings "$file"
 done
 
+#  project DIR: one for gprclean, for the files in rts/DIR
+project() {
+  name=rts_clean_$(printf '%s' "$1" | tr '/-' '__')
+  {
+    echo "--  For gprclean, by $me"
+    echo "abstract project $name is"
+    echo "   for Source_Dirs use ();"
+    echo "end $name;"
+  } > "$new"
+  replace "rts/$1/$name.gpr" "$new"
+  echo "with \"../$1/$name.gpr\";" >> "$new.all"
+}
+
 told=
 missing=0
 for template in */ada_source_path.in; do
@@ -147,18 +173,40 @@ for template in */ada_source_path.in; do
   profile=${template%/*}
   paths "$template"
   missing=$((missing + bad))
+  [ -z "$unknown" ] || continue
   for list in "$profile"/runtime.gnat.*.lst; do
     compiler=${list#*.gnat.}
     compiler=${compiler%.lst}
-    dir=rts/$profile-$compiler
-    mkdir -p "$dir/adalib"
-    #  What GPRbuild does not know about the target of this compiler
-    [ ! -f "runtime.$compiler.xml" ] || replace "$dir/runtime.xml" "runtime.$compiler.xml"
-    [ "$bad" -ne 0 ] || [ -n "$other" ] || replace "$dir/ada_source_path" "$new"
-    echo adalib > "$new.object"
-    replace "$dir/ada_object_path" "$new.object"
+    #  One directory for each value of RTS_BUILD
+    for build in '' debug/ checked/; do
+      dir=rts/$build$profile-$compiler$part
+      mkdir -p "$dir/adalib" "$dir/obj/gnat"
+      [ ! -f "$profile/runtime.gnarl.lst" ] || mkdir -p "$dir/obj/gnarl"
+      #  What GPRbuild does not know about the target of this compiler
+      [ ! -f "runtime.$compiler.xml" ] || replace "$dir/runtime.xml" "runtime.$compiler.xml"
+      [ "$bad" -ne 0 ] || [ -n "$other" ] || replace "$dir/ada_source_path" "$new"
+      echo adalib > "$new.object"
+      replace "$dir/ada_object_path" "$new.object"
+    done
   done
 done
+
+#  These directories, and those of other settings that were chosen before
+: > "$new.all"
+for dir in rts/*/adalib rts/debug/*/adalib rts/checked/*/adalib; do
+  dir=${dir%/adalib}
+  dir=${dir#rts/}
+  for part in adalib obj/gnat obj/gnarl; do
+    [ ! -d "rts/$dir/$part" ] || project "$dir/$part"
+  done
+done
+{
+  cat "$new.all"
+  echo "abstract project Rts_Clean is"
+  echo "   for Source_Dirs use ();"
+  echo "end Rts_Clean;"
+} > "$new"
+replace rts/config/rts_clean.gpr "$new"
 
 if [ "$missing" -ne 0 ]; then
   [ "$mode" = post-fetch ] || exit 1

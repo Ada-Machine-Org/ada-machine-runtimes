@@ -9,9 +9,11 @@
 --     package Builder renames Target_Options.Builder;
 --     package Compiler extends Target_Options.Compiler is ... end Compiler;
 --     package Linker   renames Target_Options.Linker;
+--     package Clean    renames Target_Options.Clean;
 
 with "rts_core_cortexm.gpr";
 with "rts_support_imxrt1062.gpr";
+with "rts/config/rts_clean.gpr";
 with "rts/config/imxrt1062_rts_config.gpr";
 
 abstract project Target_Options is
@@ -65,8 +67,16 @@ abstract project Target_Options is
    Compiler_Name : Compiler_Kind := external ("RTS_COMPILER", "llvm");
    --  GNAT-LLVM, or GNAT with GCC
 
-   Runtime_Dir := Project'Project_Dir & "rts/" & Profile & "-" & Compiler_Name;
-   --  Of this profile and compiler, with all that is built for them
+   --  For all that is built. The name has each setting that changes the
+   --  switches of all files or the choice of the source files: GPRbuild does
+   --  not always see such a change. For the others it builds again what has to
+   --  be. README.md has this rule.
+   Runtime_Dir := Project'Project_Dir & "rts/";
+   case Build is
+      when "release" => null;
+      when "debug" | "checked" => Runtime_Dir := Runtime_Dir & Build & "/";
+   end case;
+   Runtime_Dir := Runtime_Dir & Profile & "-" & Compiler_Name;
 
    Target_Name := "";    --  as GPRbuild calls it
    C_Driver    := "";
@@ -225,5 +235,14 @@ abstract project Target_Options is
    package Linker is
       for Default_Switches ("Ada") use Linker_Switches;
    end Linker;
+
+   --  For "alr clean", which calls "gprclean -r". gprclean takes this package
+   --  from the main project, and uses it for all projects. rts_clean.gpr names
+   --  an abstract project in each directory with objects or libraries.
+   package Clean is
+      for Artifacts_In_Object_Dir use
+        ("*.o", "*.ali", "*.d", "*.cswi", "*.stdout", "*.stderr", "*.bexch",
+         "*.lexch", "libgnat.a", "libgnarl.a");
+   end Clean;
 
 end Target_Options;

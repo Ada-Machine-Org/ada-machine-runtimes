@@ -10,7 +10,8 @@ processor. Nothing runs: tools/test_all.py does that. It also checks
 
   - a program with two libraries that need tasks,
   - the messages for a program that does not name a profile, or one that the chip
-    or a library does not allow, and that a program cannot have two runtimes.
+    or a library does not allow, and that a program cannot have two runtimes,
+  - that "alr clean" deletes the objects of all builds of a runtime.
 
 With RUNTIME, only these are built, and the checks are made with their families.
 
@@ -18,6 +19,7 @@ Needs alr 2 and GPRbuild in PATH. Alire writes only to WORK. It gets the compile
 from GitHub, and the community index, which has those with GCC.
 """
 import argparse
+import collections
 import functools
 import glob
 import hashlib
@@ -60,6 +62,7 @@ project Main is
    package Builder  renames Target_Options.Builder;
    package Compiler renames Target_Options.Compiler;
    package Linker   renames Target_Options.Linker;
+   package Clean    renames Target_Options.Clean;
 end Main;
 '''
 
@@ -257,7 +260,9 @@ class Test:
 url = "{here}/{name}.tar.gz"
 hashes = ["sha512:{hashlib.sha512(data).hexdigest()}"]
 """)
-        write(f'{self.work}/settings/settings.toml', '[toolchain]\nassistant = false\n')
+        #  After 5 seconds, alr takes a solution without the crates it did not get to
+        write(f'{self.work}/settings/settings.toml',
+              '[toolchain]\nassistant = false\n\n[solver]\ntimeout = 120\n')
         self.alr(self.work, 'index', '--reset-community')
         self.alr(self.work, 'index', f'--add={self.work}/index', '--name=release')
         self.alr(self.work, 'index', '--check')
@@ -306,6 +311,33 @@ hashes = ["sha512:{hashlib.sha512(data).hexdigest()}"]
             if len(made) != 1:
                 sys.exit(f'{name}: no program')
             print(f'{name}: {os.path.getsize(made[0])} bytes', flush=True)
+
+    def clean(self, name):
+        """This program was built. Builds it with another RTS_BUILD too, then "alr clean"
+        has to delete the objects of both"""
+        where = f'{self.work}/{name}'
+        crate = gen_leaves.crate_name(gen_leaves.split_name(name)[1])
+        place = re.search(rf'\b{crate.upper()}_ALIRE_PREFIX="(.*)"', self.alr(where, 'printenv')).group(1)
+
+        def built():
+            """The files of all builds of the runtime: directory -> number"""
+            found = collections.Counter()
+            for path in glob.glob(f'{place}/rts/**', recursive=True):
+                if path.endswith(('.o', '.ali', '.a')):
+                    found[os.path.relpath(os.path.dirname(path), f'{place}/rts')] += 1
+            return dict(found)
+
+        #  gen-ada-source-path.sh runs before this build, and does not see the option
+        #  The program may be too large for the chip then, but the runtime is built
+        text = self.alr(where, 'build', '--', '-XRTS_BUILD=checked', good=False)
+        before = built()
+        if not any(d.startswith('checked/') and d.endswith('/adalib') for d in before):
+            sys.exit(f'{name}: the runtime was not built with RTS_BUILD=checked\n{lines(text)}')
+        self.alr(where, 'clean')
+        after = built()
+        if {d.startswith('checked/') for d in before} != {True, False} or after:
+            sys.exit(f'{name}: alr clean\nbefore: {before}\nafter: {after}')
+        print(f'{name}: alr clean deletes {sum(before.values())} files of the runtime', flush=True)
 
     def refused(self, name, message, *args, **more):
         """The program must not build, and the message says why"""
@@ -359,6 +391,7 @@ def main():
         test.build({r: (r,) for r in mine})
         test.build({f'libraries_{r}': (r, False, LIBRARIES_OF[r]) for r in mine if r in LIBRARIES_OF})
         test.build({f'{r}_gcc': (r, True) for r in mine if r in GCC})
+    test.clean(wanted[0])
 
 
 if __name__ == '__main__':

@@ -82,7 +82,9 @@ def main():
                                + ['checked'] * checked
                                + [os.environ[x] for x in ('RTS_COMPILER',) if x in os.environ])
                 if not code:
-                    code, text = call(f'{HERE}/check_closure.py', rts.adalib(f'{rts.OUT}/{tag}/runtime', leaf))
+                    code, text = call(f'{HERE}/check_closure.py', rts.adalib(
+                        f'{rts.OUT}/{tag}/runtime', leaf, dict(s.split('=', 1) for s in settings),
+                        'checked' if checked else 'release'))
                 result = {'runtime': 'FAIL' if code else 'ok'}
                 if code:
                     bad += 1
