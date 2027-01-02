@@ -64,6 +64,9 @@ def main():
             print(f'{name}: not for GCC')
             continue
         for profile in family['profiles']:
+            if compiler == 'gcc' and profile not in gen_leaves.GCC[family['arch']].get('profiles', gen_leaves.PROFILES):
+                print(f'{profile}_{name}: not for GCC')
+                continue
             leaf = f'{profile}_{name}'
             variants = [(v, False) for v in family.get('variants', [{}])]
             for variant, checked in variants + [(family.get('checked', {}), True)]:

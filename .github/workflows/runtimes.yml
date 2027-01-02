@@ -83,6 +83,11 @@ jobs:
           ci/fetch-compiler.sh gcc ~/gnat-gcc ${{ matrix.family }}
           echo ~/gnat-gcc/bin >> "$GITHUB_PATH"
           echo RTS_COMPILER=gcc >> "$GITHUB_ENV"
+      - name: Build the plug-in that GCC needs for the ESP32
+        if: matrix.compiler == 'gcc' && matrix.family == 'esp32'
+        run: |
+          ci/build-xtensa-plugin.sh ~/xtensa-plugin
+          echo "XTENSA_GNU_CONFIG=$HOME/xtensa-plugin/xtensa_esp32.so" >> "$GITHUB_ENV"
       - name: Install simulators and gprbuild
         run: |
           sudo apt-get update

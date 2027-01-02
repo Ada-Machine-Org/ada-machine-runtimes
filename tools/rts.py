@@ -12,8 +12,8 @@ gnat_config/ and ada_source_path), but in a copy of the crate, so that the
 checkout stays clean and several builds can run at the same time.
 
 The compiler and gprbuild are taken from PATH. RTS_COMPILER=gcc in the
-environment builds with GNAT with GCC (arm-eabi-gcc, avr-gcc, riscv64-elf-gcc)
-instead of GNAT-LLVM. The tools that look at the result
+environment builds with GNAT with GCC (arm-eabi-gcc, avr-gcc, riscv64-elf-gcc,
+xtensa-esp32-elf-gcc) instead of GNAT-LLVM. The tools that look at the result
 are those of LLVM (llvm-nm, llvm-readelf, llvm-objcopy) in both cases.
 """
 import argparse

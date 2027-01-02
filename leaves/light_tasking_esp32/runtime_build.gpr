@@ -52,6 +52,12 @@ project Runtime_Build is
          for Source_List_File use "runtime.gnat.llvm.lst";
          Includes := Includes
            & ("-I" & Rts_Llvm_Builtins.Dir & "compiler-rt");
+      when "gcc" =>
+         --  This GCC has no libgcc for the processor
+         for Source_Dirs use Dirs
+           & (Rts_Llvm_Builtins.Dir & "compiler-rt");
+         for Source_List_File use "runtime.gnat.gcc.lst";
+         Includes := Includes & ("-I" & Rts_Llvm_Builtins.Dir & "compiler-rt");
    end case;
 
    --  An application that proves itself must not analyse the runtime again

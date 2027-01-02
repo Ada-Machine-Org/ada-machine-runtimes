@@ -51,6 +51,12 @@ project Runtime_Build is
          for Source_List_File use "runtime.gnat.llvm.lst";
          Includes := Includes
            & ("-I" & Rts_Llvm_Builtins.Dir & "compiler-rt");
+      when "gcc" =>
+         --  This GCC has no libgcc for the processor
+         for Source_Dirs use Dirs
+           & (Rts_Llvm_Builtins.Dir & "compiler-rt");
+         for Source_List_File use "runtime.gnat.gcc.lst";
+         Includes := Includes & ("-I" & Rts_Llvm_Builtins.Dir & "compiler-rt");
    end case;
 
    --  An application that proves itself must not analyse the runtime again
@@ -83,5 +89,18 @@ project Runtime_Build is
       for Switches ("s-memlen.adb") use Target_Options.Rts_Ada_Switches
         & Target_Options.No_Calls;
    end Compiler;
+
+   --  GNU ld reads each library once, and these need each other: the start-up
+   --  code calls the kernel, and libgcc calls routines such as memcpy
+   package Linker is
+      case Target_Options.Compiler_Name is
+         when "gcc" =>
+            for Linker_Options use
+              ("-Wl,--start-group",
+               Project'Project_Dir & "adalib/libgnat.a")
+              & Target_Options.Libraries & ("-Wl,--end-group");
+         when others => null;
+      end case;
+   end Linker;
 
 end Runtime_Build;

@@ -21,9 +21,9 @@ abstract project Target_Options is
    --  How the runtime itself is compiled: "debug" without optimization,
    --  "checked" with run-time checks and assertions
 
-   type Compiler_Kind is ("llvm");
+   type Compiler_Kind is ("llvm", "gcc");
    Compiler_Name : Compiler_Kind := external ("RTS_COMPILER", "llvm");
-   --  GNAT-LLVM only
+   --  GNAT-LLVM, or GNAT with GCC
 
    Target_Name := "";    --  as GPRbuild calls it
    C_Driver    := "";
@@ -50,6 +50,16 @@ abstract project Target_Options is
          Link        :=
            ("-fuse-ld=lld", "--target=avr", "-Wno-avr-rtlib-linking-quirks",
             "-Qunused-arguments");
+      when "gcc" =>
+         Target_Name := "xtensa-esp32-elf";
+         C_Driver    := "xtensa-esp32-elf-gcc";
+         Target_Ada  :=
+           ("-mlongcalls", "-ffp-contract=off");
+         Target_C    := Target_Ada;
+         Target_Link := Target_Ada;
+         No_Calls    := ("-fno-tree-loop-distribute-patterns");
+         Link        := ();
+         Libraries   := ();
    end case;
 
    Section_Switches := ("-ffunction-sections", "-fdata-sections");
