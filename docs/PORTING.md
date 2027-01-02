@@ -70,7 +70,7 @@ AVR has a third version, `timer16`.
 
 ## Two compilers
 
-GNAT-LLVM is the default. GNAT with GCC has to work too, for the processors that it supports. `RTS_COMPILER` in the project files chooses the compiler. A directory for LLVM only has `llvm` in its name, and a directory for GCC only has `gcc`:
+GNAT-LLVM is the default. GNAT with GCC has to work too, for the processors that it supports. `RTS_COMPILER` in the project files chooses the compiler. A directory for LLVM only has `llvm` in its name, and a directory for GCC only has `gcc`. One exception is `rts_llvm_builtins`: its routines are from LLVM, but GCC uses them too, for the ESP32:
 
 | | GNAT-LLVM | GNAT with GCC |
 |---|---|---|
@@ -83,7 +83,7 @@ On Xtensa, GNAT with GCC works for `esp32_rts`, with the profiles `light` and `l
 
 - GPRbuild does not know how to make a library for this target. The crate has a `runtime.gcc.xml` that says it, and `gen-ada-source-path.sh` copies it to the directory of the runtime (`runtime_xml`).
 - The libgcc of this compiler is for a big-endian processor. The support routines come from `rts_llvm_builtins` (`builtins`). The unwinder is in libgcc too, so there is no `embedded` with GCC (`profiles`).
-- GCC joins a multiplication and an addition or subtraction into one instruction, LLVM does not. The `Sqrt` of `Float` is then not exact enough, so the switch is `-ffp-contract=off`.
+- GCC joins a multiplication and an addition or subtraction into one instruction. GNAT-LLVM does not do this for Ada. The `Sqrt` of `Float` is then not exact enough, so the switch is `-ffp-contract=off`.
 
 Assembler files and assembler in Ada have to be right for both compilers. If a test is only for one compiler, its `test.toml` says so (`compilers`) and gives the reason.
 

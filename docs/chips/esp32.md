@@ -31,7 +31,7 @@ Examples:
 
 ## GNAT with GCC
 
-`esp32_rts` also works with GNAT with GCC, version 16, but only with the profiles `light` and `light_tasking`. The profile `embedded` and `esp32s3_rts` need gnat-llvm.
+gnat-llvm is the default compiler, as for all runtimes. `esp32_rts` also works with GNAT with GCC, version 16, if you set `RTS_COMPILER = "gcc"`, but only with the profiles `light` and `light_tasking`. The profile `embedded` and `esp32s3_rts` need gnat-llvm.
 
 The compiler is the crate `gnat_xtensa_esp32_elf`. It takes the description of the processor from a plug-in, the file `xtensa_esp32.so` of [xtensa-dynconfig](https://github.com/espressif/xtensa-dynconfig). In a clone of this repository, build it with the C compiler of your computer, then tell GCC where it is:
 
@@ -40,7 +40,7 @@ ci/build-xtensa-plugin.sh ~/xtensa-plugin
 export XTENSA_GNU_CONFIG=~/xtensa-plugin/xtensa_esp32.so
 ```
 
-Without the variable, GCC makes code for another processor, which is big-endian. The linker then reports `compiled for a big endian system`, or the program does not start.
+Without the variable, GCC makes code for another processor, which is big-endian. The build then stops with `GCC needs its plug-in for the ESP32` or with `compiled for a big endian system`. Set the variable, run `alr clean` and build again. Without `alr clean`, the wrong object files stay, because GPRbuild does not see that the variable has changed.
 
 Do not link with `-lgcc`. The `libgcc.a` of this compiler is for that other processor. The runtime has its own support routines.
 

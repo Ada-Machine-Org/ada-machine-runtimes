@@ -1041,9 +1041,11 @@ end case;
                         + ['"-I" & ' + path('rts_llvm_builtins', s) for s in (own and own + also)], 9)
         builtins = self.any.builtin_dirs
         also = SETS[self.any.builtin_set].get('include', []) if self.any.builtin_set else []
+        always = self.any.gcc and self.any.gcc.get('builtins')
+        what = ('the units without tasking, the start-up code and the support\n--  routines of the compiler.' if always else
+                'the units without tasking and the start-up code; with GNAT-LLVM\n--  also the support routines of the compiler.')
         t = head(f) + f'''--
---  libgnat: the units without tasking and the start-up code; with GNAT-LLVM
---  also the support routines of the compiler.
+--  libgnat: {what}
 --  Applications "with" this project and ravenscar_build.gpr.
 
 {withs(crates)}with "target_options.gpr";
