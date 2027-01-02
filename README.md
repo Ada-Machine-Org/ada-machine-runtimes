@@ -49,8 +49,6 @@ With `avr_rts`, `light_tasking` is only for ATmega chips with at least 4 KB of R
 alr index --add=git+https://github.com/Ada-Machine-Org/ada-machine-index --name=ada_machine
 ```
 
-The index is empty until its [first pull request](https://github.com/Ada-Machine-Org/ada-machine-index/pull/1) is merged. Until then, add `#gnat_llvm-16.1.7+am.1` to the end of the address. This is the branch of that pull request.
-
 **2. Change the `alire.toml` of your project.** Name the runtime, and choose the profile and the chip:
 
 ```toml
