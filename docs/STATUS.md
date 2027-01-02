@@ -8,26 +8,26 @@ The table has three columns for the tests:
 
 The table is for GNAT-LLVM, the default compiler.
 
-| Runtime | Built | Simulator | Board |
-|---|---|---|---|
-| `light_avr` | all 203 chips | `tools/avr_sim.py`: all chips. QEMU: ATmega168, 328P, 1280, 2560. simavr: 33 chips, some of them the same as in QEMU | [Uno](#on-boards), only ATmega328P |
-| `light_tasking_avr` | all 40 chips | `tools/avr_sim.py`: all chips. QEMU: ATmega1280, 2560. simavr: ATmega128, 128RFA1, 128RFR2, 644, 644P, 1281, 1284, 1284P | no |
-| `light_rp2040`, `light_tasking_rp2040`, `embedded_rp2040` | yes | rp2040js with our model of clocks and resets; [no faults](#what-the-simulators-cannot-show) | [Pico](#on-boards) |
-| `light_rp2350`, `light_tasking_rp2350`, `embedded_rp2350` | yes | rp2350js with our model of clocks and resets; [no faults](#what-the-simulators-cannot-show) | no |
-| `light_stm32f4`, `light_tasking_stm32f4`, `embedded_stm32f4` | yes | QEMU `netduinoplus2` (F405, F407). It has no clock controller, so the clock set-up is not tested. F401, F411 and F446 are only built | no |
-| `light_nrf52`, `light_tasking_nrf52`, `embedded_nrf52` | yes | Renode (nRF52840) with our model of the RTC, the timer of the kernel. It does not simulate the errata of the chip (known hardware bugs), its UICR (registers for the chip configuration) or a crystal that fails. What the start-up code does about these is not tested. nRF52832 and nRF52833 are only built | no |
-| `light_samd51`, `light_tasking_samd51`, `embedded_samd51` | yes | Renode (SAMD51x19 at 120 MHz). It has no clock controller, so the clock set-up is not tested. x18, x20 and other settings are only built | no |
-| `light_samd21`, `light_tasking_samd21` | x17 and x18 | Renode (SAMD21x18). It has no clock controller, so the clock set-up is not tested. x17 and the setting for a crystal are only built | no |
-| `light_esp32c3`, `light_tasking_esp32c3`, `embedded_esp32c3` | yes | QEMU `esp32c3` of Espressif, esp-develop-9.2.2-20260417 (`ram` and `flash`). It has no PLL (the circuit that makes the fast clock), so the clock set-up is not tested. `containers` does not fit into `ram` | no |
-| `light_esp32`, `light_tasking_esp32`, `embedded_esp32` | yes, but `allocation`, `containers`, `library` and `contracts_numerics_embedded` do not fit with `Run_From = "ram"` | QEMU `esp32` of Espressif, starting in the ROM. It has no clocks. The settings for a crystal of 26 MHz and for 16 MB of flash are only built | [ESP32-CAM](#on-boards) |
-| `light_esp32s3`, `light_tasking_esp32s3`, `embedded_esp32s3` | yes | QEMU `esp32s3` of Espressif, starting in the ROM. It has no clocks, so the set-up of clock and voltage is not tested. The setting for 8 MB of flash is only built | no |
-| `light_esp8266`, `light_tasking_esp8266`, `embedded_esp8266` | yes, but `allocation`, `containers`, `library` and `contracts_numerics_embedded` do not fit | QEMU with [our machine `esp8266`](chips/esp8266.md#how-it-is-tested), starting in the boot ROM | [ESP-F DevKit](#on-boards) |
-| `light_mkl26`, `light_tasking_mkl26` | yes | Renode with our models of clock, watchdog and timer | no |
-| `light_mk20`, `light_tasking_mk20`, `embedded_mk20` | yes | Renode with our models of clock, watchdog and timer | [Teensy 3.2](#on-boards) |
-| `light_mk6x`, `light_tasking_mk6x`, `embedded_mk6x` | yes | Renode with our models of clock, watchdog and timer (Teensy 3.5, 3.6) | no |
-| `light_imxrt1062`, `light_tasking_imxrt1062`, `embedded_imxrt1062` | yes | Renode with our models of clock, voltage, memory and watchdog | no |
+| Crate | Profiles | Built | Simulator | Board |
+|---|---|---|---|---|
+| `avr_rts` | `light` | all 203 chips | `tools/avr_sim.py`: all chips. QEMU: ATmega168, 328P, 1280, 2560. simavr: 33 chips, some of them the same as in QEMU | [Uno](#on-boards), only ATmega328P |
+| `avr_rts` | `light_tasking` | all 40 chips | `tools/avr_sim.py`: all chips. QEMU: ATmega1280, 2560. simavr: ATmega128, 128RFA1, 128RFR2, 644, 644P, 1281, 1284, 1284P | no |
+| `rp2040_rts` | `light`, `light_tasking`, `embedded` | yes | rp2040js with our model of clocks and resets; [no faults](#what-the-simulators-cannot-show) | [Pico](#on-boards) |
+| `rp2350_rts` | `light`, `light_tasking`, `embedded` | yes | rp2350js with our model of clocks and resets; [no faults](#what-the-simulators-cannot-show) | no |
+| `stm32f4_rts` | `light`, `light_tasking`, `embedded` | yes | QEMU `netduinoplus2` (F405, F407). It has no clock controller, so the clock set-up is not tested. F401, F411 and F446 are only built | no |
+| `nrf52_rts` | `light`, `light_tasking`, `embedded` | yes | Renode (nRF52840) with our model of the RTC, the timer of the kernel. It does not simulate the errata of the chip (known hardware bugs), its UICR (registers for the chip configuration) or a crystal that fails. What the start-up code does about these is not tested. nRF52832 and nRF52833 are only built | no |
+| `samd51_rts` | `light`, `light_tasking`, `embedded` | yes | Renode (SAMD51x19 at 120 MHz). It has no clock controller, so the clock set-up is not tested. x18, x20 and other settings are only built | no |
+| `samd21_rts` | `light`, `light_tasking` | x17 and x18 | Renode (SAMD21x18). It has no clock controller, so the clock set-up is not tested. x17 and the setting for a crystal are only built | no |
+| `esp32c3_rts` | `light`, `light_tasking`, `embedded` | yes | QEMU `esp32c3` of Espressif, esp-develop-9.2.2-20260417 (`ram` and `flash`). It has no PLL (the circuit that makes the fast clock), so the clock set-up is not tested. `containers` does not fit into `ram` | no |
+| `esp32_rts` | `light`, `light_tasking`, `embedded` | yes, but `allocation`, `containers`, `library` and `contracts_numerics_embedded` do not fit with `Run_From = "ram"` | QEMU `esp32` of Espressif, starting in the ROM. It has no clocks. The settings for a crystal of 26 MHz and for 16 MB of flash are only built | [ESP32-CAM](#on-boards) |
+| `esp32s3_rts` | `light`, `light_tasking`, `embedded` | yes | QEMU `esp32s3` of Espressif, starting in the ROM. It has no clocks, so the set-up of clock and voltage is not tested. The setting for 8 MB of flash is only built | no |
+| `esp8266_rts` | `light`, `light_tasking`, `embedded` | yes, but `allocation`, `containers`, `library` and `contracts_numerics_embedded` do not fit | QEMU with [our machine `esp8266`](chips/esp8266.md#how-it-is-tested), starting in the boot ROM | [ESP-F DevKit](#on-boards) |
+| `mkl26_rts` | `light`, `light_tasking` | yes | Renode with our models of clock, watchdog and timer | no |
+| `mk20_rts` | `light`, `light_tasking`, `embedded` | yes | Renode with our models of clock, watchdog and timer | [Teensy 3.2](#on-boards) |
+| `mk6x_rts` | `light`, `light_tasking`, `embedded` | yes | Renode with our models of clock, watchdog and timer (Teensy 3.5, 3.6) | no |
+| `imxrt1062_rts` | `light`, `light_tasking`, `embedded` | yes | Renode with our models of clock, voltage, memory and watchdog | no |
 
-The families `test_*` are QEMU boards. We use them to test a processor core. They are not runtimes for a product.
+The crates `test_*_rts` are for QEMU boards. We use them to test a processor core. They are not runtimes for a product. A name such as `light_tasking_rp2040` in a report of our tools is a profile and a family: the crate `rp2040_rts` with the profile `light_tasking`.
 
 ## GNAT with GCC
 
@@ -76,10 +76,10 @@ On 2027-01-02, 53 images from GNAT with GCC 16.1.0 ran on an ESP32-2432S028R, a 
 
 ## Size
 
-This is the size of `tests/console` for the STM32F407 in bytes, with the default settings and `gnat_llvm` 16.1.7+am.1. *data* is for variables with an initial value, *bss* is for variables that start with zero. *Stacks* is for the main program and, in `embedded`, also 4 KB for interrupts.
+This is the size of `tests/console` with `stm32f4_rts` for the STM32F407 in bytes, with the default settings and `gnat_llvm` 16.1.7+am.2. *data* is for variables with an initial value, *bss* is for variables that start with zero. *Stacks* is for the main program and, in `embedded`, also 4 KB for interrupts.
 
-| Runtime | Code, constants and tables for exceptions | data | bss | Stacks |
+| Profile | Code, constants and tables for exceptions | data | bss | Stacks |
 |---|---|---|---|---|
-| `light_stm32f4` | 8 780 | 84 | 2 116 | 4 096 |
-| `light_tasking_stm32f4` | 10 736 | 108 | 2 608 | 4 096 |
-| `embedded_stm32f4` | 31 184 | 984 | 9 696 | 12 288 |
+| `light` | 8 780 | 84 | 2 116 | 4 096 |
+| `light_tasking` | 10 736 | 108 | 2 608 | 4 096 |
+| `embedded` | 31 184 | 984 | 9 696 | 12 288 |

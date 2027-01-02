@@ -2,13 +2,13 @@
 
 These are chips of NXP (Kinetis). The runtimes are for the boards Teensy LC, 3.1, 3.2, 3.5 and 3.6 of PJRC. Another board must have a crystal of 16 MHz, as these boards have.
 
-| Runtime | Chip | Board |
-|---|---|---|
-| `light_mkl26`, `light_tasking_mkl26` | MKL26Z64, Cortex-M0+, 48 MHz, 8 KB of memory | Teensy LC |
-| `light_mk20`, `light_tasking_mk20`, `embedded_mk20` | MK20DX256, Cortex-M4 without FPU, 72 MHz | Teensy 3.1, 3.2 |
-| `light_mk6x`, `light_tasking_mk6x`, `embedded_mk6x` | MK64FX512, MK66FX1M0, Cortex-M4F, 120 and 180 MHz | Teensy 3.5, 3.6 |
+| Crate | Chip | Board | Profiles |
+|---|---|---|---|
+| `mkl26_rts` | MKL26Z64, Cortex-M0+, 48 MHz, 8 KB of memory | Teensy LC | `light`, `light_tasking` |
+| `mk20_rts` | MK20DX256, Cortex-M4 without FPU, 72 MHz | Teensy 3.1, 3.2 | `light`, `light_tasking`, [`embedded`](../embedded.md) |
+| `mk6x_rts` | MK64FX512, MK66FX1M0, Cortex-M4F, 120 and 180 MHz | Teensy 3.5, 3.6 | `light`, `light_tasking`, [`embedded`](../embedded.md) |
 
-The three runtimes for the MK20 have passed the tests on a Teensy 3.2. The others have not run on a board yet. See [STATUS.md](../STATUS.md#on-boards). The Teensy 3.0 has another chip and does not work with these runtimes.
+All profiles of `mk20_rts` have passed the tests on a Teensy 3.2. The others have not run on a board yet. See [STATUS.md](../STATUS.md#on-boards). The Teensy 3.0 has another chip and does not work with these runtimes.
 
 ## Settings
 

@@ -4,7 +4,7 @@ Follow the example of the RP2350: [families/rp2350.toml](../families/rp2350.toml
 
 ## What a family consists of
 
-1. `families/<family>.toml`: the description of the family. It names the architecture, the profiles, the source directories, the variables, the linker symbols and the simulator. The architecture is a table of `families/arch.toml`; its switches are in `compilers/llvm/arch.toml` and `compilers/gcc/arch.toml`. The generator [tools/gen_leaves.py](../tools/gen_leaves.py) makes one crate per profile from this file. The comments in the generator and `families/common.toml` explain the keys.
+1. `families/<family>.toml`: the description of the family. It names the architecture, the profiles, the source directories, the variables, the linker symbols and the simulator. The architecture is a table of `families/arch.toml`; its switches are in `compilers/llvm/arch.toml` and `compilers/gcc/arch.toml`. The generator [tools/gen_leaves.py](../tools/gen_leaves.py) makes the crate `leaves/<family>_rts` from this file, with a directory for each profile. The comments in the generator and `families/common.toml` explain the keys.
 2. `rts_support_<family>/`: the code for the chip. `src/` is for all profiles, `tasking/` is for the kernel, `ld/` is for the linker script. `alire.toml` and `<crate>.gpr` are like those of the other crates. Copy the lines `version`, `maintainers`, `maintainers-logins` and `website` from another crate: the generator changes them when `release.toml` changes.
 3. `rts_core_<processor>/`, only if the processor is new: start-up, vectors or trap entry, `System.Interrupt_Lock`, `System.Machine_Reset`, `System.Faults`, and `System.BB.CPU_Primitives` for the kernel.
 
@@ -79,9 +79,9 @@ GNAT-LLVM is the default. GNAT with GCC has to work too, for the processors that
 | Unwinder | `rts_llvm_unwind` | libgcc; `rts_sources/gcc_dwarf` finds the tables on RISC-V |
 | Atomic operations of a processor that has none | calls `__sync_*`, from `rts_core_*` | calls `__atomic_*`: `rts_sources/gcc_atomics` makes them from `__sync_*` |
 
-On Xtensa, GNAT with GCC works for `light_esp32` and `light_tasking_esp32`. There is no GNAT with GCC for the ESP32-S3 and the ESP8266. Three things are special, and `compilers/gcc/arch.toml` has a key or a switch for each:
+On Xtensa, GNAT with GCC works for `esp32_rts`, with the profiles `light` and `light_tasking`. There is no GNAT with GCC for the ESP32-S3 and the ESP8266. Three things are special, and `compilers/gcc/arch.toml` has a key or a switch for each:
 
-- GPRbuild does not know how to make a library for this target. The crate has a `runtime.xml` that says it (`runtime_xml`).
+- GPRbuild does not know how to make a library for this target. The crate has a `runtime.gcc.xml` that says it, and `gen-ada-source-path.sh` copies it to the directory of the runtime (`runtime_xml`).
 - The libgcc of this compiler is for a big-endian processor. The support routines come from `rts_llvm_builtins` (`builtins`). The unwinder is in libgcc too, so there is no `embedded` with GCC (`profiles`).
 - GCC joins a multiplication and an addition or subtraction into one instruction, LLVM does not. The `Sqrt` of `Float` is then not exact enough, so the switch is `-ffp-contract=off`.
 
@@ -94,10 +94,19 @@ The example is [families/avr.toml](../families/avr.toml). One crate is for chips
 - `mcu` names a variable. The compilers get its value as their processor.
 - `{Device}` in a directory of `sources` stands for the value of that variable. All these directories have files with the same names.
 - `[config.values]` computes a setting from constants of the chip, for example from the size of its memory.
-- `values.<profile>` and `default.<profile>` limit a variable to what the profile supports.
+- `values.<profile>` limits a variable to what the profile supports.
+- `Device` has no `default`: the application has to choose. `example` is the value for our tools.
 - The directories come from a table in the repository. The tool [tools/gen_avr_devices.py](../tools/gen_avr_devices.py) writes both.
 
 For an `Integer` of 16 bits there are the lists `light16` and `light_tasking16`. For a timer of 16 bits there is the kernel directory `gnarl/timer16`. Some chips are too small for a console. A test for them gives its result in a variable: `result` in its `test.toml`, as in `tests/tiny`.
+
+## Settings and profiles
+
+A variable of a family, or of `families/common.toml`, is one setting of the crate for all profiles:
+
+- `profiles` names the profiles that have it. In the others, a value for it does not compile.
+- `default` can be a table with a value for each profile. An Alire variable has only one default. So the generator takes one that means "automatic": 0, or -1 if 0 is a value that somebody can choose. `Rts_Config` replaces it with the value of the profile.
+- The generator adds these values and the profiles to the help text. `Rts_Config` has the settings of its own profile only.
 
 ## Rules
 
@@ -121,7 +130,7 @@ tools/gen_leaves.py && tools/rts.py lib light_tasking_rp2350
 2. Look for missing units and symbols:
 
 ```bash
-tools/check_closure.py out/light_tasking_rp2350/runtime/adalib
+tools/check_closure.py out/light_tasking_rp2350/runtime/rts/light_tasking-llvm/adalib
 ```
 
 3. Run a test in the simulator:

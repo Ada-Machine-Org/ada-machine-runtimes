@@ -13,6 +13,8 @@ sources contain neither assumptions nor justified messages.
 The analysis runs with the host's Ada runtime, as the units depend on nothing
 of the target but System and the settings.
 
+"leaf" is a runtime, <profile>_<family>, as for tools/rts.py.
+
 A project with "client" is a directory of packages that use a runtime ("units":
 only these of them). They are proved as an application is, against each runtime
 of "leaves": the project uses the runtime crate, and GNATprove sees only the
@@ -45,7 +47,7 @@ end Proof;
 '''
 
 
-CLIENT = '''with "runtime_build.gpr"; %swith "target_options.gpr";
+CLIENT = '''with "runtime_build.gpr"; with "ravenscar_build.gpr"; with "target_options.gpr";
 project Client is
    for Target use Runtime_Build'Target;
    for Runtime ("Ada") use Runtime_Build'Runtime ("Ada");
@@ -153,11 +155,8 @@ def prove_client(name, spec, jobs):
         work = f'{rts.OUT}/proof/{name}-{n}'
         runtime = f'{work}/runtime'
         env, _ = rts.prepare(leaf, settings, runtime)
-        tasking = os.path.exists(f'{runtime}/ravenscar_build.gpr')
-        rts.gprbuild(f'{runtime}/{"ravenscar" if tasking else "runtime"}_build.gpr',
-                     env, jobs, False)
-        rts.write(f'{work}/client.gpr',
-                  CLIENT % ('with "ravenscar_build.gpr"; ' if tasking else '', folder))
+        rts.gprbuild(f'{runtime}/ravenscar_build.gpr', env, jobs, False)
+        rts.write(f'{work}/client.gpr', CLIENT % folder)
         found, checks = messages(name, work, 'client', spec.get('level', 1), units,
                                  [folder], jobs, env)
         check_analyzed(name, work, units, folder)
@@ -197,8 +196,8 @@ def prove(name, spec, jobs):
     """-> set of unproved checks, number of checks"""
     if 'client' in spec:
         return prove_client(name, spec, jobs)
-    match = re.fullmatch('(light_tasking|light|embedded)_(.*)', spec['leaf'])
-    leaf = gen_leaves.Leaf(gen_leaves.load(f'families/{match[2]}.toml'), match[1])
+    profile, family = gen_leaves.split_name(spec['leaf'])
+    leaf = gen_leaves.Leaf(gen_leaves.load(f'families/{family}.toml'), profile)
     files = closure(leaf, spec['units'])
     units = spec['units'] + register_files(leaf, files, spec['units'])
     unproved, total = set(), 0
@@ -207,11 +206,11 @@ def prove(name, spec, jobs):
         if os.path.isdir(f'{work}/src'):
             shutil.rmtree(f'{work}/src')
         os.makedirs(f'{work}/src')
-        with open(f'{ROOT}/leaves/{spec["leaf"]}/alire.toml', 'rb') as f:
+        with open(f'{ROOT}/leaves/{leaf.crate}/alire.toml', 'rb') as f:
             manifest = tomllib.load(f)
-        values = rts.config(manifest, {k: str(v) for k, v in variant.items()})
-        rts.write_config(spec['leaf'], manifest['version'], values, f'{work}/config')
-        shutil.copy(f'{work}/config/{spec["leaf"]}_config.ads', f'{work}/src')
+        values = rts.config(manifest, {**rts.examples(spec['leaf']), **{k: str(v) for k, v in variant.items()}})
+        rts.write_config(leaf.crate, manifest['version'], values, f'{work}/config')
+        shutil.copy(f'{work}/config/{leaf.crate}_config.ads', f'{work}/src')
         for f in files:
             shutil.copy(path_of(leaf, f), f'{work}/src')
         rts.write(f'{work}/proof.gpr', PROJECT)

@@ -2,16 +2,12 @@
 
 These are the chips of the Raspberry Pi Pico and Pico 2, and of many other boards. The RP2350 runs in Arm mode (Cortex-M33). There is no runtime for its RISC-V cores.
 
-| Runtime | Chip | Tasking |
+| Crate | Chip | Profiles |
 |---|---|---|
-| `light_rp2040` | RP2040, Cortex-M0+ | no |
-| `light_tasking_rp2040` | RP2040 | Jorvik |
-| `embedded_rp2040` | RP2040 | Jorvik, [exceptions handled in a caller, a heap](../embedded.md) |
-| `light_rp2350` | RP2350A, RP2350B, RP2354 | no |
-| `light_tasking_rp2350` | RP2350A, RP2350B, RP2354 | Jorvik |
-| `embedded_rp2350` | RP2350A, RP2350B, RP2354 | Jorvik, [exceptions handled in a caller, a heap](../embedded.md) |
+| `rp2040_rts` | RP2040, Cortex-M0+ | `light`, `light_tasking`, [`embedded`](../embedded.md) |
+| `rp2350_rts` | RP2350A, RP2350B, RP2354 | `light`, `light_tasking`, [`embedded`](../embedded.md) |
 
-The runtimes for the RP2040 have passed the tests on a Raspberry Pi Pico. The runtimes for the RP2350 have not run on a board yet. See [STATUS.md](../STATUS.md#on-boards).
+All profiles of `rp2040_rts` have passed the tests on a Raspberry Pi Pico. `rp2350_rts` has not run on a board yet. See [STATUS.md](../STATUS.md#on-boards).
 
 ## Settings for a board
 

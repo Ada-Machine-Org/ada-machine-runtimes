@@ -1,8 +1,8 @@
 # ESP32-C3
 
-There are three runtimes: `light_esp32c3`, `light_tasking_esp32c3` and [`embedded_esp32c3`](../embedded.md). They do not use ESP-IDF, FreeRTOS or a second-stage boot loader: the boot ROM of the chip starts your program. There is no Wi-Fi and no Bluetooth, because these need the libraries of Espressif on ESP-IDF.
+The crate is `esp32c3_rts`, with the profiles `light`, `light_tasking` and [`embedded`](../embedded.md). It does not use ESP-IDF, FreeRTOS or a second-stage boot loader: the boot ROM of the chip starts your program. There is no Wi-Fi and no Bluetooth, because these need the libraries of Espressif on ESP-IDF.
 
-No board has run these runtimes yet, see [STATUS.md](../STATUS.md).
+No board has run this runtime yet, see [STATUS.md](../STATUS.md).
 
 ## Settings
 

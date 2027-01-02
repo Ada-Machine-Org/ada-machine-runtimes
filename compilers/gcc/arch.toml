@@ -14,7 +14,7 @@
 #    builtins      true if libgcc cannot be used: the support routines then come
 #                  from rts_llvm_builtins, as with GNAT-LLVM
 #    runtime_xml   true if GPRbuild does not know how to make a library for the
-#                  target: the crate then has a runtime.xml that says it
+#                  target: the crate then has a runtime.gcc.xml that says it
 #    profiles      the only profiles for GCC
 
 #  Assembler in Ada and C is in the unified syntax, as clang wants it

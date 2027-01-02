@@ -5,9 +5,14 @@
 
 OUT and INDEX were made by tools/release.py. The files are not published yet, so
 this serves them itself. In the new directory WORK it builds a program with each
-runtime and GNAT-LLVM, and with GCC for one runtime of each processor. Nothing
-runs: tools/test_all.py does that. It also checks that a library can ask for
-tasks, and that a program cannot have two runtimes.
+runtime, <profile>_<family>, and GNAT-LLVM, and with GCC for one runtime of each
+processor. Nothing runs: tools/test_all.py does that. It also checks
+
+  - a program with two libraries that need tasks,
+  - the messages for a program that does not name a profile, or one that the chip
+    or a library does not allow, and that a program cannot have two runtimes.
+
+With RUNTIME, only these are built, and the checks are made with their families.
 
 Needs alr 2 and GPRbuild in PATH. Alire writes only to WORK. It gets the compilers
 from GitHub, and the community index, which has those with GCC.
@@ -26,8 +31,12 @@ import threading
 
 import gen_leaves
 import release
+import rts
 
 GCC = 'light_tasking_avr', 'embedded_rp2040', 'embedded_esp32c3'
+#  Programs with libraries
+LIBRARIES_OF = {'light_tasking_rp2040': ['needs_tasks', 'needs_tasks_too'],
+                'embedded_rp2040': ['needs_tasks', 'needs_exceptions']}
 
 MANIFEST = '''name = "{name}"
 description = "Test of a release"
@@ -38,7 +47,8 @@ maintainers-logins = ["nobody"]
 '''
 
 PROJECT = '''with "runtime_build.gpr";
-{ravenscar}with "target_options.gpr";
+with "ravenscar_build.gpr";
+{libraries}with "target_options.gpr";
 
 project Main is
    for Target use Runtime_Build'Target;
@@ -51,6 +61,55 @@ project Main is
    package Compiler renames Target_Options.Compiler;
    package Linker   renames Target_Options.Linker;
 end Main;
+'''
+
+#  Libraries, and what they need
+LIBRARIES = {
+    'needs_tasks': 'RTS_NEEDS_TASKS',
+    'needs_tasks_too': 'RTS_NEEDS_TASKS',
+    'needs_exceptions': 'RTS_NEEDS_EXCEPTIONS',
+}
+
+LIBRARY_PROJECT = '''with "runtime_build.gpr";
+with "ravenscar_build.gpr";
+with "target_options.gpr";
+
+library project {name} is
+   for Target use Runtime_Build'Target;
+   for Runtime ("Ada") use Runtime_Build'Runtime ("Ada");
+   for Library_Name use "{name}";
+   for Library_Dir use "lib";
+   for Object_Dir use "obj";
+   for Create_Missing_Dirs use "True";
+   package Builder  renames Target_Options.Builder;
+   package Compiler renames Target_Options.Compiler;
+end {name};
+'''
+
+LIBRARY = '''with Ada.Text_IO;
+
+package body {name} is
+
+   protected Calls is
+      procedure Count;
+   private
+      Number : Natural := 0;
+   end Calls;
+
+   protected body Calls is
+      procedure Count is
+      begin
+         Number := Number + 1;
+      end Count;
+   end Calls;
+
+   procedure Hello is
+   begin
+      Calls.Count;
+      Ada.Text_IO.Put_Line ("{name}");
+   end Hello;
+
+end {name};
 '''
 
 PROGRAMS = {
@@ -170,12 +229,6 @@ class Test:
         self.env = dict(os.environ, ALIRE_SETTINGS_DIR=f'{self.work}/settings')
         files = f'{self.work}/files'
         shutil.copytree(out, files)
-        #  A library that needs tasks. Nobody builds it
-        library = (MANIFEST.format(name='needs_tasks')
-                   + 'licenses = "MIT"\n\n[[depends-on]]\nada_machine_rts = ">=2.0.0"\n')
-        data = release.archive('needs_tasks', {'alire.toml': (library.encode(), False)})
-        with open(f'{files}/needs_tasks.tar.gz', 'wb') as f:
-            f.write(data)
         server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=files))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         here = f'http://127.0.0.1:{server.server_address[1]}'
@@ -190,9 +243,18 @@ class Test:
         version = gen_leaves.COMPILERS['llvm']['release']['version']
         write(f'{there}/index.toml', 'version = "1.4.0"\n')
         write(f'{there}/gn/gnat_llvm/gnat_llvm-{version}.toml', compiler())
-        write(f'{there}/ne/needs_tasks/needs_tasks-1.0.0.toml', library + f"""
+        for name, need in LIBRARIES.items():
+            manifest = (MANIFEST.format(name=name) + 'licenses = "MIT"\n'
+                        + f'\n[gpr-set-externals]\n{need} = "true"\n\n[[depends-on]]\nada_machine_rts = "*"\n')
+            data = release.archive(name, {n: (text.encode(), False) for n, text in {
+                'alire.toml': manifest, f'{name}.gpr': LIBRARY_PROJECT.format(name=name),
+                f'{name}.ads': f'package {name} is\n   procedure Hello;\nend {name};\n',
+                f'{name}.adb': LIBRARY.format(name=name)}.items()})
+            with open(f'{files}/{name}.tar.gz', 'wb') as f:
+                f.write(data)
+            write(f'{there}/{name[:2]}/{name}/{name}-1.0.0.toml', manifest + f"""
 [origin]
-url = "{here}/needs_tasks.tar.gz"
+url = "{here}/{name}.tar.gz"
 hashes = ["sha512:{hashlib.sha512(data).hexdigest()}"]
 """)
         write(f'{self.work}/settings/settings.toml', '[toolchain]\nassistant = false\n')
@@ -207,44 +269,61 @@ hashes = ["sha512:{hashlib.sha512(data).hexdigest()}"]
             sys.exit(f'{where}: alr {" ".join(args)} failed\n{lines(r.stdout)}')
         return r.stdout
 
-    def project(self, name, needs, more=''):
+    def program(self, name, runtime, gcc=False, libraries=(), profile=None):
+        """Writes the program for a runtime, and returns its directory. profile: another
+        value for RTS_PROFILE, or "" for none"""
+        used, family = gen_leaves.split_name(runtime)
+        crate = gen_leaves.crate_name(family)
+        compilers = gen_leaves.COMPILERS['gcc' if gcc else 'llvm']
+        externals = {'RTS_PROFILE': used if profile is None else profile, 'RTS_COMPILER': 'gcc' if gcc else ''}
+        compiler = compilers['crate']
+        if gcc:
+            arch = gen_leaves.load(f'families/{family}.toml')['arch']
+            compiler = compilers['release'][gen_leaves.GCC[arch]['target']]['crate']
+        needs = {compiler: compilers['crate_version'], crate: f'={gen_leaves.VERSION}', **{n: '*' for n in libraries}}
         where = f'{self.work}/{name}'
-        write(f'{where}/alire.toml', MANIFEST.format(name='main') + more
+        write(f'{where}/alire.toml', MANIFEST.format(name='main')
+              + '\n[gpr-set-externals]\n' + ''.join(f'{n} = "{v}"\n' for n, v in externals.items() if v)
+              + '\n[configuration.values]\n'
+              + ''.join(f'{crate}.{n} = "{v}"\n' for n, v in rts.examples(runtime).items())
               + '\n[[depends-on]]\n' + ''.join(f'{n} = "{v}"\n' for n, v in needs.items()))
+        write(f'{where}/main.gpr', PROJECT.format(libraries=''.join(f'with "{n}.gpr";\n' for n in libraries)))
+        for n, text in PROGRAMS[used].items():
+            if n == 'main.adb':
+                text = ''.join(f'with {x};\n' for x in libraries) + text.replace(
+                    '\nbegin\n', '\nbegin\n' + ''.join(f'   {x}.Hello;\n' for x in libraries))
+            write(f'{where}/{n}', text)
         return where
 
-    def solves(self, *crates):
-        """Alire finds releases of all these that go together"""
-        name = 'solve_' + '_and_'.join(crates)
-        #  The community index has other crates with some of these names
-        where = self.project(name, {
-            gen_leaves.COMPILERS['llvm']['crate']: '*',         # else it takes the native one
-            **{c: '*' if c == 'needs_tasks' else f'={gen_leaves.VERSION}' for c in crates}})
-        text = self.alr(where, 'show', '--solve', good=False)
-        if 'Dependencies (graph)' not in text:
-            sys.exit(f'{name}: no answer\n{lines(text)}')
-        return 'missing' not in text
+    def build(self, programs):
+        """Builds these programs: name -> arguments of "program\""""
+        for name, args in programs.items():
+            where = self.program(name, *args)
+            #  One after the other: they share the rts_* crates, and two "alr build" that
+            #  make the same crate in the cache of Alire 2.1.0 can stop with an error
+            self.alr(where, 'build')
+            made = [f for f in glob.glob(f'{where}/main*') if open(f, 'rb').read(4) == b'\x7fELF']
+            if len(made) != 1:
+                sys.exit(f'{name}: no program')
+            print(f'{name}: {os.path.getsize(made[0])} bytes', flush=True)
 
-    def build(self, runtime, gcc):
-        profile = re.match('light_tasking|light|embedded', runtime)[0]
-        arch = gen_leaves.load(f'families/{runtime[len(profile) + 1:]}.toml')['arch']
-        if gcc:
-            driver = gen_leaves.GCC[arch]['target']
-            compilers, name = gen_leaves.COMPILERS['gcc'], f'{runtime}_gcc'
-            needs = {compilers['release'][driver]['crate']: compilers['crate_version']}
-            more = '\n[gpr-set-externals]\nRTS_COMPILER = "gcc"\n'
-        else:
-            compilers, name, more = gen_leaves.COMPILERS['llvm'], runtime, ''
-            needs = {compilers['crate']: compilers['crate_version']}
-        where = self.project(name, {**needs, runtime: f'={gen_leaves.VERSION}'}, more)
-        write(f'{where}/main.gpr', PROJECT.format(ravenscar='' if profile == 'light' else 'with "ravenscar_build.gpr";\n'))
-        for n, text in PROGRAMS[profile].items():
-            write(f'{where}/{n}', text)
-        self.alr(where, 'build')
-        made = [f for f in glob.glob(f'{where}/main*') if open(f, 'rb').read(4) == b'\x7fELF']
-        if len(made) != 1:
-            sys.exit(f'{name}: no program')
-        print(f'{name}: {os.path.getsize(made[0])} bytes', flush=True)
+    def refused(self, name, message, *args, **more):
+        """The program must not build, and the message says why"""
+        text = self.alr(self.program(name, *args, **more), 'build', good=False)
+        if message not in text or 'RTS_PROFILE = "' not in text:
+            sys.exit(f'{name}: no "{message}"\n{lines(text)}')
+        print(f'{name}: {message}', flush=True)
+
+    def one_runtime(self, crates):
+        """Alire finds no solution with two of them"""
+        where = f'{self.work}/two_runtimes'
+        write(f'{where}/alire.toml', MANIFEST.format(name='main') + '\n[[depends-on]]\n'
+              + f'{gen_leaves.COMPILERS["llvm"]["crate"]} = "*"\n'        # else it takes the native one
+              + ''.join(f'{c} = "={gen_leaves.VERSION}"\n' for c in crates))
+        text = self.alr(where, 'show', '--solve', good=False)
+        if 'Dependencies (graph)' not in text or 'missing' not in text:
+            sys.exit(f'{" and ".join(crates)}: should not go together\n{lines(text)}')
+        print(f'{" and ".join(crates)}: do not go together', flush=True)
 
 
 def main():
@@ -254,21 +333,32 @@ def main():
     p.add_argument('runtimes', nargs='*')
     args = p.parse_args()
     subprocess.run(['sha256sum', '-c', '--quiet', 'SHA256SUMS'], cwd=args.out, check=True)
-    runtimes = sorted(os.path.basename(d) for d in glob.glob(f'{args.index}/*/*')
-                      if not os.path.basename(d).startswith('rts_'))
+    families = {n: gen_leaves.load(f'families/{n}.toml')['profiles'] for n in gen_leaves.family_names()
+                if os.path.isdir(f'{args.index}/{gen_leaves.crate_name(n)[:2]}/{gen_leaves.crate_name(n)}')}
+    runtimes = [f'{profile}_{n}' for n, profiles in families.items() for profile in profiles]
     if set(args.runtimes) - set(runtimes):
         sys.exit(f'not in {args.index}: {" ".join(set(args.runtimes) - set(runtimes))}')
+    wanted = args.runtimes or runtimes
     test = Test(args.out, args.index, args.work)
-    for crates, good in ((('light_tasking_rp2040', 'needs_tasks'), True), (('embedded_rp2040', 'needs_tasks'), True),
-                         (('light_rp2040', 'needs_tasks'), False), (('light_rp2040', 'light_rp2350'), False),
-                         (('light_rp2040', 'embedded_rp2040'), False)):
-        if test.solves(*crates) != good:
-            sys.exit(f'{" and ".join(crates)}: should {"" if good else "not "}go together')
-    print('the profiles are right', flush=True)
-    for gcc, names in (False, runtimes), (True, GCC):
-        for name in names:
-            if name in (args.runtimes or runtimes):
-                test.build(name, gcc)
+    test.one_runtime([gen_leaves.crate_name(n) for n in list(families)[:2]])
+    for n, profiles in families.items():
+        mine = [r for r in wanted if gen_leaves.split_name(r)[1] == n]
+        if not mine:
+            continue
+        #  GPRbuild reads only the project files for these
+        test.refused(f'no_profile_{n}', f'{gen_leaves.crate_name(n)} has the profiles', f'light_{n}', profile='')
+        if 'embedded' not in profiles:
+            test.refused(f'no_embedded_{n}', f'{gen_leaves.crate_name(n)} has the profiles', f'light_{n}',
+                         profile='embedded')
+        test.refused(f'tasks_light_{n}', 'A library needs tasks', f'light_{n}', libraries=['needs_tasks'])
+        test.refused(f'exceptions_light_tasking_{n}', 'A library needs exceptions', f'light_tasking_{n}',
+                     libraries=['needs_exceptions'])
+        #  The message names a profile that is enough for both
+        test.refused(f'both_light_{n}', 'A library needs exceptions', f'light_{n}',
+                     libraries=['needs_tasks', 'needs_exceptions'])
+        test.build({r: (r,) for r in mine})
+        test.build({f'libraries_{r}': (r, False, LIBRARIES_OF[r]) for r in mine if r in LIBRARIES_OF})
+        test.build({f'{r}_gcc': (r, True) for r in mine if r in GCC})
 
 
 if __name__ == '__main__':

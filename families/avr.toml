@@ -1,6 +1,6 @@
-#  Every ATmega and ATtiny that LLVM has a processor for: one crate for each
-#  profile. The variable Device chooses the switches of the compilers, the
-#  directory rts_support_avr/devices/<device> and, with it, all sizes.
+#  Every ATmega and ATtiny that LLVM has a processor for. The variable Device
+#  chooses the switches of the compilers, the directory
+#  rts_support_avr/devices/<device> and, with it, all sizes.
 
 name = "avr"
 title = "ATmega and ATtiny"
@@ -119,8 +119,9 @@ values.light_tasking = [
   "atmega6450", "atmega6450a", "atmega6450p", "atmega6490", "atmega6490a",
   "atmega6490p",
 ]
-default = { light = "atmega328p", light_tasking = "atmega2560" }
-help = "The chip."
+#  No default: the application has to choose. Our tools take these
+example = { light = "atmega328p", light_tasking = "atmega2560" }
+help = "The chip. light_tasking is only for the ATmega chips with at least 4 KB of RAM that docs/chips/avr.md lists."
 
 [variables.Main_Stack_Size]
 type = "Integer"
@@ -269,6 +270,11 @@ device = "Device"
 [checked]
 Device = "atmega2564rfr2"
 Main_Stack_Size = 200
+
+[[refused]]
+Device = "attiny85"
+profile = "light_tasking"
+message = "avr_rts.Device = attiny85 does not work with RTS_PROFILE = light_tasking"
 
 [[refused]]
 Device = "atmega2560"

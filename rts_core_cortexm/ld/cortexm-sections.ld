@@ -7,7 +7,7 @@
  *   REGION_ALIAS LOAD   where the program and the initial values of .data are
  *                       stored: the same as CODE, unless the chip copies the
  *                       program into a faster memory first
- * and the leaf passes with --defsym
+ * and the runtime crate passes with --defsym
  *   __stack_size        stack of the main program
  *   __heap_reserve      least memory that must be left for the heap
  */

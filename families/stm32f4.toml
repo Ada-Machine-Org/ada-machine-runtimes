@@ -1,4 +1,4 @@
-#  STM32F401, F405, F407, F411, F446: one crate for all, because they share the
+#  STM32F401, F405, F407, F411, F446: one family, because they share the
 #  Cortex-M4F code. The variable Device chooses limits, memory sizes and clocks.
 
 name = "stm32f4"

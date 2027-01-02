@@ -1,6 +1,6 @@
 #  The switches of GNAT-LLVM, for each table of families/arch.toml. Every
 #  object of an image, Ada, C or assembler, runtime or application, has to agree
-#  on them; the leaf crates export them (Target_Options).
+#  on them; the runtime crates export them (Target_Options).
 #
 #    triple      LLVM target
 #    ada         switches of llvm-gcc

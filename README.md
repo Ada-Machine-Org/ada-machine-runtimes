@@ -13,7 +13,7 @@ These are the Ada runtimes of [Ada Machine](https://github.com/Ada-Machine-Org/a
 
 ## Choose a runtime
 
-Each runtime is an Alire crate. Its name is `<profile>_<family>`, for example `light_tasking_avr`. Your project needs exactly one of them.
+There is one Alire crate for each family of chips. Its name is `<family>_rts`, for example `avr_rts`. Your project needs exactly one of them, and it chooses one of the profiles of this crate.
 
 The **profile** says which Ada features you can use:
 
@@ -25,21 +25,21 @@ The **profile** says which Ada features you can use:
 
 The **family** is a group of similar chips:
 
-| Family | Chips |
+| Crate | Chips |
 |---|---|
-| `avr` | ATmega and ATtiny; no `embedded` |
-| `esp8266`, `esp32`, `esp32s3`, `esp32c3` | the Espressif chip with this name |
-| `imxrt1062` | NXP i.MX RT1062, as on the Teensy 4.0, 4.1 and MicroMod |
-| `mk20` | NXP MK20DX256, as on the Teensy 3.1 and 3.2 |
-| `mk6x` | NXP MK64FX512 and MK66FX1M0, as on the Teensy 3.5 and 3.6 |
-| `mkl26` | NXP MKL26Z64, as on the Teensy LC; no `embedded` |
-| `nrf52` | nRF52832, nRF52833, nRF52840 |
-| `rp2040`, `rp2350` | the Raspberry Pi chip with this name |
-| `samd21` | SAMD21; no `embedded` |
-| `samd51` | SAMD51 and SAME5x |
-| `stm32f4` | STM32F401, F405, F407, F411, F446 |
+| `avr_rts` | ATmega and ATtiny; no `embedded` |
+| `esp8266_rts`, `esp32_rts`, `esp32s3_rts`, `esp32c3_rts` | the Espressif chip with this name |
+| `imxrt1062_rts` | NXP i.MX RT1062, as on the Teensy 4.0, 4.1 and MicroMod |
+| `mk20_rts` | NXP MK20DX256, as on the Teensy 3.1 and 3.2 |
+| `mk6x_rts` | NXP MK64FX512 and MK66FX1M0, as on the Teensy 3.5 and 3.6 |
+| `mkl26_rts` | NXP MKL26Z64, as on the Teensy LC; no `embedded` |
+| `nrf52_rts` | nRF52832, nRF52833, nRF52840 |
+| `rp2040_rts`, `rp2350_rts` | the Raspberry Pi chip with this name |
+| `samd21_rts` | SAMD21; no `embedded` |
+| `samd51_rts` | SAMD51 and SAME5x |
+| `stm32f4_rts` | STM32F401, F405, F407, F411, F446 |
 
-`light_tasking_avr` is only for ATmega chips with at least 4 KB of RAM; [docs/chips/avr.md](docs/chips/avr.md) lists them. The `test_*` crates are only for our own tests in simulators.
+With `avr_rts`, `light_tasking` is only for ATmega chips with at least 4 KB of RAM; [docs/chips/avr.md](docs/chips/avr.md) lists them. The `test_*_rts` crates are only for our own tests in simulators.
 
 ## Use a runtime
 
@@ -49,38 +49,39 @@ The **family** is a group of similar chips:
 alr index --add=git+https://github.com/Ada-Machine-Org/ada-machine-index --name=ada_machine
 ```
 
-The index is empty until its [first pull request](https://github.com/Ada-Machine-Org/ada-machine-index/pull/1) is merged. Until then, add `#gnat_llvm-16.1.7+am.1` to the end of the address. This is the branch of that pull request.
-
-**2. Change the `alire.toml` of your project.** Name the runtime and choose the chip:
+**2. Change the `alire.toml` of your project.** Name the runtime, and choose the profile and the chip:
 
 ```toml
 [[depends-on]]
 gnat_llvm = "^16.1.7"
-light_tasking_avr = "=2027.1.1"
+avr_rts = "=2027.1.1"
+
+[gpr-set-externals]
+RTS_PROFILE = "light_tasking"
 
 [configuration.values]
-light_tasking_avr.Device = "atmega2560"
-light_tasking_avr.Console_Size = 256
+avr_rts.Device = "atmega2560"
+avr_rts.Console_Size = 256
 ```
 
-Write the exact version of a [release](https://github.com/Ada-Machine-Org/ada-machine-runtimes/releases). The normal index of Alire has crates with some of the same names, for example `light_rp2040`. They are other runtimes, from another project.
+Write the exact version of a [release](https://github.com/Ada-Machine-Org/ada-machine-runtimes/releases). `RTS_PROFILE` has no default: without it, the build stops with a message that lists the profiles of the crate.
 
 **3. Get the runtime.** If the release is in the index of Ada Machine, Alire does this for you. If it is not there yet, or if you want to change a runtime, clone this repository next to your project. Then tell Alire where the runtime is:
 
 ```toml
 [[pins]]
-light_tasking_avr = { path = "../ada-machine-runtimes/leaves/light_tasking_avr" }
+avr_rts = { path = "../ada-machine-runtimes/leaves/avr_rts" }
 ```
 
-With a pin, write `light_tasking_avr = "*"` in `[[depends-on]]`.
+With a pin, write `avr_rts = "*"` in `[[depends-on]]`. Several projects can use the same clone. You can build two of them at the same time if their profiles are different and their settings are the same. Else build them one after the other: a clone has only one set of settings, and one directory for what it builds with a profile.
 
-The `alire.toml` of each runtime lists all settings and explains them: for example the chip, the clock, and the size of the stacks. If the chip does not support a value, the build stops with an error.
+The `alire.toml` of each runtime lists all settings and explains them: for example the chip, the clock, and the size of the stacks. Some settings are only for some of the profiles, and some have a different default for each profile; the text says so. If the chip or the profile does not support a value, the build stops with an error.
 
 **4. Change the project file:**
 
 ```ada
 with "runtime_build.gpr";
-with "ravenscar_build.gpr";    --  not for a light runtime
+with "ravenscar_build.gpr";
 with "target_options.gpr";
 
 project Blinky is
@@ -94,9 +95,11 @@ project Blinky is
 end Blinky;
 ```
 
+This is the same for every profile. In `light`, `ravenscar_build.gpr` is empty.
+
 ### Use GNAT with GCC
 
-The runtimes for AVR, Arm and RISC-V chips, and `light_esp32` and `light_tasking_esp32`, also work with GNAT with GCC, version 16. `embedded_esp32` and the runtimes for `esp8266` and `esp32s3` work only with gnat-llvm.
+The runtimes for AVR, Arm and RISC-V chips also work with GNAT with GCC, version 16. So does `esp32_rts` with the profiles `light` and `light_tasking`. Its profile `embedded`, `esp8266_rts` and `esp32s3_rts` work only with gnat-llvm.
 
 Use one of these crates from the normal index of Alire:
 
@@ -114,9 +117,10 @@ In the `alire.toml` of your project, name this crate in place of `gnat_llvm`, an
 ```toml
 [[depends-on]]
 gnat_avr_elf = "^16.1.0"
-light_tasking_avr = "=2027.1.1"
+avr_rts = "=2027.1.1"
 
 [gpr-set-externals]
+RTS_PROFILE = "light_tasking"
 RTS_COMPILER = "gcc"
 ```
 
@@ -124,14 +128,17 @@ The project file is the same for both compilers. Where a page names `llvm-objcop
 
 ### A library that needs tasks
 
-A library does not choose the runtime. It can only say what it needs. All runtimes also have the name `ada_machine_rts`, and the version of this name says the profile: 1 is `light`, 2 is `light_tasking`, 3 is `embedded`. A library that needs tasks says:
+A library does not choose the runtime or its profile. It only says what it needs. All runtimes also have the name `ada_machine_rts`. So the `alire.toml` of a library that needs tasks says:
 
 ```toml
 [[depends-on]]
-ada_machine_rts = ">=2.0.0"
+ada_machine_rts = "*"
+
+[gpr-set-externals]
+RTS_NEEDS_TASKS = "true"
 ```
 
-Alire checks this only for runtimes from an index, not for a runtime with a pin.
+A library that needs exceptions which reach a caller, or controlled types, sets `RTS_NEEDS_EXCEPTIONS = "true"`. Several libraries can set the same one. If the profile of the program does not have what a library needs, the build stops with a message that lists the profiles which have it.
 
 ## Text output: no default UART
 
@@ -150,7 +157,7 @@ If nobody handles an exception, or if the processor reports a fault, the runtime
 
 | Directory | Content |
 |---|---|
-| `leaves/<profile>_<family>` | the runtime crates that a project uses. A tool writes these files: do not edit them |
+| `leaves/<family>_rts` | the runtime crates that a project uses. Each has a directory for each profile. A tool writes these files: do not edit them |
 | `rts_support_<family>` | code for one chip family, or for several similar ones: memory, clocks, timers, interrupts |
 | `rts_core_<processor>` | code for one kind of processor: interrupt vectors, start-up, context switch |
 | `rts_sources` | the Ada library, the tasking kernel, the text buffer |
@@ -162,13 +169,13 @@ If nobody handles an exception, or if the processor reports a fault, the runtime
 | `tests/`, `boards/` | test programs, and the boards that can run them |
 | `proof/`, `proof_clients/` | what GNATprove checks |
 
-Only the crates in `leaves/` are compiled. They take their source files from the `rts_*` directories. If two of these directories have the same unit, the more special one is used: first `rts_support_*`, then `rts_core_*`, then `rts_sources`.
+Only the crates in `leaves/` are compiled. They take their source files from the `rts_*` directories. What they build is in `rts/<profile>-<compiler>` of the crate. `rts/config` has a copy of the settings that Alire writes. If two of these directories have the same unit, the more special one is used: first `rts_support_*`, then `rts_core_*`, then `rts_sources`.
 
 ## Tools
 
 | Tool | What it does |
 |---|---|
-| `tools/rts.py run LEAF TEST` | builds a runtime with one program from `tests/`, runs it in a simulator and checks the output |
+| `tools/rts.py run RUNTIME TEST` | builds a runtime with one program from `tests/`, runs it in a simulator and checks the output. `RUNTIME` is `<profile>_<family>`, for example `light_tasking_rp2040` |
 | `tools/test_all.py [FAMILY...]` | does the same for all runtimes and tests of a family. CI uses it. With `RTS_COMPILER=gcc` in the environment, both tools use GNAT with GCC. They need gnat-llvm in `PATH` for this too, because they use its `llvm-nm`, `llvm-readelf` and `llvm-objcopy` |
 | `tools/board.py [BOARD...]` | builds the tests for real boards. The LED shows the result, see [boards/](boards/) |
 | `tools/avr_all.py [DEVICE...]` | builds and tests the runtimes for every AVR chip |

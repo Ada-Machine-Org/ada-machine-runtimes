@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later WITH GCC-exception-3.1
  *
- * Vector table for every Cortex-M. The leaf defines
+ * Vector table for every Cortex-M. The runtime crate defines
  *   RTS_IRQ_COUNT   number of interrupts of the chip
  *   RTS_TASKING     1 if the runtime has a kernel
  *

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Builds and tests the runtimes light_avr and light_tasking_avr for every chip.
+"""Builds and tests avr_rts with its two profiles for every chip.
 
     avr_all.py [-j N] [--keep] [--only TEST] [DEVICE...]
 
 Every device gets tests/tiny; tests/console if its memory is large enough,
-tests/tasking if light_tasking_avr supports it, and tests/heap_light if its
+tests/tasking if light_tasking supports it, and tests/heap_light if its
 memory goes beyond 16#8000#.
 One line for each: the program and the memory used, and the result. A build
 directory has 15 MB, so it is deleted afterwards unless --keep is given.
