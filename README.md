@@ -96,7 +96,7 @@ end Blinky;
 
 ### Use GNAT with GCC
 
-The runtimes for AVR, Arm and RISC-V chips also work with GNAT with GCC, version 16. The runtimes for `esp8266`, `esp32` and `esp32s3` work only with gnat-llvm.
+The runtimes for AVR, Arm and RISC-V chips, and `light_esp32` and `light_tasking_esp32`, also work with GNAT with GCC, version 16. `embedded_esp32` and the runtimes for `esp8266` and `esp32s3` work only with gnat-llvm.
 
 Use one of these crates from the normal index of Alire:
 
@@ -105,6 +105,9 @@ Use one of these crates from the normal index of Alire:
 | ATmega, ATtiny | `gnat_avr_elf` |
 | Arm: NXP, nRF52, RP2040, RP2350, SAMD, STM32 | `gnat_arm_elf` |
 | RISC-V: ESP32-C3 | `gnat_riscv64_elf` |
+| Xtensa: ESP32 | `gnat_xtensa_esp32_elf` |
+
+The compiler for the ESP32 also needs a plug-in. [docs/chips/esp32.md](docs/chips/esp32.md#gnat-with-gcc) says how to get it.
 
 In the `alire.toml` of your project, name this crate in place of `gnat_llvm`, and set `RTS_COMPILER`:
 
@@ -117,7 +120,7 @@ light_tasking_avr = "=2027.1.1"
 RTS_COMPILER = "gcc"
 ```
 
-The project file is the same for both compilers. Where a page names `llvm-objcopy` or another `llvm-` program, use the program of your compiler: `avr-objcopy`, `arm-eabi-objcopy` or `riscv64-elf-objcopy`. [docs/STATUS.md](docs/STATUS.md#gnat-with-gcc) says what was tested with GCC, and what is different.
+The project file is the same for both compilers. Where a page names `llvm-objcopy` or another `llvm-` program, use the program of your compiler: `avr-objcopy`, `arm-eabi-objcopy`, `riscv64-elf-objcopy` or `xtensa-esp32-elf-objcopy`. [docs/STATUS.md](docs/STATUS.md#gnat-with-gcc) says what was tested with GCC, and what is different.
 
 ### A library that needs tasks
 
@@ -151,7 +154,7 @@ If nobody handles an exception, or if the processor reports a fault, the runtime
 | `rts_support_<family>` | code for one chip family, or for several similar ones: memory, clocks, timers, interrupts |
 | `rts_core_<processor>` | code for one kind of processor: interrupt vectors, start-up, context switch |
 | `rts_sources` | the Ada library, the tasking kernel, the text buffer |
-| `rts_llvm_builtins` | only for gnat-llvm: routines that the compiler calls, for example for division (from LLVM, and for AVR from libgcc and avr-libc) |
+| `rts_llvm_builtins` | for gnat-llvm, and for the ESP32 also with GCC: routines that the compiler calls, for example for division (from LLVM, and for AVR from libgcc and avr-libc) |
 | `rts_llvm_unwind` | only for gnat-llvm: code that finds the handler of an exception in a caller (from LLVM) |
 | `release.toml` | the version and the maintainer of all crates |
 | `compilers/` | the version and the switches of each compiler |
@@ -206,7 +209,7 @@ Some parts have other licences:
 
 | Part | Licence | Must your program include the notice? |
 |---|---|---|
-| with gnat-llvm: `rts_llvm_unwind` (without `gnat/`), and the routines from LLVM in `rts_llvm_builtins` | Apache 2.0 with the LLVM exception | no |
+| with gnat-llvm: `rts_llvm_unwind` (without `gnat/`). With gnat-llvm, and for the ESP32 also with GCC: the routines from LLVM in `rts_llvm_builtins` | Apache 2.0 with the LLVM exception | no |
 | for AVR: the routines from avr-libc, with gnat-llvm in `rts_llvm_builtins`, with GCC from the compiler | [modified BSD](rts_llvm_builtins/avr/LICENSE.avr-libc) | yes |
 | the [second boot stage](rts_support_rp2/boot2/LICENSE.TXT) in every program for the RP2040, from the pico-sdk | BSD, Raspberry Pi | yes |
 | the [window vectors](rts_core_xtensa/windowed/window_vectors.S) in every program for ESP32 and ESP32-S3, from Cadence | MIT | yes |

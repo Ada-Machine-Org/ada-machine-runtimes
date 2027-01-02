@@ -33,6 +33,23 @@ Examples:
 - a module N8: `light_tasking_esp32s3.Flash_MB = 8`
 - an ESP32 board with a crystal of 26 MHz: `light_esp32.XTAL_MHz = 26`
 
+## GNAT with GCC
+
+`light_esp32` and `light_tasking_esp32` also work with GNAT with GCC, version 16. `embedded_esp32` and the runtimes for the ESP32-S3 need gnat-llvm.
+
+The compiler is the crate `gnat_xtensa_esp32_elf`. It takes the description of the processor from a plug-in, the file `xtensa_esp32.so` of [xtensa-dynconfig](https://github.com/espressif/xtensa-dynconfig). In a clone of this repository, build it with the C compiler of your computer, then tell GCC where it is:
+
+```bash
+ci/build-xtensa-plugin.sh ~/xtensa-plugin
+export XTENSA_GNU_CONFIG=~/xtensa-plugin/xtensa_esp32.so
+```
+
+Without the variable, GCC makes code for another processor, which is big-endian. The linker then reports `compiled for a big endian system`, or the program does not start.
+
+Do not link with `-lgcc`. The `libgcc.a` of this compiler is for that other processor. The runtime has its own support routines.
+
+The [README](../../README.md#use-gnat-with-gcc) shows the changes in the `alire.toml` of your project.
+
 ## Writing it to the board
 
 **1. Make the image:**

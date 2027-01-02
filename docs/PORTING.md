@@ -75,11 +75,15 @@ GNAT-LLVM is the default. GNAT with GCC has to work too, for the processors that
 | | GNAT-LLVM | GNAT with GCC |
 |---|---|---|
 | Switches, version | `compilers/llvm` | `compilers/gcc` |
-| Division, `Float` and other support routines | `rts_llvm_builtins` | libgcc; on AVR also avr-libc |
+| Division, `Float` and other support routines | `rts_llvm_builtins` | libgcc; on AVR also avr-libc; on the ESP32 `rts_llvm_builtins` |
 | Unwinder | `rts_llvm_unwind` | libgcc; `rts_sources/gcc_dwarf` finds the tables on RISC-V |
 | Atomic operations of a processor that has none | calls `__sync_*`, from `rts_core_*` | calls `__atomic_*`: `rts_sources/gcc_atomics` makes them from `__sync_*` |
 
-Xtensa works only with GNAT-LLVM. GPRbuild cannot make a library for the GCC of the ESP32, and there is no GNAT with GCC for the ESP32-S3 and the ESP8266.
+On Xtensa, GNAT with GCC works for `light_esp32` and `light_tasking_esp32`. There is no GNAT with GCC for the ESP32-S3 and the ESP8266. Three things are special, and `compilers/gcc/arch.toml` has a key or a switch for each:
+
+- GPRbuild does not know how to make a library for this target. The crate has a `runtime.xml` that says it (`runtime_xml`).
+- The libgcc of this compiler is for a big-endian processor. The support routines come from `rts_llvm_builtins` (`builtins`). The unwinder is in libgcc too, so there is no `embedded` with GCC (`profiles`).
+- GCC joins a multiplication and an addition or subtraction into one instruction, LLVM does not. The `Sqrt` of `Float` is then not exact enough, so the switch is `-ffp-contract=off`.
 
 Assembler files and assembler in Ada have to be right for both compilers. If a test is only for one compiler, its `test.toml` says so (`compilers`) and gives the reason.
 
