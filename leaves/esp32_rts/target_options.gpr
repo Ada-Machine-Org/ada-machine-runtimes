@@ -62,9 +62,20 @@ abstract project Target_Options is
    end case;
    Profile : Profile_Kind := Profile_Name;
 
-   type Compiler_Kind is ("llvm");
-   Compiler_Name : Compiler_Kind := external ("RTS_COMPILER", "llvm");
-   --  GNAT-LLVM only
+   type Compiler_Kind is ("llvm", "gcc");
+   Compiler_Value := external ("RTS_COMPILER", "llvm");
+   case Compiler_Value is
+      when "gcc" =>
+         case Profile is
+            when "embedded" => Compiler_Value :=
+              "esp32_rts works with RTS_COMPILER = ""gcc"" only for light "
+              & "and light_tasking";
+            when others => null;
+         end case;
+      when others => null;
+   end case;
+   Compiler_Name : Compiler_Kind := Compiler_Value;
+   --  GNAT-LLVM, or GNAT with GCC
 
    Runtime_Dir := Project'Project_Dir & "rts/" & Profile & "-" & Compiler_Name;
    --  Of this profile and compiler, with all that is built for them
@@ -100,6 +111,15 @@ abstract project Target_Options is
                                "-Wno-avr-rtlib-linking-quirks", "-Qunused-arguments",
                                "-Wl,--eh-frame-hdr", "-Wl,-T,eh-frame-symbols.ld");
          end case;
+      when "gcc" =>
+         Target_Name := "xtensa-esp32-elf";
+         C_Driver    := "xtensa-esp32-elf-gcc";
+         Target_Ada  :=
+           ("-mlongcalls", "-ffp-contract=off");
+         Target_C    := Target_Ada;
+         Target_Link := Target_Ada;
+         No_Calls    := ("-fno-tree-loop-distribute-patterns");
+         Libraries   := ();
    end case;
 
    Section_Switches := ("-ffunction-sections", "-fdata-sections");

@@ -12,6 +12,10 @@
  */
 #include "xtensa_windowed.inc"
 
+#ifdef __XTENSA_EB__
+#error "GCC needs its plug-in for the ESP32: set XTENSA_GNU_CONFIG, see docs/chips/esp32.md"
+#endif
+
 	.section .iram1.start,"ax",@progbits
 	.literal_position
 	.balign	4

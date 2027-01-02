@@ -1,6 +1,7 @@
 #!/bin/sh
 #  gen-ada-source-path.sh -- make the runtime directories of this crate:
 #  rts/<profile>-<compiler>/ with ada_source_path, ada_object_path and adalib/,
+#  for some compilers also runtime.xml,
 #  and rts/config/ with the settings.
 #
 #  Run by Alire as this crate's `post-fetch` AND `pre-build` action
@@ -148,8 +149,11 @@ for template in */ada_source_path.in; do
   missing=$((missing + bad))
   for list in "$profile"/runtime.gnat.*.lst; do
     compiler=${list#*.gnat.}
-    dir=rts/$profile-${compiler%.lst}
+    compiler=${compiler%.lst}
+    dir=rts/$profile-$compiler
     mkdir -p "$dir/adalib"
+    #  What GPRbuild does not know about the target of this compiler
+    [ ! -f "runtime.$compiler.xml" ] || replace "$dir/runtime.xml" "runtime.$compiler.xml"
     [ "$bad" -ne 0 ] || [ -n "$other" ] || replace "$dir/ada_source_path" "$new"
     echo adalib > "$new.object"
     replace "$dir/ada_object_path" "$new.object"

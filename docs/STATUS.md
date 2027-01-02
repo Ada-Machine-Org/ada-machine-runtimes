@@ -31,11 +31,12 @@ The crates `test_*_rts` are for QEMU boards. We use them to test a processor cor
 
 ## GNAT with GCC
 
-CI also builds the runtimes for AVR, Arm and RISC-V with GNAT with GCC 16.1. It runs the same tests in the same simulators, except `allocation_size` and `avr_atomic_objects`, and for AVR it does not use QEMU. The list below says why. No image from GCC has run on a board yet.
+CI also builds the runtimes for AVR, Arm and RISC-V, and `light_esp32` and `light_tasking_esp32`, with GNAT with GCC 16.1. It runs the same tests in the same simulators, except `allocation_size` and `avr_atomic_objects`, and for AVR it does not use QEMU. The list below says why. Only images for the ESP32 have run on a board: [see below](#images-from-gcc-on-an-esp32).
 
 What is different with GCC:
 
-- **ESP8266, ESP32, ESP32-S3**: not possible. GPRbuild cannot make a library for the GCC of the ESP32. For the other two chips there is no GNAT with GCC.
+- **ESP32**: `light` and `light_tasking` work. The compiler needs [a plug-in](chips/esp32.md#gnat-with-gcc). `embedded` does not work, because the unwinder is in the libgcc of the compiler, and that is for a big-endian processor.
+- **ESP8266, ESP32-S3**: not possible. There is no GNAT with GCC for these chips.
 - **AVR, aspect `Atomic`**: GCC allows it only for objects of 8 bits. For 16 and 32 bits you have two ways. You can import the intrinsic functions `__atomic_load_n` and `__atomic_store_n`; [tests/avr_interrupt](../tests/avr_interrupt) shows this. Or you can use a protected object.
 - **Size of an object that no address can express**: GCC checks this for arrays, but not for a record that contains an array of variable length. For such a record there is no `Storage_Error`, and the program writes over other memory.
 - **AVR, QEMU**: sometimes an instruction skips the `ret` instruction after it. QEMU 8.2 executes some of these `ret` instructions, which is wrong. GCC writes such code, LLVM does not. So images from GCC run only in simavr and `tools/avr_sim.py`.
@@ -65,6 +66,13 @@ On 2026-12-30, all images that [boards/](../boards/) made for these boards passe
 - **ESP32, an error that only the board showed**: in an earlier version, every program with tasking stopped at its first delay. The reason: for the chip, the alarm "never" is an alarm in the past. For QEMU it is not. The images of `light` did not have this error.
 - **ESP32, the correction**: the 33 images that passed have a limit of 2 ** 62 ticks for the alarm. QEMU needs a lower limit, so the limit is now 2 ** 50. This value has not run on the board. The images were built with a GNAT-LLVM 16.1.8-dev on macOS, not with the compiler of CI.
 - **Not run on any board**: the other tests of the fault handler, and the images `contracts_*`, which are newer than these runs. Each image ran only until its result was read, most of them for less than a minute.
+
+### Images from GCC on an ESP32
+
+On 2027-01-02, 53 images from GNAT with GCC 16.1.0 ran on an ESP32-2432S028R, a board with a display: 21 of `light`, 32 of `light_tasking`, with the default settings. For these runs only, `System.Console` also wrote to UART0, and a computer checked the text with the rules in `test.toml`.
+
+- **45 passed**, among them `tasking`, `jorvik`, `preemption`, `contracts_numerics` and `faults`. `timing` measured 3136 ns for a task switch and 1254 ns for a protected call.
+- **8 did not pass**: `own_fault_handler` and `own_fault_handler_restart` in both profiles, and `own_fault_handler_event`, `_interrupt`, `_raise` and `_task`. They read the address `16#F000_0000#` and expect a fault. In QEMU this is a fault, on the chip it is not. The reason is not the compiler: four such images from GNAT-LLVM 16.1.7 gave the same result on this board.
 
 ## Size
 

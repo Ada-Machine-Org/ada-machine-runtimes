@@ -14,7 +14,7 @@ The program chooses the profile with `RTS_PROFILE`, below `[gpr-set-externals]`:
 - `light_tasking`: Jorvik tasking, only local exception handling
 - `embedded`: Jorvik tasking, exception propagation, controlled types
 
-For GNAT-LLVM only. README.md and docs/chips of the repository say
+For GNAT-LLVM, or for `light` and `light_tasking` GNAT with GCC. README.md and docs/chips of the repository say
 how to use it, docs/STATUS.md what has been tested on a board.
 """
 version = "2027.1.1"
@@ -148,9 +148,13 @@ default = false
 RTS_PROFILE = ["light", "light_tasking", "embedded"]
 RTS_NEEDS_TASKS = ["false", "true"]
 RTS_NEEDS_EXCEPTIONS = ["false", "true"]
+#  The project of the application names the crate of its compiler: "gnat" alone
+#  gives the native one. The values are for gnat_llvm and for the crate of GNAT
+#  for this target.
+RTS_COMPILER = ["llvm", "gcc"]
 
 [[depends-on]]
-gnat_llvm = "^16.1.7"
+gnat = "^16.1.0"
 rts_sources = "=2027.1.1"
 rts_llvm_builtins = "=2027.1.1"
 rts_llvm_unwind = "=2027.1.1"
