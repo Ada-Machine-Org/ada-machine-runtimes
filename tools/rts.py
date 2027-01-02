@@ -74,9 +74,14 @@ def examples(leaf):
     return {n: str(v['example'][profile]) for n, v in found.items() if profile in v['example']}
 
 
-def adalib(work, leaf):
-    """Where the libraries of a runtime are"""
-    return f'{work}/rts/{gen_leaves.split_name(leaf)[0]}-{COMPILER}/adalib'
+def adalib(work, leaf, settings, build):
+    """Where the libraries of a runtime are: as Runtime_Dir in its target_options.gpr"""
+    profile, family = gen_leaves.split_name(leaf)
+    name = f'{profile}-{COMPILER}'
+    device = gen_leaves.load(f'families/{family}.toml').get('mcu')
+    if device:
+        name += '-' + {**examples(leaf), **settings}[device]
+    return f'{work}/rts/{"" if build == "release" else build + "/"}{name}/adalib'
 
 
 def write_config(crate, version, variables, where):
@@ -280,7 +285,7 @@ def main():
     if os.path.exists(elf):
         os.remove(elf)          # gprbuild does not see a change of a linker script
     gprbuild(f'{app}/test_app.gpr', env, args.jobs, args.verbose)
-    check_hooks(elf, adalib(work, args.leaf))
+    check_hooks(elf, adalib(work, args.leaf, settings, os.environ.get('RTS_BUILD', 'release')))
     if args.command == 'build':
         print(elf)
         return

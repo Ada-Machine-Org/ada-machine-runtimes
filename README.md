@@ -73,7 +73,7 @@ Write the exact version of a [release](https://github.com/Ada-Machine-Org/ada-ma
 avr_rts = { path = "../ada-machine-runtimes/leaves/avr_rts" }
 ```
 
-With a pin, write `avr_rts = "*"` in `[[depends-on]]`. Several projects can use the same clone. You can build two of them at the same time if their profiles are different and their settings are the same. Else build them one after the other: a clone has only one set of settings, and one directory for what it builds with a profile.
+With a pin, write `avr_rts = "*"` in `[[depends-on]]`. Several projects can use the same clone. You can build two of them at the same time if their profiles are different and their settings are the same. Else build them one after the other: a clone has only one set of settings. [Where the objects are](#where-the-objects-are) says what is built again then.
 
 The `alire.toml` of each runtime lists all settings and explains them: for example the chip, the clock, and the size of the stacks. Some settings are only for some of the profiles, and some have a different default for each profile; the text says so. If the chip or the profile does not support a value, the build stops with an error.
 
@@ -87,15 +87,17 @@ with "target_options.gpr";
 project Blinky is
    for Target use Runtime_Build'Target;
    for Runtime ("Ada") use Runtime_Build'Runtime ("Ada");
+   for Object_Dir use "obj";
    for Main use ("blinky.adb");
    ...
    package Builder  renames Target_Options.Builder;
    package Compiler renames Target_Options.Compiler;
    package Linker   renames Target_Options.Linker;
+   package Clean    renames Target_Options.Clean;
 end Blinky;
 ```
 
-This is the same for every profile. In `light`, `ravenscar_build.gpr` is empty.
+This is the same for every profile. In `light`, `ravenscar_build.gpr` is empty. The package `Clean` is for `alr clean`, see [Where the objects are](#where-the-objects-are).
 
 ### Use GNAT with GCC
 
@@ -169,7 +171,63 @@ If nobody handles an exception, or if the processor reports a fault, the runtime
 | `tests/`, `boards/` | test programs, and the boards that can run them |
 | `proof/`, `proof_clients/` | what GNATprove checks |
 
-Only the crates in `leaves/` are compiled. They take their source files from the `rts_*` directories. What they build is in `rts/<profile>-<compiler>` of the crate. `rts/config` has a copy of the settings that Alire writes. If two of these directories have the same unit, the more special one is used: first `rts_support_*`, then `rts_core_*`, then `rts_sources`.
+Only the crates in `leaves/` are compiled. They take their source files from the `rts_*` directories. If two of these directories have the same unit, the more special one is used: first `rts_support_*`, then `rts_core_*`, then `rts_sources`.
+
+## Where the objects are
+
+Each runtime crate builds into its own directory `rts/`. The object files and the libraries are in a directory there. Its name has some of the settings:
+
+```text
+rts/[<build>/]<profile>-<compiler>[-<device>]/
+```
+
+**The rule:** a setting is a part of this name if it changes the switches for all files, or which source files are taken. All other settings are not.
+
+| Setting | In the name | Example |
+|---|---|---|
+| `RTS_PROFILE` | always | `rts/light_tasking-llvm` |
+| `RTS_COMPILER` | always | `rts/light_tasking-gcc` |
+| `avr_rts.Device` | always, because each AVR chip has its own instructions | `rts/light-llvm-atmega2560` |
+| `RTS_BUILD`: how the runtime itself is compiled | only `debug` (not optimized) and `checked` (with checks); `release` is the default | `rts/checked/light-llvm` |
+| `Device` of the other families, and all other settings in `[configuration.values]`, such as clocks and sizes | no | |
+| `RTS_NEEDS_TASKS`, `RTS_NEEDS_EXCEPTIONS` | no: they only check the profile | |
+
+The reason: `gprbuild` looks at the source files, and sees a change of the switches only with `-s`. If the chip were not in the name, a runtime for another AVR chip would keep old objects. The other settings are constants in a source file, or values for the linker. If you change one of them, only the few files that use it are built again.
+
+**Clean:** `alr clean` in your project deletes the objects and libraries of the runtime too: those of all profiles, compilers, chips and builds in this crate, not only of the one that is chosen now. Your project file needs this line for it:
+
+```ada
+   package Clean renames Target_Options.Clean;
+```
+
+Without the line, `alr clean` deletes only what belongs to the settings that are chosen now.
+
+If your project has a package `Clean` of its own, add your names to the list. If you write a list without the names of `Target_Options`, it replaces them:
+
+```ada
+   package Clean extends Target_Options.Clean is
+      for Artifacts_In_Object_Dir use
+        Target_Options.Clean'Artifacts_In_Object_Dir & ("*.map");
+   end Clean;
+```
+
+The package deletes all files `*.o`, `*.ali`, `*.d`, `*.cswi`, `*.stdout`, `*.stderr`, `*.bexch`, `*.lexch`, `libgnat.a` and `libgnarl.a` in these directories:
+
+- the object directory of your project, and of each project that it uses. Without `Object_Dir`, this is the directory of the project file.
+- the directory of each abstract project that your project uses.
+
+So do not keep files of your own with such a name there.
+
+`alr clean` needs the files that `alr build` writes to `rts/`. Run `alr build` once after you clone or update this repository, or delete a directory in `rts/`. Before that, `alr clean` can stop with an error.
+
+More about this directory:
+
+- Alire writes the settings to `gnat_config/`, and the crate copies them to `rts/config/`. Both are only there once.
+- From the index, the runtime is in the cache of Alire. There, Alire makes a copy of the crate for each set of settings, and for each version of the compiler. So projects with different settings do not disturb each other. `alr clean` only deletes in the copy for the settings that are chosen now.
+- In a clone, use `alr clean` after a new version of the compiler: `gprbuild` does not see this. You can also delete `rts/` at any time: the next `alr build` makes it again.
+- Your project has its own objects. `alr build` uses `-s`. If you call `gprbuild` yourself, add `-s`, so that a change of the chip or the profile builds them again.
+
+If you port a runtime, follow the same rule: if a new setting changes the switches or the source files, it must be in the name. `tools/gen_leaves.py` does this for the variable in `mcu` or in a source directory. It allows only one.
 
 ## Tools
 

@@ -5,7 +5,8 @@ that applications supply.
 
     check_closure.py ADALIB
 
-ADALIB is the directory rts/<profile>-<compiler>/adalib of a runtime crate.
+ADALIB is the directory adalib of a runtime that is built, such as
+rts/light-llvm/adalib in its crate. README.md says how it is called.
 """
 import collections
 import glob
@@ -23,7 +24,7 @@ ALLOWED = re.compile(r'^(main|__\w*(start|end|load|size|reserve)|_end|__data_loa
 
 lib = os.path.abspath(sys.argv[1])
 crate = lib.rsplit('/rts/', 1)[0]
-profile, compiler = lib.split('/')[-2].split('-')
+profile, compiler = lib.split('/')[-2].split('-')[:2]
 with open(f'{crate}/alire.toml', encoding='utf-8') as f:
     family = gen_leaves.load('families/%s.toml' % re.search(r'^#  families/(\w+)\.toml', f.read(), re.M)[1])
 
