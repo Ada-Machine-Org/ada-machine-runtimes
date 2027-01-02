@@ -9,7 +9,6 @@ runtime, <profile>_<family>, and GNAT-LLVM, and with GCC for one runtime of each
 processor. Nothing runs: tools/test_all.py does that. It also checks
 
   - a program with two libraries that need tasks,
-  - programs with different profiles of a family, which are built at the same time,
   - the messages for a program that does not name a profile, or one that the chip
     or a library does not allow, and that a program cannot have two runtimes.
 
@@ -19,7 +18,6 @@ Needs alr 2 and GPRbuild in PATH. Alire writes only to WORK. It gets the compile
 from GitHub, and the community index, which has those with GCC.
 """
 import argparse
-import concurrent.futures
 import functools
 import glob
 import hashlib
@@ -298,13 +296,12 @@ hashes = ["sha512:{hashlib.sha512(data).hexdigest()}"]
         return where
 
     def build(self, programs):
-        """Builds these programs at the same time: name -> arguments of "program\""""
-        places = {name: self.program(name, *args) for name, args in programs.items()}
-        for where in places.values():
-            self.alr(where, 'build', '--stop-after=sync')       # one after the other: they share sources
-        with concurrent.futures.ThreadPoolExecutor() as pool:
-            list(pool.map(lambda where: self.alr(where, 'build'), places.values()))
-        for name, where in places.items():
+        """Builds these programs: name -> arguments of "program\""""
+        for name, args in programs.items():
+            where = self.program(name, *args)
+            #  One after the other: they share the rts_* crates, and two "alr build" that
+            #  make the same crate in the cache of Alire 2.1.0 can stop with an error
+            self.alr(where, 'build')
             made = [f for f in glob.glob(f'{where}/main*') if open(f, 'rb').read(4) == b'\x7fELF']
             if len(made) != 1:
                 sys.exit(f'{name}: no program')
